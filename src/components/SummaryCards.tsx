@@ -216,19 +216,24 @@ export default function SummaryCards({
               <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
                 {/* メタ情報行: アラートバッジ、優先度、種別、プロジェクト名、課題キー */}
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-                  {/* アラートバッジ */}
+                  {/* アラートバッジ（PC表示時は固定幅・ピル型で縦ラインを統一） */}
                   {alert ? (
-                    <IssueAlertBadge alert={alert} size="sm" />
+                    <IssueAlertBadge
+                      alert={alert}
+                      size="sm"
+                      shape="pill"
+                      className="sm:w-32"
+                    />
                   ) : (
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border shrink-0 font-bold ${
+                      className={`inline-flex items-center justify-center whitespace-nowrap gap-1 h-6 sm:w-32 px-2 rounded-full text-[11px] leading-none border shrink-0 font-bold ${
                         urgency === "today"
                           ? "bg-amber-100 text-amber-900 border-amber-300"
                           : "bg-sky-50 text-sky-800 border-sky-200"
                       }`}
                     >
-                      {urgency === "today" && <Calendar className="w-3 h-3 text-amber-600" />}
-                      <span>{badgeText}</span>
+                      {urgency === "today" && <Calendar className="w-3 h-3 text-amber-600 shrink-0" />}
+                      <span className="truncate">{badgeText}</span>
                     </span>
                   )}
 

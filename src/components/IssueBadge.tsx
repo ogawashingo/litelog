@@ -150,12 +150,12 @@ export function TypeBadge({
   );
 }
 
-// ステータスバッジ
+// ステータスバッジ（高さをh-6・最小幅を統一して一覧表示での視認性を確保）
 export function StatusBadge({ status }: { status: IssueStatus }) {
   const config = ISSUE_STATUS_CONFIG[status] || ISSUE_STATUS_CONFIG.open;
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${config.bg} ${config.text} ${config.border}`}
+      className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 h-6 min-w-[4.5rem] px-2.5 rounded-full text-xs leading-none font-semibold border ${config.bg} ${config.text} ${config.border}`}
     >
       {config.label}
     </span>

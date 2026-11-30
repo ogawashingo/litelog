@@ -9,26 +9,32 @@ interface IssueAlertBadgeProps {
   alert: IssueAlert | null;
   size?: "sm" | "md";
   showIcon?: boolean;
+  shape?: "rounded" | "pill";
+  compact?: boolean;
+  className?: string;
 }
 
 export default function IssueAlertBadge({
   alert,
   size = "md",
   showIcon = true,
+  shape = "rounded",
+  compact = false,
+  className = "",
 }: IssueAlertBadgeProps) {
   if (!alert) return null;
 
   // アラート種類に応じたアイコン
-  const renderIcon = (type: IssueAlertType, className: string) => {
+  const renderIcon = (type: IssueAlertType, iconClassName: string) => {
     switch (type) {
       case "overdue":
-        return <AlertTriangle className={className} />;
+        return <AlertTriangle className={iconClassName} />;
       case "stalled":
-        return <Hourglass className={className} />;
+        return <Hourglass className={iconClassName} />;
       case "unstarted":
-        return <Zap className={className} />;
+        return <Zap className={iconClassName} />;
       case "unassigned":
-        return <UserX className={className} />;
+        return <UserX className={iconClassName} />;
     }
   };
 
@@ -47,20 +53,27 @@ export default function IssueAlertBadge({
     iconColor = "text-purple-600";
   }
 
+  // 角丸スタイル（ピル型または角丸四角）
+  const shapeClass =
+    shape === "pill" ? "rounded-full" : size === "sm" ? "rounded" : "rounded-md";
+
   const sizeClasses =
     size === "sm"
-      ? "text-[11px] px-1.5 py-0.5 gap-1 rounded"
-      : "text-xs px-2 py-0.5 gap-1.5 rounded-md";
+      ? "h-6 text-[11px] leading-none px-2 gap-1"
+      : "h-6 text-xs leading-none px-2.5 gap-1.5";
 
   const iconSizeClass = size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5";
 
+  // compact指定時はステータスとの重複を避けた短縮ラベルを優先表示
+  const displayLabel = compact ? (alert.compactLabel ?? alert.label) : alert.label;
+
   return (
     <span
-      className={`inline-flex items-center border shrink-0 transition-colors ${styleClasses} ${sizeClasses}`}
+      className={`inline-flex items-center justify-center whitespace-nowrap border shrink-0 transition-colors ${shapeClass} ${styleClasses} ${sizeClasses} ${className}`}
       title={alert.description}
     >
       {showIcon && renderIcon(alert.type, `${iconSizeClass} ${iconColor} shrink-0`)}
-      <span>{alert.label}</span>
+      <span className="truncate">{displayLabel}</span>
     </span>
   );
 }

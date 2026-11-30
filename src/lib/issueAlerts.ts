@@ -12,9 +12,10 @@ export type IssueAlertType = "overdue" | "stalled" | "unstarted" | "unassigned";
 export interface IssueAlert {
   type: IssueAlertType;
   level: IssueAlertLevel;
-  label: string;       // バッジ用短縮テキスト（例: "4日超過", "7日停滞"）
-  description: string; // ツールチップ用詳細説明
-  score: number;       // 重大度ソート用スコア（大きいほど最優先）
+  label: string;        // バッジ用テキスト（例: "4日超過", "未対応(本日締切)"）
+  compactLabel?: string; // ステータス直下など重複を避けたい場所向けの短縮テキスト（例: "本日締切"）
+  description: string;  // ツールチップ用詳細説明
+  score: number;        // 重大度ソート用スコア（大きいほど最優先）
 }
 
 // アラート集計統計情報
@@ -66,6 +67,7 @@ export function getIssueAlert(issue: Issue, settings?: SystemSettings): IssueAle
           type: "unstarted",
           level: "critical",
           label: "未対応(本日締切)",
+          compactLabel: "本日締切",
           description: "本日が締切ですが、状態が「未対応」のまま着手されていません。",
           score: 800,
         };
@@ -74,6 +76,7 @@ export function getIssueAlert(issue: Issue, settings?: SystemSettings): IssueAle
           type: "unstarted",
           level: "warning",
           label: "未対応(明日締切)",
+          compactLabel: "明日締切",
           description: "明日が締切ですが、状態が「未対応」のまま着手されていません。",
           score: 700,
         };
