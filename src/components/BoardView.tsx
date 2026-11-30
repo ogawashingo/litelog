@@ -8,6 +8,7 @@ import {
   AlertCircle,
   Clock,
   CornerDownRight,
+  FolderTree,
   Paperclip,
   Archive,
   Pin,
@@ -590,9 +591,20 @@ export default function BoardView({
 
                     // 親子関係の判定
                     const children = childrenMap.get(issue.id) || [];
-                    const isParent = children.length > 0;
+                    const childrenCount = children.length;
+                    const isParent = childrenCount > 0;
+                    const completedChildrenCount = children.filter((c) => c.status === "closed").length;
+                    const unclosedChildrenCount = childrenCount - completedChildrenCount;
+                    const hasUnclosedChildren = unclosedChildrenCount > 0;
                     const isChild = Boolean(issue.parent_id);
                     const parentIssue = issue.parent_id ? parentMap.get(issue.parent_id) : null;
+
+                    // カードの背景色・枠線（左端の太線は廃止し、バッジ・背景色・枠線で視認性を確保）
+                    const cardStyleClass = isPinned
+                      ? "bg-amber-50/45 border-amber-300/90 ring-1 ring-amber-200/70"
+                      : isParent && hasUnclosedChildren
+                      ? "bg-indigo-50/25 border-indigo-200/90 shadow-indigo-50/50"
+                      : "bg-white border-slate-200/90";
 
                     return (
                       <div
@@ -606,21 +618,11 @@ export default function BoardView({
                         }}
                         className={`rounded-xl p-3 border shadow-xs hover:shadow-md transition-all ${
                           isArchived ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-                        } hover:border-indigo-400 group relative ${
-                          isPinned
-                            ? isParent
-                              ? "bg-amber-50/45 border-l-4 border-l-indigo-600 border-amber-300/90 ring-1 ring-amber-200/70"
-                              : isChild
-                              ? "bg-amber-50/45 border-l-4 border-l-indigo-300 border-amber-300/90 ring-1 ring-amber-200/70"
-                              : "bg-amber-50/45 border-l-4 border-l-amber-400 border-amber-300/90"
-                            : isParent
-                            ? "bg-white border-l-4 border-l-indigo-600 border-indigo-100/90 shadow-indigo-50/50"
-                            : isChild
-                            ? "bg-white border-l-4 border-l-indigo-300 border-slate-200/90"
-                            : "bg-white border-slate-200/90 border-l-4 border-l-transparent"
-                        } ${isDragging ? "opacity-40 scale-95 border-indigo-500 shadow-lg" : ""}`}
+                        } hover:border-indigo-400 group relative ${cardStyleClass} ${
+                          isDragging ? "opacity-40 scale-95 border-indigo-500 shadow-lg" : ""
+                        }`}
                       >
-                        {/* カード上部: 種別バッジ＆課題キー（子課題の場合は 自身のキー ↳ 親キー の順で表示） */}
+                        {/* カード上部: 種別バッジ＆課題キー（親課題は子課題進捗バッジ、子課題は ↳ 親キー を表示） */}
                         <div className="flex items-center justify-between gap-1 mb-1.5">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <TypeBadge type={issue.issue_type} />
@@ -646,6 +648,27 @@ export default function BoardView({
                                 {issue.issue_key}
                               </a>
 
+                              {/* 親課題の場合: 子課題進捗バッジ */}
+                              {isParent && (
+                                <span
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 ${
+                                    hasUnclosedChildren
+                                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                      : "bg-slate-100 text-slate-500 border-slate-200"
+                                  }`}
+                                  title={
+                                    hasUnclosedChildren
+                                      ? `子課題: ${completedChildrenCount}/${childrenCount} 完了（未完了 ${unclosedChildrenCount}件）`
+                                      : `子課題: ${completedChildrenCount}/${childrenCount} すべて完了`
+                                  }
+                                >
+                                  <FolderTree className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {completedChildrenCount}/{childrenCount}
+                                  </span>
+                                </span>
+                              )}
+
                               {/* 子課題の場合: ↳ 親課題キー */}
                               {isChild && (
                                 <button
@@ -658,7 +681,7 @@ export default function BoardView({
                                       setIsDetailOpen(true);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold text-slate-400 hover:text-indigo-600 hover:underline cursor-pointer truncate max-w-[130px] shrink-0"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-slate-200/90 bg-slate-100/80 font-mono text-[11px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors cursor-pointer truncate max-w-[130px] shrink-0"
                                   title={`親課題: ${issue.parent_issue_key || parentIssue?.issue_key || ""} ${issue.parent_title || parentIssue?.title || ""}`}
                                 >
                                   <CornerDownRight className="w-3 h-3 text-indigo-500 shrink-0" />
