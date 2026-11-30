@@ -1089,10 +1089,11 @@ body {
 
 [data-theme="dark"] .bg-amber-50,
 [data-theme="dark"] .bg-amber-50\/80,
+[data-theme="dark"] .bg-amber-50\/90,
 [data-theme="dark"] .bg-amber-100 {
   background-color: rgba(245, 158, 11, 0.18) !important;
 }
-/* 課題一覧のアラート行・ピン留め行およびピン留めプロジェクトカードのダークモード配色調整 */
+/* 課題一覧・ボードのアラート行・ピン留めカードおよびピン留めプロジェクトカードのダークモード配色調整 */
 [data-theme="dark"] .bg-rose-50\/15,
 [data-theme="dark"] .bg-rose-50\/20 {
   background-color: rgba(244, 63, 94, 0.08) !important;
@@ -1110,12 +1111,14 @@ body {
   background-color: rgba(245, 158, 11, 0.15) !important;
 }
 [data-theme="dark"] .bg-amber-50\/35,
-[data-theme="dark"] .bg-amber-50\/40 {
+[data-theme="dark"] .bg-amber-50\/40,
+[data-theme="dark"] .bg-amber-50\/45 {
   background-color: rgba(245, 158, 11, 0.1) !important;
 }
 [data-theme="dark"] .hover\:bg-amber-50\/60:hover,
-[data-theme="dark"] .hover\:bg-amber-50\/70:hover {
-  background-color: rgba(245, 158, 11, 0.16) !important;
+[data-theme="dark"] .hover\:bg-amber-50\/70:hover,
+[data-theme="dark"] .hover\:bg-amber-100\/70:hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
 }
 [data-theme="dark"] .bg-purple-50\/15 {
   background-color: rgba(168, 85, 247, 0.09) !important;
@@ -1131,9 +1134,19 @@ body {
   color: #fcd34d !important;
 }
 [data-theme="dark"] .border-amber-200,
+[data-theme="dark"] .border-amber-200\/80,
 [data-theme="dark"] .border-amber-200\/90,
 [data-theme="dark"] .border-amber-300 {
   border-color: rgba(245, 158, 11, 0.35) !important;
+}
+/* ボードのピン留めカード用（左端の border-l-* アクセント色を上書きしないよう上・右・下のみ指定） */
+[data-theme="dark"] .border-amber-300\/90 {
+  border-top-color: rgba(245, 158, 11, 0.35) !important;
+  border-right-color: rgba(245, 158, 11, 0.35) !important;
+  border-bottom-color: rgba(245, 158, 11, 0.35) !important;
+}
+[data-theme="dark"] .ring-amber-200\/70 {
+  --tw-ring-color: rgba(245, 158, 11, 0.25) !important;
 }
 [data-theme="dark"] .hover\:border-amber-300:hover {
   border-color: rgba(245, 158, 11, 0.55) !important;
