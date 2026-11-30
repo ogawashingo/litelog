@@ -95,20 +95,13 @@ export default function IssueListHeader({
     <div className="issue-list-header p-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/40 via-white to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
       {/* タイトル・クイック切替タブ */}
       <div className="flex flex-wrap items-center gap-3">
-        {/* 固定幅の見出し ＆ 件数バッジ（ピル位置の横揺れ・レイアウトシフト防止） */}
-        <div className="flex items-center gap-2 shrink-0">
-          <h3 className="font-bold text-slate-800 text-base">
-            課題一覧
-          </h3>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
-            {pageSize === 0 || totalItems <= pageSize
-              ? `${totalItems} 件`
-              : `${startIndex} - ${endIndex} / ${totalItems} 件`}
-          </span>
-        </div>
+        {/* 完全固定の見出し（4文字固定のためピルの開始位置が1ピクセルも左右に動かない） */}
+        <h3 className="font-bold text-slate-800 text-base shrink-0">
+          課題一覧
+        </h3>
 
-        {/* ワンクリック切替ピル（位置が常に固定され、連続クリックしてもズレない！） */}
-        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-xs flex-wrap gap-0.5">
+        {/* ワンクリック切替ピル（見出しの直後に配置され、件数変化によるレイアウトシフトがゼロ） */}
+        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-xs flex-wrap gap-0.5 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -243,6 +236,13 @@ export default function IssueListHeader({
             </>
           )}
         </div>
+
+        {/* 件数バッジ（ピルの右側に配置することで、1件でも24件でもピルの位置には一切影響しない） */}
+        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 shrink-0 tabular-nums">
+          {pageSize === 0 || totalItems <= pageSize
+            ? `${totalItems} 件`
+            : `${startIndex} - ${endIndex} / ${totalItems} 件`}
+        </span>
       </div>
 
       {/* 検索・絞り込みフォーム（スマートフォン幅では非表示） */}
