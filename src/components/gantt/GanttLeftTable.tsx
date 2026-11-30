@@ -42,15 +42,15 @@ export default function GanttLeftTable({
 }: GanttLeftTableProps) {
   return (
     <div
-      style={{ width: `${leftPaneWidth}px` }}
+      style={{ width: `min(${leftPaneWidth}px, 55%)` }}
       className="shrink-0 flex flex-col bg-white select-none"
     >
       {/* テーブルヘッダー（高さ: 52px = 右側の2段ヘッダーと正確に一致） */}
-      <div className="h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-3 text-xs font-bold text-gray-600">
+      <div className="h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-2.5 text-xs font-bold text-gray-600">
         <div className="flex-1 min-w-0 pr-2">件名</div>
-        <div className="w-[34px] shrink-0 text-center">担当</div>
-        <div className="w-[66px] shrink-0 text-center">状態</div>
-        <div className="w-[84px] shrink-0 text-center">期限日</div>
+        <div className="w-[32px] shrink-0 text-center">担当</div>
+        <div className="w-[64px] shrink-0 text-center">状態</div>
+        <div className="w-[80px] shrink-0 text-center">期限日</div>
       </div>
 
       {/* 課題一覧ボディ（タイムラインと連動して縦スクロール・ビューポート追従でフッターレス画面を最大活用） */}
@@ -79,18 +79,18 @@ export default function GanttLeftTable({
                 onMouseEnter={() => onHoverIssue(issue.id)}
                 onMouseLeave={() => onHoverIssue(null)}
                 style={{ height: `${ROW_HEIGHT}px` }}
-                className={`group flex items-center px-3 text-sm transition-colors ${
+                className={`group flex items-center px-2.5 text-sm transition-colors ${
                   hasChildren ? "bg-slate-50/70 font-semibold" : ""
                 } ${isHovered ? "bg-indigo-50/70" : "hover:bg-slate-50/80"}`}
               >
-                {/* 件名（ツリー展開・種別アイコン統合） ＆ クイック子課題追加ボタン */}
-                <div className="flex-1 min-w-0 pr-2 flex items-center justify-between gap-1.5">
+                {/* 件名（ツリー展開・種別アイコン統合・最大2行表示） ＆ クイック子課題追加ボタン */}
+                <div className="flex-1 min-w-0 pr-1.5 flex items-center justify-between gap-1">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     {/* 親子ツリー表示時のインデント・矢印・折りたたみトグル */}
                     {withParentRelation && (
                       <>
                         {depth > 0 ? (
-                          <div className="flex items-center shrink-0 pl-3">
+                          <div className="flex items-center shrink-0 pl-2.5">
                             <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           </div>
                         ) : hasChildren ? (
@@ -116,27 +116,29 @@ export default function GanttLeftTable({
                       <TypeBadge type={issue.issue_type} showLabel={false} />
                     </div>
 
-                    {/* 課題名（ホバーでキー＋件名ツールチップ表示、クリックで詳細モーダル） */}
+                    {/* 課題名（最大2行表示で長い件名も視認可能・クリックで詳細モーダル） */}
                     <button
                       onClick={() => onOpenDetail(issue)}
-                      className={`text-left truncate flex-1 cursor-pointer ${
+                      className={`text-left flex-1 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-indigo-500 focus-visible:outline-offset-1 rounded-xs ${
                         isClosed
                           ? "line-through text-slate-400"
                           : hasChildren
-                          ? "font-bold text-slate-900 hover:text-indigo-700 text-sm"
-                          : "font-medium text-slate-800 hover:text-indigo-700 text-sm"
+                          ? "font-bold text-slate-900 hover:text-indigo-700"
+                          : "font-medium text-slate-800 hover:text-indigo-700"
                       }`}
                       title={`[${issue.issue_key}] ${issue.title}`}
                     >
-                      {issue.title}
+                      <span className="line-clamp-2 break-words text-[13px] leading-[1.35]">
+                        {issue.title}
+                      </span>
                     </button>
                   </div>
 
-                  {/* 親課題の場合、子課題件数と＋ボタンを表示 */}
+                  {/* 親課題の場合、子課題件数とホバー時＋ボタンを表示（非ホバー時は幅を占有しない） */}
                   {withParentRelation && depth === 0 && (
                     <div className="flex items-center gap-1 shrink-0">
                       {hasChildren && (
-                        <span className="text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold">
+                        <span className="text-[11px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold">
                           {childrenIssues.length}
                         </span>
                       )}
@@ -145,8 +147,9 @@ export default function GanttLeftTable({
                           e.stopPropagation();
                           onOpenCreateChild(issue.id);
                         }}
-                        className="opacity-0 group-hover:opacity-100 p-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition-opacity cursor-pointer"
+                        className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center justify-center p-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 cursor-pointer"
                         title="この課題の子課題を追加"
+                        aria-label="この課題の子課題を追加"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
@@ -155,7 +158,7 @@ export default function GanttLeftTable({
                 </div>
 
                 {/* 担当者アバター */}
-                <div className="w-[34px] shrink-0 flex items-center justify-center">
+                <div className="w-[32px] shrink-0 flex items-center justify-center">
                   <div
                     style={{
                       backgroundColor: issue.assignee_id
@@ -172,13 +175,13 @@ export default function GanttLeftTable({
                 </div>
 
                 {/* 状態変更セレクター */}
-                <div className="w-[66px] shrink-0 text-center">
+                <div className="w-[64px] shrink-0 text-center">
                   <select
                     value={issue.status}
                     onChange={(e) =>
                       onQuickStatusChange(issue.id, e.target.value as IssueStatus)
                     }
-                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded px-1 py-0.5 text-slate-700 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded px-0.5 py-0.5 text-slate-700 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
                     title={
                       hasUnclosedChildren
                         ? `未完了の子課題が ${unclosedChildren.length} 件あるため完了にできません`
@@ -195,7 +198,7 @@ export default function GanttLeftTable({
                 </div>
 
                 {/* 期限日（YYYY/MM/DD表記） */}
-                <div className="w-[84px] shrink-0 text-center font-medium text-xs font-mono">
+                <div className="w-[80px] shrink-0 text-center font-medium text-xs font-mono">
                   {issue.due_date ? (
                     <span
                       className={

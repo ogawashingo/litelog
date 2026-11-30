@@ -16,7 +16,11 @@ import {
 import { Project, IssueStatus, IssueType, IssuePriority, User } from "@/types";
 import { DatePicker } from "../DatePicker";
 import { parseDateString, formatDateString } from "@/lib/dateUtils";
-import { ViewScale, DEFAULT_LEFT_PANE_WIDTH } from "./ganttUtils";
+import {
+  ViewScale,
+  DEFAULT_LEFT_PANE_WIDTH,
+  isScaleAllowedForSpan,
+} from "./ganttUtils";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
 
 interface GanttToolbarProps {
@@ -248,7 +252,6 @@ export default function GanttToolbar({
               <option value={1}>1ヶ月</option>
               <option value={3}>3ヶ月</option>
               <option value={6}>6ヶ月</option>
-              <option value={12}>1年</option>
             </select>
           </div>
 
@@ -258,19 +261,30 @@ export default function GanttToolbar({
               { value: "days" as ViewScale, label: "日" },
               { value: "weeks" as ViewScale, label: "週" },
               { value: "months" as ViewScale, label: "月" },
-            ].map((item) => (
-              <button
-                key={item.value}
-                onClick={() => onChangeScale(item.value)}
-                className={`h-[24px] px-2.5 flex items-center justify-center rounded-md font-semibold transition-all cursor-pointer ${
-                  scale === item.value
-                    ? "bg-white text-indigo-800 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            ].map((item) => {
+              const isDisabled = !isScaleAllowedForSpan(span, item.value);
+              return (
+                <button
+                  key={item.value}
+                  onClick={() => onChangeScale(item.value)}
+                  disabled={isDisabled}
+                  title={
+                    isDisabled
+                      ? `表示期間が${span}ヶ月のときは${item.label}表示を使用できません`
+                      : undefined
+                  }
+                  className={`h-[24px] px-2.5 flex items-center justify-center rounded-md font-semibold transition-all ${
+                    isDisabled
+                      ? "text-slate-400 opacity-50 cursor-not-allowed"
+                      : scale === item.value
+                      ? "bg-white text-indigo-800 shadow-xs cursor-pointer"
+                      : "text-slate-600 hover:text-slate-900 cursor-pointer"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

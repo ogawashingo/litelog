@@ -41,6 +41,9 @@ import {
   MAX_LEFT_PANE_WIDTH,
   DisplayRow,
   DragState,
+  normalizeSpan,
+  isScaleAllowedForSpan,
+  normalizeScaleForSpan,
   filterGanttIssues,
   buildDisplayRows,
   buildMonthGroups,
@@ -79,14 +82,15 @@ export default function GanttChart({
   // URLクエリパラメータから初期値を取得
   const initialSpan = useMemo(() => {
     const raw = Number(searchParams?.get("span"));
-    return [1, 3, 6, 12].includes(raw) ? raw : 3;
+    return normalizeSpan(raw);
   }, [searchParams]);
 
   const initialScale = useMemo<ViewScale>(() => {
     const raw = searchParams?.get("scale");
-    if (raw === "days" || raw === "weeks" || raw === "months") return raw;
-    return "days";
-  }, [searchParams]);
+    const parsed: ViewScale =
+      raw === "days" || raw === "weeks" || raw === "months" ? raw : "days";
+    return normalizeScaleForSpan(initialSpan, parsed);
+  }, [searchParams, initialSpan]);
 
   const initialStartDate = useMemo<Date>(() => {
     const raw = searchParams?.get("startDate");
@@ -123,12 +127,15 @@ export default function GanttChart({
   useEffect(() => {
     const handlePopState = () => {
       const sp = new URLSearchParams(window.location.search);
-      const spSpan = Number(sp.get("span"));
-      if ([1, 3, 6, 12].includes(spSpan)) setSpan(spSpan);
+      const hasSpSpan = sp.has("span");
+      const normalizedSpSpan = hasSpSpan ? normalizeSpan(Number(sp.get("span"))) : 3;
+      if (hasSpSpan) setSpan(normalizedSpSpan);
 
       const spScale = sp.get("scale");
       if (spScale === "days" || spScale === "weeks" || spScale === "months") {
-        setScale(spScale);
+        setScale(normalizeScaleForSpan(normalizedSpSpan, spScale));
+      } else if (hasSpSpan) {
+        setScale((prev) => normalizeScaleForSpan(normalizedSpSpan, prev));
       }
 
       const spStart = sp.get("startDate");
@@ -639,11 +646,17 @@ export default function GanttChart({
           }}
           span={span}
           onChangeSpan={(nextSpan) => {
-            setSpan(nextSpan);
-            updateUrlParams({ span: nextSpan });
+            const safeSpan = normalizeSpan(nextSpan);
+            const nextScale = normalizeScaleForSpan(safeSpan, scale);
+            setSpan(safeSpan);
+            if (nextScale !== scale) {
+              setScale(nextScale);
+            }
+            updateUrlParams({ span: safeSpan, scale: nextScale });
           }}
           scale={scale}
           onChangeScale={(nextScale) => {
+            if (!isScaleAllowedForSpan(span, nextScale)) return;
             setScale(nextScale);
             updateUrlParams({ scale: nextScale });
           }}

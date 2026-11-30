@@ -6,6 +6,33 @@ import { parseDateString, formatDateString, addDays, diffInDays } from "@/lib/da
 // Backlog準拠の表示スケール種別
 export type ViewScale = "days" | "weeks" | "months";
 
+// 有効な表示期間（ヶ月）
+export const VALID_SPANS = [1, 3, 6] as const;
+
+// URLパラメータ等からの表示期間を正規化（旧1年指定は6ヶ月に丸める）
+export function normalizeSpan(raw: number): number {
+  if (raw === 12) return 6;
+  return (VALID_SPANS as readonly number[]).includes(raw) ? raw : 3;
+}
+
+// 指定された表示期間でスケールが利用可能かを判定
+// - 1ヶ月: 「日」のみ
+// - 3ヶ月: 「日」「週」のみ
+// - 6ヶ月: 「日」「週」「月」すべて利用可能
+export function isScaleAllowedForSpan(span: number, scale: ViewScale): boolean {
+  if (span === 1 && scale !== "days") return false;
+  if (span === 3 && scale === "months") return false;
+  return true;
+}
+
+// 表示期間に対して無効なスケールが指定された場合、適切なスケールへ自動補正
+export function normalizeScaleForSpan(span: number, scale: ViewScale): ViewScale {
+  if (!isScaleAllowedForSpan(span, scale)) {
+    return span === 3 ? "weeks" : "days";
+  }
+  return scale;
+}
+
 // スケールごとの1日あたりのセル幅（px）
 export const SCALE_CELL_WIDTH: Record<ViewScale, number> = {
   days: 34,
@@ -14,12 +41,24 @@ export const SCALE_CELL_WIDTH: Record<ViewScale, number> = {
 };
 
 // 左ペイン（課題一覧テーブル）の幅設定定数（px）
-export const DEFAULT_LEFT_PANE_WIDTH = 440;
-export const MIN_LEFT_PANE_WIDTH = 260;
-export const MAX_LEFT_PANE_WIDTH = 800;
+export const DEFAULT_LEFT_PANE_WIDTH = 540;
+export const MIN_LEFT_PANE_WIDTH = 280;
+export const MAX_LEFT_PANE_WIDTH = 900;
 
-// 行の高さ（ピクセル）
-export const ROW_HEIGHT = 42;
+// 行の高さ（ピクセル：件名2行表示に対応したゆとりある高さ）
+export const ROW_HEIGHT = 48;
+
+// テキストの表示幅を概算するユーティリティ（px）
+// 全角文字は12px、半角文字は7pxとして見積もる
+export function estimateLabelWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) {
+    const code = ch.charCodeAt(0);
+    // ASCII印字可能文字は半角扱い、それ以外は全角扱い
+    width += code >= 0x20 && code <= 0x7e ? 7 : 12;
+  }
+  return width;
+}
 
 // ステータスに応じたバーの配色設定（緑を排除したオリジナルカラー）
 export const STATUS_BAR_STYLES: Record<
@@ -277,12 +316,18 @@ export function calculateDraggedDates(
   return null;
 }
 
-// 行のバー描画情報（親サマリー期間・座標・幅・進捗率）の計算
+// 行のバー描画情報（親サマリー期間・座標・幅・可視クリッピング・進捗率）の計算
 export interface BarLayoutInfo {
   effectiveStartDate: string | null | undefined;
   effectiveDueDate: string | null | undefined;
   barLeft: number;
   barWidth: number;
+  visibleBarLeft: number;
+  visibleBarWidth: number;
+  isClippedLeft: boolean;
+  isClippedRight: boolean;
+  hasDates: boolean;
+  isOutOfRange: boolean;
   isBarVisible: boolean;
   isSummaryBar: boolean;
   completedChildrenCount: number;
@@ -294,7 +339,8 @@ export function calculateRowBarLayout(
   withParentRelation: boolean,
   dragState: DragState | null,
   timelineStartDate: Date,
-  cellWidth: number
+  cellWidth: number,
+  totalTimelineWidth?: number
 ): BarLayoutInfo {
   const { issue, hasChildren, childrenIssues } = row;
   const isDraggingThis = dragState?.issueId === issue.id;
@@ -328,9 +374,16 @@ export function calculateRowBarLayout(
 
   let barLeft = 0;
   let barWidth = 0;
+  let visibleBarLeft = 0;
+  let visibleBarWidth = 0;
+  let isClippedLeft = false;
+  let isClippedRight = false;
+  let hasDates = false;
+  let isOutOfRange = false;
   let isBarVisible = false;
 
   if (effectiveStartDate && effectiveDueDate) {
+    hasDates = true;
     const startD = parseDateString(effectiveStartDate);
     const dueD = parseDateString(effectiveDueDate);
 
@@ -339,7 +392,26 @@ export function calculateRowBarLayout(
 
     barLeft = startOffset * cellWidth;
     barWidth = durationDays * cellWidth - 2;
-    isBarVisible = true;
+
+    const rawRight = barLeft + barWidth;
+    if (typeof totalTimelineWidth === "number") {
+      // タイムライン可視範囲（0 〜 totalTimelineWidth）と交差しているか判定
+      if (rawRight <= 0 || barLeft >= totalTimelineWidth) {
+        isOutOfRange = true;
+        isBarVisible = false;
+      } else {
+        isClippedLeft = barLeft < 0;
+        isClippedRight = rawRight > totalTimelineWidth;
+        visibleBarLeft = Math.max(0, barLeft);
+        const visibleRight = Math.min(totalTimelineWidth, rawRight);
+        visibleBarWidth = Math.max(0, visibleRight - visibleBarLeft);
+        isBarVisible = visibleBarWidth > 0;
+      }
+    } else {
+      visibleBarLeft = barLeft;
+      visibleBarWidth = barWidth;
+      isBarVisible = true;
+    }
   }
 
   const isSummaryBar = withParentRelation && hasChildren;
@@ -356,6 +428,12 @@ export function calculateRowBarLayout(
     effectiveDueDate,
     barLeft,
     barWidth,
+    visibleBarLeft,
+    visibleBarWidth,
+    isClippedLeft,
+    isClippedRight,
+    hasDates,
+    isOutOfRange,
     isBarVisible,
     isSummaryBar,
     completedChildrenCount,

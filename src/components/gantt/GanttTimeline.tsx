@@ -15,6 +15,7 @@ import {
   ROW_HEIGHT,
   STATUS_BAR_STYLES,
   calculateRowBarLayout,
+  estimateLabelWidth,
 } from "./ganttUtils";
 
 interface GanttTimelineProps {
@@ -64,6 +65,8 @@ export default function GanttTimeline({
   onBarMouseDown,
   onSetDefaultDates,
 }: GanttTimelineProps) {
+  const totalTimelineWidth = dateRange.length * cellWidth;
+
   return (
     <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-white">
       <div
@@ -73,7 +76,7 @@ export default function GanttTimeline({
       >
         {/* タイムライン全体の幅を持つラッパー */}
         <div
-          style={{ width: `${dateRange.length * cellWidth}px` }}
+          style={{ width: `${totalTimelineWidth}px` }}
           className="relative min-w-full"
         >
           {/* ---------- タイムラインヘッダー（2段：年月 ＆ 日/週/月ラベル） ---------- */}
@@ -248,8 +251,11 @@ export default function GanttTimeline({
                 const {
                   effectiveStartDate,
                   effectiveDueDate,
-                  barLeft,
-                  barWidth,
+                  visibleBarLeft,
+                  visibleBarWidth,
+                  isClippedLeft,
+                  isClippedRight,
+                  hasDates,
                   isBarVisible,
                   isSummaryBar,
                   completedChildrenCount,
@@ -259,13 +265,34 @@ export default function GanttTimeline({
                   withParentRelation,
                   dragState,
                   timelineStartDate,
-                  cellWidth
+                  cellWidth,
+                  totalTimelineWidth
                 );
 
                 const isClosed = issue.status === "closed";
                 const isOverdue = !isClosed && issue.due_date && issue.due_date < todayStr;
                 const styleCfg =
                   STATUS_BAR_STYLES[issue.status] || STATUS_BAR_STYLES.open;
+
+                // バーの実際の描画座標と幅（左端クリップ時は0起点で境界に密着）
+                const renderLeft = isClippedLeft ? 0 : visibleBarLeft + 1;
+                const minBarWidth = isSummaryBar ? 16 : 14;
+                const renderWidth = Math.max(minBarWidth, visibleBarWidth);
+                const renderRight = renderLeft + renderWidth;
+
+                // バー内テキストと外側テキストの排他的切り替え判定
+                const summaryLabel = `${issue.title} (${progressPercent}%)`;
+                const barLabel = isSummaryBar ? summaryLabel : issue.title;
+                const estimatedLabelWidth = estimateLabelWidth(barLabel);
+                const showLabelInside =
+                  visibleBarWidth >= 180 || visibleBarWidth >= estimatedLabelWidth + 24;
+
+                // 外側ラベルの配置位置（右スペースが不足する場合は左外側に配置）
+                const spaceOnRight = totalTimelineWidth - renderRight - 8;
+                const placeLabelOnLeft =
+                  !showLabelInside &&
+                  spaceOnRight < Math.min(estimatedLabelWidth + 16, 220) &&
+                  renderLeft > spaceOnRight;
 
                 return (
                   <div
@@ -283,44 +310,68 @@ export default function GanttTimeline({
                         <>
                           <div
                             style={{
-                              left: `${barLeft + 1}px`,
-                              width: `${Math.max(16, barWidth)}px`,
-                              height: "26px",
+                              left: `${renderLeft}px`,
+                              width: `${renderWidth}px`,
+                              height: "28px",
                             }}
                             onClick={() => onOpenDetail(issue)}
                             className="absolute flex flex-col justify-start cursor-pointer group/bar z-10"
                             title={`[親課題: ${issue.issue_key}] ${issue.title}\n全体期間: ${effectiveStartDate} 〜 ${effectiveDueDate}\n子課題進捗: ${completedChildrenCount}/${childrenIssues.length} (${progressPercent}%)`}
                           >
-                            {/* 親バー本体 */}
-                            <div className="w-full h-5 bg-indigo-950 rounded-t-sm relative overflow-hidden flex items-center px-2 shadow-xs">
+                            {/* 親バー本体（overflow-clipで進捗ゲージを角丸クリップしつつsticky追従を維持） */}
+                            <div
+                              className={`w-full h-[22px] bg-indigo-950 relative overflow-clip flex items-center px-2 shadow-xs ${
+                                isClippedLeft ? "rounded-tl-none" : "rounded-tl-sm"
+                              } ${isClippedRight ? "rounded-tr-none" : "rounded-tr-sm"}`}
+                            >
                               {/* 進捗ゲージ */}
                               <div
                                 style={{ width: `${progressPercent}%` }}
                                 className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-500 to-violet-500 transition-all"
                               />
-                              <span className="relative z-10 text-xs font-bold text-white truncate">
-                                {issue.issue_key} {issue.title} ({progressPercent}%)
-                              </span>
+                              {showLabelInside ? (
+                                <span className="sticky left-3 inline-block max-w-full z-10 text-xs font-bold text-white truncate">
+                                  {summaryLabel}
+                                </span>
+                              ) : (
+                                visibleBarWidth >= 42 && (
+                                  <span className="sticky left-2 inline-block max-w-full z-10 text-[11px] font-bold text-white/95 truncate">
+                                    {progressPercent}%
+                                  </span>
+                                )
+                              )}
                             </div>
-                            {/* 両端の下向き三角形ブラケット装飾 */}
+                            {/* 両端の下向き三角形ブラケット装飾（クリップされている端は非表示） */}
                             <div className="flex justify-between w-full">
-                              <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-r-[6px] border-r-transparent" />
-                              <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-l-[6px] border-l-transparent" />
+                              {!isClippedLeft ? (
+                                <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-r-[6px] border-r-transparent" />
+                              ) : (
+                                <div />
+                              )}
+                              {!isClippedRight ? (
+                                <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-l-[6px] border-l-transparent" />
+                              ) : (
+                                <div />
+                              )}
                             </div>
                           </div>
-                          {/* 親バー幅が狭い場合、右外側に件名をインライン表示して全体を確認可能に */}
-                          {barWidth < 180 && (
+                          {/* 親バー幅が狭い場合のみ外側に件名を表示（二重表示しない） */}
+                          {!showLabelInside && (
                             <div
-                              style={{
-                                left: `${barLeft + Math.max(16, barWidth) + 8}px`,
-                                maxWidth: "380px",
-                              }}
-                              className="absolute pointer-events-none flex items-center gap-1.5 text-xs text-slate-800 font-bold select-none whitespace-nowrap z-0"
+                              style={
+                                placeLabelOnLeft
+                                  ? {
+                                      right: `${totalTimelineWidth - renderLeft + 8}px`,
+                                      maxWidth: `${Math.max(160, renderLeft - 16)}px`,
+                                    }
+                                  : {
+                                      left: `${renderRight + 8}px`,
+                                      maxWidth: `${Math.max(160, spaceOnRight - 8)}px`,
+                                    }
+                              }
+                              className="absolute pointer-events-none flex items-center text-xs text-slate-800 font-bold select-none whitespace-nowrap z-0"
                             >
-                              <span className="font-mono text-xs text-indigo-700">
-                                {issue.issue_key}
-                              </span>
-                              <span className="truncate">{issue.title}</span>
+                              <span className="truncate">{summaryLabel}</span>
                             </div>
                           )}
                         </>
@@ -329,15 +380,21 @@ export default function GanttTimeline({
                         <>
                           <div
                             style={{
-                              left: `${barLeft + 1}px`,
-                              width: `${Math.max(14, barWidth)}px`,
-                              height: "24px",
+                              left: `${renderLeft}px`,
+                              width: `${renderWidth}px`,
+                              height: "26px",
                             }}
                             onMouseDown={(e) => onBarMouseDown(e, issue, "move")}
                             onDoubleClick={() => onOpenDetail(issue)}
-                            className={`absolute flex items-center px-1.5 rounded-md shadow-xs cursor-move select-none border transition-all z-10 ${
-                              styleCfg.bg
-                            } ${styleCfg.border} ${styleCfg.text} ${
+                            className={`absolute flex items-center px-1.5 shadow-xs cursor-move select-none border overflow-clip transition-all z-10 ${
+                              isClippedLeft && isClippedRight
+                                ? "rounded-none border-x-0"
+                                : isClippedLeft
+                                ? "rounded-r-md rounded-l-none border-l-0"
+                                : isClippedRight
+                                ? "rounded-l-md rounded-r-none border-r-0"
+                                : "rounded-md"
+                            } ${styleCfg.bg} ${styleCfg.border} ${styleCfg.text} ${
                               isOverdue
                                 ? "ring-2 ring-rose-500 ring-offset-1 border-rose-600"
                                 : ""
@@ -348,51 +405,56 @@ export default function GanttTimeline({
                             }`}
                             title={`[${issue.issue_key}] ${issue.title}\n期間: ${effectiveStartDate} 〜 ${effectiveDueDate}\nドラッグして日付移動、左右端でリサイズ`}
                           >
-                            {/* 左端リサイズハンドル */}
-                            <div
-                              onMouseDown={(e) => onBarMouseDown(e, issue, "resize-start")}
-                              className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-l-md transition-colors"
-                              title="開始日を変更"
-                            />
+                            {/* 左端リサイズハンドル（左端がクリップされていない場合のみ） */}
+                            {!isClippedLeft && (
+                              <div
+                                onMouseDown={(e) => onBarMouseDown(e, issue, "resize-start")}
+                                className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-l-md transition-colors z-10"
+                                title="開始日を変更"
+                              />
+                            )}
 
-                            {/* バー内テキスト（幅が狭いときは隠れる） */}
-                            {barWidth >= 40 && (
-                              <div className="flex-1 min-w-0 flex items-center gap-1 px-1 truncate pointer-events-none">
-                                <span className="text-[11px] font-bold opacity-90 shrink-0">
-                                  {issue.issue_key}
-                                </span>
+                            {/* バー内テキスト（十分収まる場合のみ表示・横スクロール時は左端追従） */}
+                            {showLabelInside && (
+                              <div className="sticky left-3 max-w-full min-w-0 flex items-center px-1 pointer-events-none">
                                 <span className="text-xs font-medium truncate">
-                                  {issue.title}
+                                  {barLabel}
                                 </span>
                               </div>
                             )}
 
-                            {/* 右端リサイズハンドル */}
-                            <div
-                              onMouseDown={(e) => onBarMouseDown(e, issue, "resize-end")}
-                              className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-r-md transition-colors"
-                              title="期限日を変更"
-                            />
+                            {/* 右端リサイズハンドル（右端がクリップされていない場合のみ） */}
+                            {!isClippedRight && (
+                              <div
+                                onMouseDown={(e) => onBarMouseDown(e, issue, "resize-end")}
+                                className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-r-md transition-colors z-10"
+                                title="期限日を変更"
+                              />
+                            )}
                           </div>
-                          {/* バー幅が狭い場合、右外側に件名をインライン表示して視認性を確保 */}
-                          {barWidth < 160 && (
+                          {/* バー幅が狭い場合のみ外側に件名を表示（二重表示しない） */}
+                          {!showLabelInside && (
                             <div
-                              style={{
-                                left: `${barLeft + Math.max(14, barWidth) + 8}px`,
-                                maxWidth: "380px",
-                              }}
-                              className="absolute pointer-events-none flex items-center gap-1.5 text-xs text-slate-700 font-medium select-none whitespace-nowrap z-0"
+                              style={
+                                placeLabelOnLeft
+                                  ? {
+                                      right: `${totalTimelineWidth - renderLeft + 8}px`,
+                                      maxWidth: `${Math.max(160, renderLeft - 16)}px`,
+                                    }
+                                  : {
+                                      left: `${renderRight + 8}px`,
+                                      maxWidth: `${Math.max(160, spaceOnRight - 8)}px`,
+                                    }
+                              }
+                              className="absolute pointer-events-none flex items-center text-xs text-slate-700 font-medium select-none whitespace-nowrap z-0"
                             >
-                              <span className="font-semibold text-slate-400 font-mono text-[11px]">
-                                {issue.issue_key}
-                              </span>
-                              <span className="truncate">{issue.title}</span>
+                              <span className="truncate">{barLabel}</span>
                             </div>
                           )}
                         </>
                       )
-                    ) : (
-                      // 日付未設定の場合
+                    ) : !hasDates ? (
+                      // 日付未設定の場合のみ期間設定ボタンを表示（期間外の課題は空行）
                       <div className="px-3">
                         <button
                           onClick={() => onSetDefaultDates(issue)}
@@ -403,7 +465,7 @@ export default function GanttTimeline({
                           <span>期間未設定</span>
                         </button>
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 );
               })}
