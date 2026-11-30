@@ -3,7 +3,6 @@
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
-  Plus,
   Search,
   Calendar,
   AlertCircle,
@@ -16,7 +15,6 @@ import {
 import { Project, Issue, IssueStatus, IssueType, IssuePriority, IssueResolution, RESOLUTION_LABELS, isArchivedProject, canManageIssues } from "@/types";
 import { createApiError } from "@/lib/clientError";
 import { TypeBadge, PriorityBadge, ResolutionBadge } from "./IssueBadge";
-import CreateIssueModal from "./CreateIssueModal";
 import IssueDetailModal from "./IssueDetailModal";
 import ReviewRequestModal from "./ReviewRequestModal";
 import CompleteIssueModal from "./CompleteIssueModal";
@@ -28,7 +26,6 @@ import { calculateAssigneeCounts } from "@/lib/assigneeUtils";
 import { formatDueDateDisplay } from "@/lib/dateUtils";
 
 interface BoardViewProps {
-  projects: Project[];
   currentProject: Project | null;
   issues: Issue[];
   onUpdateStatus: (issueId: number, newStatus: IssueStatus, resolution?: IssueResolution | null) => Promise<void>;
@@ -75,7 +72,6 @@ const BOARD_COLUMNS: {
 ];
 
 export default function BoardView({
-  projects,
   currentProject,
   issues,
   onUpdateStatus,
@@ -138,8 +134,6 @@ export default function BoardView({
   };
 
   // モーダル用State
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [createInitialStatus, setCreateInitialStatus] = useState<IssueStatus>("open");
   const [detailIssue, setDetailIssue] = useState<Issue | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [reviewTargetIssue, setReviewTargetIssue] = useState<Issue | null>(null);
@@ -278,12 +272,6 @@ export default function BoardView({
     setReviewTargetIssue(null);
     await onRefresh();
     notifyNotificationsUpdated();
-  };
-
-  // 各ステータスレーンへの新規追加モーダル表示
-  const handleOpenCreateWithStatus = (status: IssueStatus) => {
-    setCreateInitialStatus(status);
-    setIsCreateOpen(true);
   };
 
   // 期限日の判定関数
@@ -571,13 +559,6 @@ export default function BoardView({
                     {columnIssues.length}
                   </span>
                 </div>
-                <button
-                  onClick={() => handleOpenCreateWithStatus(col.status)}
-                  title={`${col.title} に課題を追加`}
-                  className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                </button>
               </div>
 
               {/* カード一覧（スマホでは画面全体で自然にスクロールできるよう内部スクロール封じ込めを解除、PC・タブレットでは列別スクロール） */}
@@ -797,19 +778,6 @@ export default function BoardView({
           );
         })}
       </div>
-
-      {/* 新規課題追加モーダル */}
-      <CreateIssueModal
-        isOpen={isCreateOpen}
-        projects={projects}
-        selectedProjectId={currentProject?.id || null}
-        defaultStatus={createInitialStatus}
-        onClose={() => setIsCreateOpen(false)}
-        onCreated={async () => {
-          setIsCreateOpen(false);
-          await onRefresh();
-        }}
-      />
 
       {/* 課題詳細・編集モーダル */}
       <IssueDetailModal

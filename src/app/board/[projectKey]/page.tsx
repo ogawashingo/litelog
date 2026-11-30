@@ -216,7 +216,6 @@ export default function ProjectBoardPage() {
           </div>
         ) : (
           <BoardView
-            projects={projects}
             currentProject={currentProject}
             issues={issues}
             onUpdateStatus={handleUpdateStatus}

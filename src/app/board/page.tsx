@@ -155,7 +155,6 @@ export default function BoardIndexPage() {
           </div>
         ) : (
           <BoardView
-            projects={projects}
             currentProject={null}
             issues={issues}
             onUpdateStatus={handleUpdateStatus}
