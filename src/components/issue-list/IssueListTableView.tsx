@@ -184,12 +184,8 @@ export default function IssueListTableView({
                           }
                         }}
                         title={`[${issue.issue_key}] ${issue.title}`}
-                        className={`text-left hover:text-indigo-700 transition-colors min-w-0 flex-1 cursor-pointer ${
-                          isClosed
-                            ? "text-slate-500 text-sm"
-                            : hasUnclosedChildren
-                            ? "font-bold text-slate-900 text-sm"
-                            : "font-medium text-slate-800 text-sm"
+                        className={`text-left font-normal hover:text-indigo-700 transition-colors min-w-0 flex-1 cursor-pointer text-sm ${
+                          isClosed ? "text-slate-500" : "text-slate-800"
                         }`}
                       >
                         <span

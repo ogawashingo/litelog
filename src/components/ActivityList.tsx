@@ -383,7 +383,7 @@ export default function ActivityList({
                                   <span className="Key font-bold text-indigo-700 group-hover/link:text-indigo-900 group-hover/link:underline shrink-0">
                                     {issueKey}
                                   </span>
-                                  <span className="font-semibold text-slate-800 group-hover/link:text-indigo-800 truncate">
+                                  <span className="font-normal text-slate-800 group-hover/link:text-indigo-800 truncate">
                                     {issueTitle || "課題を開く"}
                                   </span>
                                   <ExternalLink className="w-3 h-3 text-indigo-600 opacity-0 group-hover/link:opacity-100 transition-opacity shrink-0 ml-auto" />

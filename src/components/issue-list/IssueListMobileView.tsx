@@ -186,8 +186,8 @@ export default function IssueListMobileView({
                 <button
                   type="button"
                   onClick={() => onSelectIssue(issue)}
-                  className={`text-left font-bold text-sm hover:text-indigo-600 transition-colors cursor-pointer w-full break-words break-all [overflow-wrap:anywhere] leading-snug ${
-                    isClosed ? "text-slate-400 line-through" : "text-slate-900"
+                  className={`text-left font-normal text-sm hover:text-indigo-600 transition-colors cursor-pointer w-full break-words break-all [overflow-wrap:anywhere] leading-snug ${
+                    isClosed ? "text-slate-400 line-through" : "text-slate-800"
                   }`}
                 >
                   {issue.title}
