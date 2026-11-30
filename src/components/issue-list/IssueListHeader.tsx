@@ -7,7 +7,6 @@ import {
   UserCheck,
   Users,
   CheckCircle2,
-  FolderTree,
   AlertTriangle,
   Flame,
   ClipboardCheck,
@@ -38,8 +37,6 @@ interface IssueListHeaderProps {
   onChangeSortBy: (val: IssueSortBy) => void;
   searchQuery: string;
   onChangeSearchQuery: (val: string) => void;
-  withParentRelation: boolean;
-  onToggleParentRelation: () => void;
   isShowingClosed: boolean;
   onToggleShowClosed: () => void;
   pageSize: number;
@@ -75,8 +72,6 @@ export default function IssueListHeader({
   onChangeSortBy,
   searchQuery,
   onChangeSearchQuery,
-  withParentRelation,
-  onToggleParentRelation,
   isShowingClosed,
   onToggleShowClosed,
   pageSize,
@@ -349,25 +344,6 @@ export default function IssueListHeader({
           <option value="updated">ソート: 更新順</option>
           <option value="priority">ソート: 優先度順</option>
         </select>
-
-        {/* 親子階層表示トグル */}
-        <button
-          type="button"
-          onClick={onToggleParentRelation}
-          className={`flex items-center gap-1.5 text-sm px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
-            withParentRelation
-              ? "bg-indigo-50/70 text-indigo-800 border-indigo-200 font-semibold"
-              : "bg-white text-slate-500 border-slate-300 hover:bg-slate-50"
-          }`}
-          title="親課題と子課題を階層ツリー構造で整理して表示します"
-        >
-          <FolderTree
-            className={`w-3.5 h-3.5 ${
-              withParentRelation ? "text-indigo-600" : "text-slate-400"
-            }`}
-          />
-          <span>親子階層表示</span>
-        </button>
 
         {/* 完了済み課題の表示切り替えトグル */}
         <button

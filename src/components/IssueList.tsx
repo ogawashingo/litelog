@@ -65,7 +65,6 @@ export default function IssueList({
   const [priorityFilter, setPriorityFilter] = useState<IssuePriority | "all">("all");
   const [resolutionFilter, setResolutionFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<IssueSortBy>("due");
-  const [withParentRelation, setWithParentRelation] = useState<boolean>(true);
   const [showClosed, setShowClosed] = useState(false);
   const [pageSize, setPageSize] = useState<number>(25);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -82,7 +81,6 @@ export default function IssueList({
     priorityFilter,
     resolutionFilter,
     sortBy,
-    withParentRelation,
     selectedStatus,
     showClosed,
     pageSize,
@@ -192,11 +190,10 @@ export default function IssueList({
   const displayedIssues = useMemo(
     () =>
       buildDisplayedIssues(filteredIssues, {
-        withParentRelation,
         sortBy,
         selectedStatus,
       }),
-    [filteredIssues, withParentRelation, sortBy, selectedStatus]
+    [filteredIssues, sortBy, selectedStatus]
   );
 
   // ページネーション計算
@@ -250,8 +247,6 @@ export default function IssueList({
         onChangeSortBy={setSortBy}
         searchQuery={searchQuery}
         onChangeSearchQuery={setSearchQuery}
-        withParentRelation={withParentRelation}
-        onToggleParentRelation={() => setWithParentRelation((prev) => !prev)}
         isShowingClosed={isShowingClosed}
         onToggleShowClosed={() => {
           if (selectedStatus === "closed") {

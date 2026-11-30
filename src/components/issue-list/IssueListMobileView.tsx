@@ -2,20 +2,20 @@
 "use client";
 
 import React from "react";
-import { ArrowUp, CornerDownRight, FolderTree, Paperclip, Pin } from "lucide-react";
+import { ArrowUp, FolderTree, Paperclip, Pin } from "lucide-react";
 import { Issue, SystemSettings } from "@/types";
 import { TypeBadge } from "@/components/IssueBadge";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
 import IssueAlertBadge from "@/components/IssueAlertBadge";
 import { formatDueDateDisplay } from "@/lib/dateUtils";
-import { buildIssueRowMeta, DisplayedIssueItem, QuickViewMode } from "./issueListUtils";
+import { buildIssueRowMeta, QuickViewMode } from "./issueListUtils";
 import IssueListEmptyState from "./IssueListEmptyState";
 
 interface IssueListMobileViewProps {
   isLoading: boolean;
   quickView: QuickViewMode;
   totalDisplayedCount: number;
-  paginatedIssues: DisplayedIssueItem[];
+  paginatedIssues: Issue[];
   issueById: Map<number, Issue>;
   childrenByParentId: Map<number, Issue[]>;
   settings: SystemSettings | null | undefined;
@@ -48,7 +48,7 @@ export default function IssueListMobileView({
           <IssueListEmptyState quickView={quickView} />
         </div>
       ) : (
-        paginatedIssues.map(({ issue, depth }, index) => {
+        paginatedIssues.map((issue, index) => {
           const {
             dueInfo,
             isClosed,
@@ -61,47 +61,32 @@ export default function IssueListMobileView({
             hasUnclosedChildren,
             completedChildrenCount,
             parentIssue,
-          } = buildIssueRowMeta(issue, depth, issueById, childrenByParentId, settings);
+          } = buildIssueRowMeta(issue, issueById, childrenByParentId, settings);
 
-          // 左端ボーダーおよび行の背景色（左辺のみ色指定して上下区切り線への波及を防止）
-          const borderClass = isClosed
-            ? "border-l-4 border-l-transparent"
+          // 行の背景色（左端の太線は廃止し、バッジ・アイコン・背景色で視認性を確保）
+          const rowBgClass = isClosed
+            ? "bg-slate-50/60 text-slate-400"
             : issueAlert?.level === "critical"
-            ? "border-l-4 border-l-rose-500 bg-rose-50/20"
+            ? "bg-rose-50/20"
             : issueAlert?.level === "warning"
-            ? "border-l-4 border-l-amber-500 bg-amber-50/20"
+            ? "bg-amber-50/20"
             : issueAlert?.level === "caution"
-            ? "border-l-4 border-l-purple-500 bg-purple-50/15"
+            ? "bg-purple-50/15"
             : isPinned
-            ? "border-l-4 border-l-amber-400 bg-amber-50/40"
-            : hasUnclosedChildren
-            ? "border-l-4 border-l-indigo-600 bg-indigo-50/30"
+            ? "bg-amber-50/40"
+            : isParent
+            ? "bg-indigo-50/30"
             : isChild
-            ? "border-l-4 border-l-indigo-200/50 bg-white"
-            : "border-l-4 border-l-transparent";
+            ? "bg-white"
+            : "hover:bg-indigo-50/40";
 
           return (
             <div
               key={`mobile-${issue.id}`}
-              className={`p-3 transition-colors ${
-                isClosed
-                  ? "bg-slate-50/60 text-slate-400"
-                  : isPinned && !issueAlert
-                  ? "bg-amber-50/40"
-                  : isParent && !issueAlert
-                  ? "bg-indigo-50/30"
-                  : isChild && !issueAlert
-                  ? "bg-white"
-                  : !issueAlert
-                  ? "hover:bg-indigo-50/40"
-                  : ""
-              } ${borderClass} ${depth > 0 ? "pl-5" : ""}`}
+              className={`p-3 transition-colors ${rowBgClass}`}
             >
               {/* 上段メタ行 */}
               <div className="flex items-center gap-1.5 flex-wrap text-xs mb-1.5">
-                {depth > 0 && (
-                  <CornerDownRight className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                )}
                 {isPinned && (
                   <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-400 rotate-[-15deg] shrink-0" />
                 )}

@@ -1,15 +1,10 @@
-// 課題一覧のフィルタリング・ソート・親子ツリー構築・行メタ計算ユーティリティ
+// 課題一覧のフィルタリング・ソート・行メタ計算ユーティリティ
 import { Issue, IssuePriority, IssueStatus, IssueType, SystemSettings, User } from "@/types";
 import { parseDbTimestamp, getTodayDateString, formatDueDateDisplay } from "@/lib/dateUtils";
 import { getIssueAlert, IssueAlert } from "@/lib/issueAlerts";
 
 export type QuickViewMode = "none" | "today" | "review" | "stalled" | "undated";
 export type IssueSortBy = "due" | "updated" | "priority";
-
-export interface DisplayedIssueItem {
-  issue: Issue;
-  depth: number;
-}
 
 export interface DueDateInfo {
   text: string;
@@ -173,16 +168,15 @@ export function filterIssues(issues: Issue[], options: FilterIssuesOptions): Iss
   });
 }
 
-// ソートおよび親子ツリー順の課題配列を構築
+// ソート済みの課題配列を構築（フラット表示：期限日・優先度・更新順で純粋に並べ替え）
 export function buildDisplayedIssues(
   filteredIssues: Issue[],
   options: {
-    withParentRelation: boolean;
     sortBy: IssueSortBy;
     selectedStatus: IssueStatus | "all";
   }
-): DisplayedIssueItem[] {
-  const { withParentRelation, sortBy, selectedStatus } = options;
+): Issue[] {
+  const { sortBy, selectedStatus } = options;
 
   const compareIssues = (a: Issue, b: Issue) => {
     // 完了は常に下部に配置（ただし完了タブ表示時は通常ソート）
@@ -212,47 +206,7 @@ export function buildDisplayedIssues(
     return parseDbTimestamp(b.updated_at).getTime() - parseDbTimestamp(a.updated_at).getTime();
   };
 
-  if (!withParentRelation) {
-    return [...filteredIssues].sort(compareIssues).map((issue) => ({
-      issue,
-      depth: 0,
-    }));
-  }
-
-  // 親子関係ツリー順に整理して配置（ピン留め済み課題を最優先グループとして先頭にまとめる）
-  const buildTreeGroup = (group: Issue[]): DisplayedIssueItem[] => {
-    const groupIdSet = new Set(group.map((i) => i.id));
-    const childrenMap = new Map<number, Issue[]>();
-
-    group.forEach((issue) => {
-      if (issue.parent_id && groupIdSet.has(issue.parent_id)) {
-        const list = childrenMap.get(issue.parent_id) || [];
-        list.push(issue);
-        childrenMap.set(issue.parent_id, list);
-      }
-    });
-
-    const roots = group
-      .filter((i) => !i.parent_id || !groupIdSet.has(i.parent_id))
-      .sort(compareIssues);
-
-    const groupResult: DisplayedIssueItem[] = [];
-    roots.forEach((root) => {
-      groupResult.push({ issue: root, depth: 0 });
-      const children = childrenMap.get(root.id) || [];
-      children.sort((a, b) => a.issue_number - b.issue_number);
-      children.forEach((child) => {
-        groupResult.push({ issue: child, depth: 1 });
-      });
-    });
-
-    return groupResult;
-  };
-
-  const pinnedGroup = filteredIssues.filter((i) => i.status !== "closed" && Boolean(i.is_pinned));
-  const normalGroup = filteredIssues.filter((i) => i.status === "closed" || !Boolean(i.is_pinned));
-
-  return [...buildTreeGroup(pinnedGroup), ...buildTreeGroup(normalGroup)];
+  return [...filteredIssues].sort(compareIssues);
 }
 
 // ページ番号ボタングループ生成
@@ -282,7 +236,6 @@ export function buildPageNumbers(currentPage: number, totalPages: number): (numb
 // 行ごとの親子・アラート・期日メタ情報を計算
 export function buildIssueRowMeta(
   issue: Issue,
-  depth: number,
   issueById: Map<number, Issue>,
   childrenByParentId: Map<number, Issue[]>,
   settings: SystemSettings | null | undefined
@@ -299,7 +252,7 @@ export function buildIssueRowMeta(
   const unclosedChildrenCount = childrenOfThis.filter((c) => c.status !== "closed").length;
   const hasUnclosedChildren = unclosedChildrenCount > 0;
   const completedChildrenCount = childrenOfThis.length - unclosedChildrenCount;
-  const parentIssue = depth > 0 && issue.parent_id ? issueById.get(issue.parent_id) : undefined;
+  const parentIssue = issue.parent_id ? issueById.get(issue.parent_id) : undefined;
 
   return {
     dueInfo,
