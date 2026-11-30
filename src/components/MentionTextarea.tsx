@@ -522,7 +522,7 @@ export default function MentionTextarea({
   }, []);
 
   return (
-    <div ref={containerRef} className="relative w-full flex flex-col rounded-lg border border-slate-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200 transition-all bg-white shadow-2xs">
+    <div ref={containerRef} className="mention-editor-shell relative w-full flex flex-col rounded-lg border border-slate-300 transition-all bg-white shadow-2xs">
       {/* ツールバー＆タブヘッダー */}
       {showToolbar && (
         <div className="flex flex-wrap items-center justify-between gap-1 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 rounded-t-lg select-none">
@@ -799,7 +799,7 @@ export default function MentionTextarea({
             placeholder={placeholder}
             rows={rows}
             disabled={disabled}
-            className={`w-full p-2.5 bg-transparent border-0 outline-none text-slate-800 placeholder-slate-400 text-base sm:text-sm leading-relaxed resize-y ${className}`}
+            className={`mention-editor-textarea w-full p-2.5 bg-transparent border-0 outline-none text-slate-800 placeholder-slate-400 text-base sm:text-sm leading-relaxed resize-y rounded-b-lg ${className}`}
             {...rest}
           />
 

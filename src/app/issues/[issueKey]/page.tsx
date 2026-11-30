@@ -481,7 +481,7 @@ export default function IssueDetailPage() {
                       users={users}
                       issueId={issue.id}
                       onAttachmentUploaded={(att) => ctrl.setAttachments((prev) => [...prev, att])}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-base sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
+                      className="w-full px-3 py-2 text-base sm:text-sm text-slate-900"
                       placeholder={`※完了条件が記載されると良いです。\n※1週間以上かかりそうな大きな課題は、複数の課題に分割しましょう。`}
                     />
                     <NotifyUserSelector

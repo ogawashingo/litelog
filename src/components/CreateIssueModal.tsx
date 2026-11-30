@@ -471,7 +471,7 @@ export default function CreateIssueModal({
               onChange={(val) => setDescription(val)}
               users={users}
               onAttachmentUploaded={(att) => setAttachmentIds((prev) => [...prev, att.id])}
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-base sm:text-sm text-slate-900"
             />
           </div>
 

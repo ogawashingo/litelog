@@ -222,7 +222,7 @@ export default function IssueCommentsSection({
                       users={users}
                       issueId={isModal ? issueId : undefined}
                       onAttachmentUploaded={isModal ? onAttachmentUploaded : undefined}
-                      className="w-full bg-white border border-indigo-400 rounded-lg p-2.5 text-base sm:text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                      className="w-full p-2.5 text-base sm:text-sm text-slate-900"
                       placeholder={
                         isModal
                           ? "コメントを修正... (@でメンバーをメンション、画像ペースト・添付対応)"
@@ -293,8 +293,8 @@ export default function IssueCommentsSection({
             onAttachmentUploaded={isModal ? onAttachmentUploaded : undefined}
             className={
               isModal
-                ? "w-full bg-white border border-slate-300 rounded-lg p-3 text-base sm:text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-                : "w-full px-3 py-2 border border-slate-300 rounded-xl text-base sm:text-xs focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
+                ? "w-full p-3 text-base sm:text-sm text-slate-900"
+                : "w-full px-3 py-2 text-base sm:text-xs text-slate-900"
             }
           />
 

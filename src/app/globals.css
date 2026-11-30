@@ -940,7 +940,7 @@ body {
 }
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
 [data-theme="dark"] select:focus,
-[data-theme="dark"] textarea:focus {
+[data-theme="dark"] textarea:not(.mention-editor-textarea):focus {
   border-color: #6366f1 !important;
   background-color: #1a1a28 !important;
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4) !important;
@@ -1600,5 +1600,25 @@ body {
   background-color: #28283a !important;
   color: #ffffff !important;
 }
+
+/* リッチエディタ（MentionTextarea）のフォーカス枠を外枠1本に統一（テーマカラー連動） */
+.mention-editor-shell:focus-within {
+  border-color: var(--theme-accent, #6366f1) !important;
+  box-shadow: 0 0 0 2px var(--theme-accent-light, #e0e7ff) !important;
+}
+
+[data-theme="dark"] .mention-editor-shell:focus-within {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35) !important;
+}
+
+/* 内側のtextarea自体は枠線・リングを持たず二重枠を防止 */
+.mention-editor-textarea,
+.mention-editor-textarea:focus {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 
 
