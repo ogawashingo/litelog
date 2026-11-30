@@ -275,19 +275,50 @@ export default function GanttChart({
   // ホバー中の課題ID（左右ペイン同期用）
   const [hoveredIssueId, setHoveredIssueId] = useState<number | null>(null);
 
-  // タイムラインの表示終了日（startDate + spanヶ月）と日付配列を生成
-  const endDate = useMemo(() => addMonths(startDate, span), [startDate, span]);
+  // スクロール同期用Ref ＆ タイムライン表示幅計測
+  const timelineScrollRef = useRef<HTMLDivElement>(null);
+  const leftTableScrollRef = useRef<HTMLDivElement>(null);
+  const [timelineViewportWidth, setTimelineViewportWidth] = useState<number>(0);
+
+  // タイムライン可視幅を監視し、余白が出ないように表示日数を自動拡張する
+  useEffect(() => {
+    const el = timelineScrollRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const nextWidth = el.clientWidth;
+      setTimelineViewportWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+    };
+
+    updateWidth();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const cellWidth = SCALE_CELL_WIDTH[scale];
+
+  // タイムラインの表示終了日（startDate + spanヶ月、または表示領域の横幅を埋める日数まで自動拡張）
+  const endDate = useMemo(() => {
+    const baseEnd = addMonths(startDate, span);
+    if (timelineViewportWidth <= 0) return baseEnd;
+
+    const baseDays = diffInDays(startDate, baseEnd) + 1;
+    const minDaysToFill = Math.ceil(timelineViewportWidth / cellWidth);
+    if (minDaysToFill > baseDays) {
+      return addDays(startDate, minDaysToFill - 1);
+    }
+    return baseEnd;
+  }, [startDate, span, timelineViewportWidth, cellWidth]);
+
   const dateRange = useMemo(
     () => generateDateRange(startDate, endDate),
     [startDate, endDate]
   );
 
-  const cellWidth = SCALE_CELL_WIDTH[scale];
   const timelineStartDate = dateRange[0];
-
-  // スクロール同期用Ref
-  const timelineScrollRef = useRef<HTMLDivElement>(null);
-  const leftTableScrollRef = useRef<HTMLDivElement>(null);
 
   const handleTimelineScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (leftTableScrollRef.current) {
