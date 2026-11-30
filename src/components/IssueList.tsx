@@ -133,6 +133,11 @@ export default function IssueList({
     [issues, settings]
   );
 
+  const undatedIssuesCount = useMemo(
+    () => issues.filter((i) => i.status !== "closed" && !i.due_date).length,
+    [issues]
+  );
+
   const assigneeCounts = useMemo(() => {
     const baseIssues = issues.filter((issue) => {
       if (selectedStatus !== "all" && issue.status !== selectedStatus) return false;
@@ -265,6 +270,7 @@ export default function IssueList({
         todayMyIssuesCount={todayMyIssuesCount}
         reviewIssuesCount={reviewIssuesCount}
         stalledIssuesCount={stalledIssuesCount}
+        undatedIssuesCount={undatedIssuesCount}
         assigneeCounts={assigneeCounts}
       />
 

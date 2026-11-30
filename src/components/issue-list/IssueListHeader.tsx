@@ -11,6 +11,8 @@ import {
   AlertTriangle,
   Flame,
   ClipboardCheck,
+  CalendarX,
+  CalendarCheck,
 } from "lucide-react";
 import { IssuePriority, IssueStatus, IssueType, User } from "@/types";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
@@ -49,6 +51,7 @@ interface IssueListHeaderProps {
   todayMyIssuesCount: number;
   reviewIssuesCount: number;
   stalledIssuesCount: number;
+  undatedIssuesCount: number;
   assigneeCounts: AssigneeCounts;
 }
 
@@ -85,6 +88,7 @@ export default function IssueListHeader({
   todayMyIssuesCount,
   reviewIssuesCount,
   stalledIssuesCount,
+  undatedIssuesCount,
   assigneeCounts,
 }: IssueListHeaderProps) {
   return (
@@ -108,6 +112,11 @@ export default function IssueListHeader({
                 <AlertTriangle className="w-4 h-4 text-rose-500" />
                 <span>要フォロー・停滞課題</span>
               </>
+            ) : quickView === "undated" ? (
+              <>
+                <CalendarX className="w-4 h-4 text-amber-600" />
+                <span>期限未設定の課題</span>
+              </>
             ) : assigneeFilter === "me" && currentUser ? (
               `${currentUser.name} の担当課題`
             ) : (
@@ -127,6 +136,11 @@ export default function IssueListHeader({
           {quickView === "stalled" && (
             <span className="text-[11px] font-semibold text-rose-800 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
               停滞・遅延・未対応
+            </span>
+          )}
+          {quickView === "undated" && (
+            <span className="text-[11px] font-semibold text-amber-900 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-300">
+              期日未設定
             </span>
           )}
           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
@@ -217,6 +231,47 @@ export default function IssueListHeader({
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>要フォロー ({stalledIssuesCount})</span>
+              </button>
+              {/* 期限未設定ピル（動的アラートデザイン: 0件時は安心クリーン、1件以上時は警戒イエロー×黒＆パルスドット） */}
+              <button
+                type="button"
+                onClick={() => onChangeQuickView("undated")}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                  quickView === "undated"
+                    ? undatedIssuesCount > 0
+                      ? "bg-amber-400 text-slate-950 font-black shadow-xs ring-1 ring-amber-500"
+                      : "bg-emerald-600 text-white shadow-2xs"
+                    : undatedIssuesCount > 0
+                    ? "bg-amber-100 text-amber-950 border border-amber-400/90 hover:bg-amber-200/90 hover:border-amber-500 shadow-2xs"
+                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-200/60"
+                }`}
+                title={
+                  undatedIssuesCount > 0
+                    ? `期限日が未設定の課題が ${undatedIssuesCount} 件あります。クリックして期日を設定してください。`
+                    : "期限未設定の課題はありません。すべての課題に期日が設定されています！"
+                }
+              >
+                {undatedIssuesCount > 0 ? (
+                  <>
+                    <span className="relative flex h-2 w-2 shrink-0">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-600"></span>
+                    </span>
+                    <CalendarX
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        quickView === "undated" ? "text-slate-950 stroke-[2.5]" : "text-amber-700"
+                      }`}
+                    />
+                    <span className={quickView === "undated" ? "font-black" : "font-bold text-amber-950"}>
+                      期限未設定 ({undatedIssuesCount})
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CalendarCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span className="text-slate-500 font-medium">期限未設定 (0)</span>
+                  </>
+                )}
               </button>
             </>
           )}

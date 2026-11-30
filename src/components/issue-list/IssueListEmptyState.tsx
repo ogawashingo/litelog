@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Filter } from "lucide-react";
+import { CheckCircle2, Filter, CalendarCheck } from "lucide-react";
 import { QuickViewMode } from "./issueListUtils";
 
 interface IssueListEmptyStateProps {
@@ -32,6 +32,14 @@ export default function IssueListEmptyState({ quickView }: IssueListEmptyStatePr
           <p className="text-sm font-semibold text-slate-700">要フォローの課題はありません</p>
           <p className="text-xs text-slate-400">
             停滞・遅延している課題はなく、プロジェクトは順調に進行しています！✨
+          </p>
+        </>
+      ) : quickView === "undated" ? (
+        <>
+          <CalendarCheck className="w-8 h-8 text-emerald-500" />
+          <p className="text-sm font-semibold text-slate-700">すべての課題に期限日が設定されています！🎉</p>
+          <p className="text-xs text-slate-400">
+            期限未設定の課題はゼロ件です。計画的なプロジェクト管理が維持されています！✨
           </p>
         </>
       ) : (
