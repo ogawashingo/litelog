@@ -95,54 +95,11 @@ export default function IssueListHeader({
     <div className="issue-list-header p-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/40 via-white to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
       {/* タイトル・クイック切替タブ */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="font-bold text-slate-800 text-base flex items-center gap-1.5">
-            {quickView === "today" ? (
-              <>
-                <Flame className="w-4 h-4 text-amber-500 fill-amber-500" />
-                <span>{currentUser ? `${currentUser.name} の今日のマイタスク` : "今日のマイタスク"}</span>
-              </>
-            ) : quickView === "review" ? (
-              <>
-                <ClipboardCheck className="w-4 h-4 text-violet-600" />
-                <span>レビュー待ち課題（承認待ち）</span>
-              </>
-            ) : quickView === "stalled" ? (
-              <>
-                <AlertTriangle className="w-4 h-4 text-rose-500" />
-                <span>要フォロー・停滞課題</span>
-              </>
-            ) : quickView === "undated" ? (
-              <>
-                <CalendarX className="w-4 h-4 text-amber-600" />
-                <span>期限未設定の課題</span>
-              </>
-            ) : assigneeFilter === "me" && currentUser ? (
-              `${currentUser.name} の担当課題`
-            ) : (
-              "課題一覧"
-            )}
+        {/* 固定幅の見出し ＆ 件数バッジ（ピル位置の横揺れ・レイアウトシフト防止） */}
+        <div className="flex items-center gap-2 shrink-0">
+          <h3 className="font-bold text-slate-800 text-base">
+            課題一覧
           </h3>
-          {quickView === "today" && (
-            <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-              遅延・本日締切・処理中
-            </span>
-          )}
-          {quickView === "review" && (
-            <span className="text-[11px] font-semibold text-violet-800 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-200">
-              処理済み・検収待ち
-            </span>
-          )}
-          {quickView === "stalled" && (
-            <span className="text-[11px] font-semibold text-rose-800 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-              停滞・遅延・未対応
-            </span>
-          )}
-          {quickView === "undated" && (
-            <span className="text-[11px] font-semibold text-orange-900 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-              期日未設定
-            </span>
-          )}
           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
             {pageSize === 0 || totalItems <= pageSize
               ? `${totalItems} 件`
@@ -150,7 +107,7 @@ export default function IssueListHeader({
           </span>
         </div>
 
-        {/* ワンクリック切替ピル */}
+        {/* ワンクリック切替ピル（位置が常に固定され、連続クリックしてもズレない！） */}
         <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-xs flex-wrap gap-0.5">
           <button
             type="button"
