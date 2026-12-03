@@ -56,7 +56,7 @@ export default function IssueChildSection({
       className={
         isModal
           ? `space-y-2 ${childrenIssues.length === 0 && !isAddingChild ? "hidden sm:block" : ""}`
-          : `space-y-3 pt-3 border-t border-slate-100 ${childrenIssues.length === 0 && !isAddingChild ? "hidden sm:block" : ""}`
+          : `space-y-2 pt-3 border-t border-slate-100 ${childrenIssues.length === 0 && !isAddingChild ? "hidden sm:block" : ""}`
       }
     >
       <div className="flex items-center justify-between">
@@ -150,7 +150,7 @@ export default function IssueChildSection({
               <Link
                 key={child.id}
                 href={`/issues/${child.issue_key}`}
-                className="p-3 bg-white hover:bg-indigo-50/60 flex items-center justify-between gap-3 transition-colors group cursor-pointer block"
+                className="px-3 py-2 bg-white hover:bg-indigo-50/60 flex items-center justify-between gap-3 transition-colors group cursor-pointer block"
                 title={`子課題 [${child.issue_key}] を開く`}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -181,8 +181,8 @@ export default function IssueChildSection({
         <div
           className={
             isModal
-              ? "bg-slate-50/70 border border-dashed border-slate-200 rounded-lg p-3 text-center text-xs text-slate-400"
-              : "bg-slate-50/70 border border-dashed border-slate-200 rounded-xl p-4 text-center text-xs text-slate-400"
+              ? "bg-slate-50/70 border border-dashed border-slate-200 rounded-lg py-2 px-3 text-center text-xs text-slate-400"
+              : "bg-slate-50/70 border border-dashed border-slate-200 rounded-xl py-2 px-3 text-center text-xs text-slate-400"
           }
         >
           子課題はまだ登録されていません

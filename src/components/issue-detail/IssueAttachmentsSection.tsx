@@ -124,7 +124,7 @@ export default function IssueAttachmentsSection({
           })}
         </div>
       ) : (
-        <div className="text-xs text-slate-400 italic bg-slate-50/70 border border-dashed border-slate-200 rounded-lg p-3 text-center">
+        <div className="text-xs text-slate-400 italic bg-slate-50/70 border border-dashed border-slate-200 rounded-lg py-2 px-3 text-center">
           添付ファイルはありません（詳細やコメント欄で画像ペーストやドラッグ＆ドロップでも追加できます）
         </div>
       )}

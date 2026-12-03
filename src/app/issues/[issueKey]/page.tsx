@@ -6,20 +6,20 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Kanban,
   Edit2,
   Check,
   Trash2,
   Link as LinkIcon,
   AlertCircle,
-  LayoutDashboard,
   Archive,
   Pin,
+  Copy,
 } from "lucide-react";
 import Header from "@/components/Header";
 import CreateIssueModal from "@/components/CreateIssueModal";
 import BackupModal from "@/components/BackupModal";
 import CompleteIssueModal from "@/components/CompleteIssueModal";
+import DuplicateIssueModal from "@/components/DuplicateIssueModal";
 import { TypeBadge, ResolutionBadge } from "@/components/IssueBadge";
 import { useUser } from "@/components/UserContext";
 import { Issue, Project, isArchivedProject } from "@/types";
@@ -53,6 +53,7 @@ export default function IssueDetailPage() {
   const [isCreateIssueOpen, setIsCreateIssueOpen] = useState(false);
   const [createIssueDefaultParentId, setCreateIssueDefaultParentId] = useState<number | null>(null);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
+  const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
 
   // プロジェクト一覧取得
   useEffect(() => {
@@ -135,89 +136,7 @@ export default function IssueDetailPage() {
         onOpenBackup={() => setIsBackupOpen(true)}
       />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-4">
-        {/* 上部ナビゲーション / パンくずリスト */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-slate-200/80 shadow-xs">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.history.length > 1) {
-                  router.back();
-                } else if (currentProject) {
-                  router.push(`/board/${currentProject.key}`);
-                } else {
-                  router.push("/");
-                }
-              }}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
-              title="戻る"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>戻る</span>
-            </button>
-
-            {/* PC向けパンくずリスト */}
-            <div className="hidden sm:flex items-center gap-1.5">
-              <Link
-                href="/"
-                className="flex items-center gap-1 hover:text-indigo-600 font-medium transition-colors"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                <span>ダッシュボード</span>
-              </Link>
-              <span>/</span>
-              {currentProject ? (
-                <Link
-                  href={`/board/${currentProject.key}`}
-                  className="flex items-center gap-1 hover:text-indigo-600 font-medium transition-colors"
-                >
-                  <Kanban className="w-3.5 h-3.5" />
-                  <span>{currentProject.name}</span>
-                </Link>
-              ) : (
-                <span>課題</span>
-              )}
-              <span>/</span>
-              <span className="font-mono font-bold text-slate-800">
-                {issueKeyParam.toUpperCase()}
-              </span>
-            </div>
-
-            {/* モバイル向け課題キー表示 */}
-            <span className="sm:hidden font-mono font-bold text-slate-800 text-xs">
-              {issueKeyParam.toUpperCase()}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* URLコピーボタン */}
-            <button
-              type="button"
-              onClick={ctrl.handleCopyLink}
-              disabled={notFound || isLoading}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer spring-bounce ${
-                ctrl.isCopiedUrl
-                  ? "bg-emerald-600 border-emerald-600 text-white shadow-xs font-bold scale-[1.02]"
-                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400"
-              }`}
-              title="この課題のURLをコピーして共有"
-            >
-              {ctrl.isCopiedUrl ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-white stroke-[3] animate-check-pop" />
-                  <span>URLをコピーしました！</span>
-                </>
-              ) : (
-                <>
-                  <LinkIcon className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>URLをコピー</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-3 sm:py-4 space-y-3">
         {/* アーカイブ済みプロジェクトのリードオンリー注意バナー */}
         {!isLoading && issue && isProjectArchived && (
           <div className="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl shadow-xs flex items-center gap-2.5 text-xs font-semibold animate-in fade-in duration-150">
@@ -266,7 +185,7 @@ export default function IssueDetailPage() {
             {/* 詳細カードヘッダー（スクロール時にも画面上部に追従固定） */}
             <div className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 shadow-2xs">
               {/* 上段: メタバッジ・キー・操作アクション */}
-              <div className="px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/60">
+              <div className="px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60">
                 <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                   <TypeBadge
                     type={ctrl.isEditing ? ctrl.editType : issue.issue_type}
@@ -285,14 +204,23 @@ export default function IssueDetailPage() {
                   <span className="font-bold text-slate-800 text-sm sm:text-base font-mono tracking-wide whitespace-nowrap shrink-0">
                     {issue.issue_key}
                   </span>
-                  {issue.project_name && (
-                    <span className="text-xs bg-white border border-slate-200 px-2 py-0.5 rounded font-medium text-slate-700 truncate max-w-[180px] sm:max-w-none">
-                      {issue.project_name}
-                    </span>
-                  )}
+                  {issue.project_name &&
+                    (currentProject ? (
+                      <Link
+                        href={`/board/${encodeURIComponent(currentProject.key)}`}
+                        className="text-xs bg-white border border-slate-200 px-2 py-0.5 rounded font-medium text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors truncate max-w-[180px] sm:max-w-none"
+                        title={`${issue.project_name} のボードを開く`}
+                      >
+                        {issue.project_name}
+                      </Link>
+                    ) : (
+                      <span className="text-xs bg-white border border-slate-200 px-2 py-0.5 rounded font-medium text-slate-700 truncate max-w-[180px] sm:max-w-none">
+                        {issue.project_name}
+                      </span>
+                    ))}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   {/* 個人ピン留めボタン（未完了課題のみ表示） */}
                   {issue.status !== "closed" && currentUser && (
                     <button
@@ -315,6 +243,43 @@ export default function IssueDetailPage() {
                         }`}
                       />
                       <span>{Boolean(issue.is_pinned) ? "ピン中" : "ピン"}</span>
+                    </button>
+                  )}
+
+                  {/* URLコピーボタン */}
+                  <button
+                    type="button"
+                    onClick={ctrl.handleCopyLink}
+                    className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer spring-bounce ${
+                      ctrl.isCopiedUrl
+                        ? "bg-emerald-600 border-emerald-600 text-white shadow-xs font-bold scale-[1.02]"
+                        : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400"
+                    }`}
+                    title="この課題のURLをコピーして共有"
+                  >
+                    {ctrl.isCopiedUrl ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-white shrink-0 stroke-[3] animate-check-pop" />
+                        <span>コピー完了！</span>
+                      </>
+                    ) : (
+                      <>
+                        <LinkIcon className="w-3.5 h-3.5 shrink-0" />
+                        <span>URLコピー</span>
+                      </>
+                    )}
+                  </button>
+
+                  {/* 課題複製ボタン */}
+                  {currentUser && !ctrl.isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDuplicateModalOpen(true)}
+                      className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer"
+                      title="この課題を複製"
+                    >
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                      <span>複製</span>
                     </button>
                   )}
 
@@ -389,7 +354,7 @@ export default function IssueDetailPage() {
             </div>
 
             {/* 詳細コンテンツ */}
-            <div className="p-6 space-y-6">
+            <div className="p-4 sm:px-5 sm:py-4 space-y-4">
               {/* 編集モード時のみタイトル・メタ情報を表示 */}
               {ctrl.isEditing && (
                 <IssueEditFormSection
@@ -440,7 +405,7 @@ export default function IssueDetailPage() {
 
               {/* 詳細説明 */}
               <div className={!ctrl.isEditing && !issue.description ? "hidden sm:block" : ""}>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-2">
                     <h3 className="text-xs font-bold text-slate-700">詳細・メモ</h3>
                     {ctrl.isEditing && (
@@ -507,7 +472,7 @@ export default function IssueDetailPage() {
                     />
                   </div>
                 ) : (
-                  <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200/70 text-sm text-slate-800 leading-relaxed min-h-[80px]">
+                  <div className="bg-slate-50/70 px-3.5 py-2.5 rounded-xl border border-slate-200/70 text-sm text-slate-800 leading-relaxed min-h-[56px]">
                     {issue.description ? (
                       <MentionText text={issue.description} users={users} />
                     ) : (
@@ -661,6 +626,22 @@ export default function IssueDetailPage() {
           }}
         />
       )}
+
+      {/* 課題複製モーダル */}
+      <DuplicateIssueModal
+        isOpen={isDuplicateModalOpen}
+        sourceIssue={issue}
+        childrenCount={ctrl.childrenIssues.length}
+        attachmentsCount={ctrl.attachments.filter((a) => !a.comment_id).length}
+        projects={projects}
+        onClose={() => setIsDuplicateModalOpen(false)}
+        onDuplicated={async ({ issue: duplicatedIssue, openAfterDuplicate }) => {
+          await refreshUsers();
+          if (openAfterDuplicate && duplicatedIssue?.issue_key) {
+            router.push(`/issues/${encodeURIComponent(duplicatedIssue.issue_key)}`);
+          }
+        }}
+      />
     </div>
   );
 }

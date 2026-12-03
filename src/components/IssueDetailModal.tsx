@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Edit2, Check, Trash2, Link as LinkIcon, ArrowLeft, Archive, Pin } from "lucide-react";
+import { X, Edit2, Check, Trash2, Link as LinkIcon, ArrowLeft, Archive, Pin, Copy } from "lucide-react";
 import { Issue, isArchivedProject } from "@/types";
 import { TypeBadge, ResolutionBadge } from "./IssueBadge";
 import { useUser } from "./UserContext";
@@ -15,6 +15,7 @@ import IssueChildSection from "./issue-detail/IssueChildSection";
 import IssueCommentsSection from "./issue-detail/IssueCommentsSection";
 import IssueDetailModalsBundle from "./issue-detail/IssueDetailModalsBundle";
 import CompleteIssueModal from "./CompleteIssueModal";
+import DuplicateIssueModal from "./DuplicateIssueModal";
 
 interface IssueDetailModalProps {
   issue: Issue | null;
@@ -37,6 +38,8 @@ export default function IssueDetailModal({
 
   // モーダル内部で最新の課題状態を保持（保存・即時変更時に即座に反映）
   const [currentIssue, setCurrentIssue] = useState<Issue | null>(issue);
+  // 課題複製モーダルの開閉状態
+  const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
 
   // モーダルコンテンツ領域のスクロールRef（課題切り替え時に先頭へスクロール）
   const contentScrollRef = React.useRef<HTMLDivElement>(null);
@@ -331,6 +334,19 @@ export default function IssueDetailModal({
               )}
             </button>
 
+            {/* 課題複製ボタン */}
+            {currentUser && !ctrl.isEditing && (
+              <button
+                type="button"
+                onClick={() => setIsDuplicateModalOpen(true)}
+                className="flex items-center gap-1 text-xs font-semibold px-2 sm:px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer"
+                title="この課題を複製"
+              >
+                <Copy className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">複製</span>
+              </button>
+            )}
+
             {isProjectArchived ? (
               <span className="inline-flex items-center gap-1 text-xs font-bold px-2 sm:px-2.5 py-1 rounded bg-slate-200 text-slate-700 border border-slate-300 shrink-0">
                 <Archive className="w-3.5 h-3.5 shrink-0" />
@@ -622,6 +638,22 @@ export default function IssueDetailModal({
           }}
         />
       )}
+
+      {/* 課題複製モーダル */}
+      <DuplicateIssueModal
+        isOpen={isDuplicateModalOpen}
+        sourceIssue={activeIssue}
+        childrenCount={ctrl.childrenIssues.length}
+        attachmentsCount={ctrl.attachments.filter((a) => !a.comment_id).length}
+        onClose={() => setIsDuplicateModalOpen(false)}
+        onDuplicated={async ({ issue: duplicatedIssue, openAfterDuplicate }) => {
+          await refreshUsers();
+          onUpdated();
+          if (openAfterDuplicate && duplicatedIssue) {
+            await handleSwitchIssue(duplicatedIssue);
+          }
+        }}
+      />
     </div>
   );
 }

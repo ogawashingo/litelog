@@ -98,8 +98,8 @@ export default function IssueCommentsSection({
     <div
       className={
         isModal
-          ? "pt-4 border-t border-slate-200 space-y-4"
-          : "space-y-4 pt-4 border-t border-slate-100"
+          ? "pt-4 border-t border-slate-200 space-y-3"
+          : "space-y-2.5 pt-3 border-t border-slate-100"
       }
     >
       {isModal ? (
@@ -123,7 +123,7 @@ export default function IssueCommentsSection({
       )}
 
       {/* コメント一覧 */}
-      <div className="space-y-3">
+      <div className="space-y-2">
         {!isModal && comments.length === 0 ? (
           <p className="text-xs text-slate-400 italic">まだコメントはありません。</p>
         ) : (
@@ -145,8 +145,8 @@ export default function IssueCommentsSection({
                 key={comment.id}
                 className={
                   isModal
-                    ? "bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2"
-                    : "bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs space-y-2"
+                    ? "bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1.5"
+                    : "bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2.5 text-xs space-y-1.5"
                 }
               >
                 <div className="flex items-center justify-between text-slate-500">
@@ -278,9 +278,9 @@ export default function IssueCommentsSection({
 
       {/* コメント投稿フォーム（アーカイブ時は読み取り専用案内を表示） */}
       {!isProjectArchived ? (
-        <form onSubmit={handleSubmitComment} className="space-y-2.5 pt-2">
+        <form onSubmit={handleSubmitComment} className="space-y-2 pt-1">
           <MentionTextarea
-            rows={5}
+            rows={isModal ? 4 : 3}
             placeholder={
               isModal
                 ? "コメント・進捗を入力... (@でメンバーをメンション、画像ペースト・添付対応)"
@@ -293,7 +293,7 @@ export default function IssueCommentsSection({
             onAttachmentUploaded={isModal ? onAttachmentUploaded : undefined}
             className={
               isModal
-                ? "w-full p-3 text-base sm:text-sm text-slate-900"
+                ? "w-full p-2.5 text-base sm:text-sm text-slate-900"
                 : "w-full px-3 py-2 text-base sm:text-xs text-slate-900"
             }
           />
@@ -307,7 +307,7 @@ export default function IssueCommentsSection({
             <button
               type="submit"
               disabled={(!newComment.trim() && !showSuccess) || isPostingComment}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs spring-bounce group min-w-[110px] justify-center ${
+              className={`ml-auto flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs spring-bounce group min-w-[110px] justify-center ${
                 showSuccess
                   ? "bg-emerald-600 text-white shadow-emerald-500/30 ring-2 ring-emerald-400/50 scale-[1.02]"
                   : !newComment.trim()

@@ -70,7 +70,7 @@ export default function IssueSummaryToolbar({
       className={
         isModal
           ? "bg-slate-50 border-b border-slate-200 px-3.5 sm:px-6 py-2.5 sm:py-3 shrink-0 shadow-2xs space-y-2"
-          : "px-4 sm:px-6 py-2.5 sm:py-3 bg-white space-y-2"
+          : "px-4 sm:px-5 py-2 bg-white space-y-1.5"
       }
     >
       {/* 上段: 件名 ＆ 親課題リンク */}
