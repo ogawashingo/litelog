@@ -60,7 +60,6 @@ export default function IssueListMobileView({
             childrenCount,
             hasUnclosedChildren,
             completedChildrenCount,
-            parentIssue,
           } = buildIssueRowMeta(issue, issueById, childrenByParentId, settings);
 
           // 行の背景色（左端の太線は廃止し、バッジ・アイコン・背景色で視認性を確保）
@@ -85,23 +84,10 @@ export default function IssueListMobileView({
               key={`mobile-${issue.id}`}
               className={`p-3 transition-colors ${rowBgClass}`}
             >
-              {/* 上段メタ行 */}
+              {/* 上段メタ行（PCテーブル表示と揃え、課題ID表示は省略して視認性を確保） */}
               <div className="flex items-center gap-1.5 flex-wrap text-xs mb-1.5">
                 {isPinned && (
                   <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-400 rotate-[-15deg] shrink-0" />
-                )}
-                <span className="font-mono font-bold text-indigo-600">{issue.issue_key}</span>
-                {parentIssue && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectIssue(parentIssue);
-                    }}
-                    className="text-[10px] text-slate-500 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 px-1 py-0.5 rounded font-mono cursor-pointer transition-colors"
-                    title={`親課題: [${parentIssue.issue_key}] ${parentIssue.title}`}
-                  >
-                    親:{parentIssue.issue_key}
-                  </span>
                 )}
                 <div className="shrink-0">
                   <TypeBadge type={issue.issue_type} showLabel={false} />
