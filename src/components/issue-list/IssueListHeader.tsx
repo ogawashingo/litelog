@@ -127,13 +127,14 @@ export default function IssueListHeader({
             <UserCheck className="w-3.5 h-3.5" />
             <span>自分の担当 ({myIssuesCount})</span>
           </button>
+          {/* 今日のマイタスク（スマホ幅では横幅を圧迫するため非表示とし、PC・タブレットのみ表示） */}
           <button
             type="button"
             onClick={() => {
               onChangeAssigneeFilter("me");
               onChangeQuickView("today");
             }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+            className={`hidden md:flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
               quickView === "today"
                 ? "bg-amber-500 text-white shadow-2xs"
                 : "text-amber-700 hover:text-amber-900 hover:bg-amber-100/50"
