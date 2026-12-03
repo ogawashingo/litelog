@@ -44,12 +44,13 @@ export default function IssueListPagination({
           )}
         </span>
 
-        <div className="flex items-center gap-1.5 text-xs">
+        {/* モバイル表示でも目立ちすぎないようコンパクトサイズを維持 */}
+        <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
           <span className="text-slate-400">表示件数:</span>
           <select
             value={pageSize}
             onChange={(e) => onChangePageSize(Number(e.target.value))}
-            className="bg-white border border-slate-300 rounded px-2 py-1 text-xs text-slate-700 font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+            className="compact-select bg-white border border-slate-300 rounded px-1.5 py-0.5 sm:px-2 sm:py-1 text-[11px] sm:text-xs text-slate-600 font-normal sm:font-medium focus:outline-hidden focus:ring-1 focus:ring-indigo-500 cursor-pointer"
           >
             <option value={25}>25件</option>
             <option value={50}>50件</option>

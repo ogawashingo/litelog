@@ -1446,7 +1446,8 @@ dialog:modal[open]::backdrop {
 }
 
 /* iOS（WebKit: iPhoneのChrome / Safari）で入力欄フォーカス時に画面が自動拡大（ズーム）されるのを防止
-   フォントサイズ16px未満のフォーム要素フォーカス時に発生するWebKitの自動ズームを抑制し、端まで正しく表示を保持します */
+   フォントサイズ16px未満のフォーム要素フォーカス時に発生するWebKitの自動ズームを抑制し、端まで正しく表示を保持します
+   ※ .compact-select はフッター等の控えめな件数切り替え用セレクトのため16px強制対象から除外 */
 @media screen and (max-width: 767px) {
   input[type="text"],
   input[type="number"],
@@ -1456,7 +1457,7 @@ dialog:modal[open]::backdrop {
   input[type="url"],
   input[type="tel"],
   input:not([type]),
-  select,
+  select:not(.compact-select),
   textarea {
     font-size: 16px !important;
   }
