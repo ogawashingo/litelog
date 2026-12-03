@@ -267,6 +267,7 @@ export default function IssueList({
         stalledIssuesCount={stalledIssuesCount}
         undatedIssuesCount={undatedIssuesCount}
         assigneeCounts={assigneeCounts}
+        exportIssues={displayedIssues}
       />
 
       {/* スマホ・iPhone用 課題一覧リスト */}

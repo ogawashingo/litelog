@@ -13,8 +13,9 @@ import {
   CalendarX,
   CalendarCheck,
 } from "lucide-react";
-import { IssuePriority, IssueStatus, IssueType, User } from "@/types";
+import { Issue, IssuePriority, IssueStatus, IssueType, User } from "@/types";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
+import IssueExportMenu from "../IssueExportMenu";
 import { IssueSortBy, QuickViewMode } from "./issueListUtils";
 
 interface IssueListHeaderProps {
@@ -50,6 +51,8 @@ interface IssueListHeaderProps {
   stalledIssuesCount: number;
   undatedIssuesCount: number;
   assigneeCounts: AssigneeCounts;
+  /** 現在の絞り込み・並び替え適用後の課題一覧（CSV/Markdown出力用） */
+  exportIssues: Issue[];
 }
 
 export default function IssueListHeader({
@@ -85,6 +88,7 @@ export default function IssueListHeader({
   stalledIssuesCount,
   undatedIssuesCount,
   assigneeCounts,
+  exportIssues,
 }: IssueListHeaderProps) {
   return (
     <div className="issue-list-header p-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/40 via-white to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
@@ -377,6 +381,9 @@ export default function IssueListHeader({
           <option value={100}>100件 / 頁</option>
           <option value={0}>全件表示</option>
         </select>
+
+        {/* CSVダウンロード・Markdownコピー出力メニュー */}
+        <IssueExportMenu issues={exportIssues} />
       </div>
     </div>
   );

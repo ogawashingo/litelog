@@ -7,6 +7,7 @@ import Header from "@/components/Header";
 import CreateIssueModal from "@/components/CreateIssueModal";
 import IssueDetailModal from "@/components/IssueDetailModal";
 import BackupModal from "@/components/BackupModal";
+import IssueExportMenu from "@/components/IssueExportMenu";
 import { useUser } from "@/components/UserContext";
 import { Project, Issue } from "@/types";
 import { TypeBadge, StatusBadge, PriorityBadge } from "@/components/IssueBadge";
@@ -244,21 +245,27 @@ function SearchPageContent() {
             </div>
           </div>
 
-          {currentQuery && (
-            <button
-              type="button"
-              onClick={() => {
-                const params = new URLSearchParams();
-                if (selectedProjectId) params.set("projectId", String(selectedProjectId));
-                const newQuery = params.toString();
-                router.push(newQuery ? `/search?${newQuery}` : "/search");
-              }}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors w-fit flex items-center gap-1.5 cursor-pointer shrink-0"
-              title="検索キーワードを解除して全件表示に戻す"
-            >
-              <span>検索条件をクリア</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            <IssueExportMenu
+              issues={filteredIssues}
+              filenamePrefix={selectedProject ? selectedProject.key : "search"}
+            />
+            {currentQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  const params = new URLSearchParams();
+                  if (selectedProjectId) params.set("projectId", String(selectedProjectId));
+                  const newQuery = params.toString();
+                  router.push(newQuery ? `/search?${newQuery}` : "/search");
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors w-fit flex items-center gap-1.5 cursor-pointer shrink-0"
+                title="検索キーワードを解除して全件表示に戻す"
+              >
+                <span>検索条件をクリア</span>
+              </button>
+            )}
+          </div>
         </section>
 
         {/* フィルター＆ソートコントロールバー */}
