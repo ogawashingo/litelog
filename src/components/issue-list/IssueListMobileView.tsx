@@ -84,7 +84,7 @@ export default function IssueListMobileView({
               key={`mobile-${issue.id}`}
               className={`p-3 transition-colors ${rowBgClass}`}
             >
-              {/* 上段メタ行（PCテーブル表示と揃え、課題ID表示は省略して視認性を確保） */}
+              {/* 上段メタ行 */}
               <div className="flex items-center gap-1.5 flex-wrap text-xs mb-1.5">
                 {isPinned && (
                   <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-400 rotate-[-15deg] shrink-0" />
@@ -92,6 +92,20 @@ export default function IssueListMobileView({
                 <div className="shrink-0">
                   <TypeBadge type={issue.issue_type} showLabel={false} />
                 </div>
+                <a
+                  href={`/issues/${issue.issue_key}`}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey) {
+                      e.preventDefault();
+                      onSelectIssue(issue);
+                    }
+                  }}
+                  className={`font-mono font-bold hover:underline cursor-pointer shrink-0 ${
+                    isClosed ? "text-slate-400" : "text-indigo-600"
+                  }`}
+                >
+                  {issue.issue_key}
+                </a>
                 {nonOverdueAlert && (
                   <div className="shrink-0">
                     <IssueAlertBadge alert={nonOverdueAlert} size="sm" />
