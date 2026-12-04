@@ -531,7 +531,15 @@ export default function BoardView({
       </div>
 
       {/* かんばんボード 4カラムレーン */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+      <div
+        className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"
+        style={
+          {
+            "--board-lane-header-top": `calc(var(--app-header-height, 56px) + ${toolbarHeight + 12}px)`,
+            "--board-lane-list-max-h": `calc(100vh - var(--app-header-height, 56px) - ${toolbarHeight + 90}px)`,
+          } as React.CSSProperties
+        }
+      >
         {BOARD_COLUMNS.map((col) => {
           const columnIssues = columnIssuesMap.get(col.status) || [];
           const isOver = dragOverColumn === col.status;
@@ -546,13 +554,8 @@ export default function BoardView({
                 col.headerBorder
               } ${isOver ? "bg-indigo-50/70 ring-2 ring-indigo-500 border-indigo-400" : ""}`}
             >
-              {/* レーンヘッダー（スクロール時もツールバー直下に留まりカラム見出しが隠れるのを防止） */}
-              <div
-                className="flex items-center justify-between p-3 border-b border-slate-200/80 bg-white rounded-t-lg sticky z-10 shadow-2xs"
-                style={{
-                  top: `calc(var(--app-header-height, 56px) + ${toolbarHeight + 12}px)`,
-                }}
-              >
+              {/* レーンヘッダー（PC・タブレットではスクロール時もツールバー直下に留まりカラム見出しが隠れるのを防止、スマホでは自然にスクロール） */}
+              <div className="flex items-center justify-between p-3 border-b border-slate-200/80 bg-white rounded-t-lg md:sticky md:top-[var(--board-lane-header-top)] md:z-10 shadow-2xs">
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-base text-slate-800">{col.title}</span>
                   <span
@@ -563,13 +566,8 @@ export default function BoardView({
                 </div>
               </div>
 
-              {/* カード一覧（スマホでは画面全体で自然にスクロールできるよう内部スクロール封じ込めを解除、PC・タブレットでは列別スクロール） */}
-              <div
-                className="p-2.5 space-y-2.5 flex-1 md:overflow-y-auto md:overscroll-y-contain"
-                style={{
-                  maxHeight: `calc(100vh - var(--app-header-height, 56px) - ${toolbarHeight + 90}px)`,
-                }}
-              >
+              {/* カード一覧（スマホでは画面全体で自然にスクロールできるよう内部スクロール・高さ制限を解除、PC・タブレットでは列別スクロール） */}
+              <div className="p-2.5 space-y-2.5 flex-1 md:overflow-y-auto md:overscroll-y-contain md:max-h-[var(--board-lane-list-max-h)]">
                 {columnIssues.length === 0 ? (
                   <div
                     className={`h-28 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-3 text-center transition-colors ${
