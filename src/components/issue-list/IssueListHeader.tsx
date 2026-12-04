@@ -100,20 +100,20 @@ export default function IssueListHeader({
         </h3>
 
         {/* ワンクリック切替ピル（見出しの直後に配置され、件数変化によるレイアウトシフトがゼロ） */}
-        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-xs flex-wrap gap-0.5 shrink-0">
+        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] md:text-xs flex-wrap gap-0.5 max-w-full md:shrink-0">
           <button
             type="button"
             onClick={() => {
               onChangeAssigneeFilter("all");
               onChangeQuickView("none");
             }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
               assigneeFilter === "all" && quickView === "none"
                 ? "bg-white text-indigo-800 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
+            <Users className="w-3 h-3 md:w-3.5 md:h-3.5" />
             <span>全員</span>
           </button>
           <button
@@ -122,14 +122,17 @@ export default function IssueListHeader({
               onChangeAssigneeFilter("me");
               onChangeQuickView("none");
             }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
               assigneeFilter === "me" && quickView === "none"
                 ? "bg-white text-indigo-800 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>自分の担当 ({myIssuesCount})</span>
+            <UserCheck className="w-3 h-3 md:w-3.5 md:h-3.5" />
+            {/* スマホ幅では横幅確保のため「自分」のみ表示 */}
+            <span>
+              自分<span className="hidden md:inline">の担当</span> ({myIssuesCount})
+            </span>
           </button>
           {/* 今日のマイタスク（スマホ幅では横幅を圧迫するため非表示とし、PC・タブレットのみ表示） */}
           <button
@@ -159,34 +162,34 @@ export default function IssueListHeader({
               <button
                 type="button"
                 onClick={() => onChangeQuickView("review")}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
                   quickView === "review"
                     ? "bg-violet-600 text-white shadow-2xs"
                     : "text-violet-700 hover:text-violet-900 hover:bg-violet-100/50"
                 }`}
                 title="一般メンバーからレビュー依頼が出ている処理済み課題"
               >
-                <ClipboardCheck className="w-3.5 h-3.5" />
+                <ClipboardCheck className="w-3 h-3 md:w-3.5 md:h-3.5" />
                 <span>レビュー待ち ({reviewIssuesCount})</span>
               </button>
               <button
                 type="button"
                 onClick={() => onChangeQuickView("stalled")}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
                   quickView === "stalled"
                     ? "bg-rose-600 text-white shadow-2xs"
                     : "text-rose-700 hover:text-rose-900 hover:bg-rose-100/50"
                 }`}
                 title="停滞中・期限超過・未対応などのフォローが必要な課題"
               >
-                <AlertTriangle className="w-3.5 h-3.5" />
+                <AlertTriangle className="w-3 h-3 md:w-3.5 md:h-3.5" />
                 <span>要フォロー ({stalledIssuesCount})</span>
               </button>
               {/* 期限未設定ピル（動的アラートデザイン: 0件時は安心グリーン、1件以上時は警戒オレンジ＆パルスドット） */}
               <button
                 type="button"
                 onClick={() => onChangeQuickView("undated")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
                   quickView === "undated"
                     ? undatedIssuesCount > 0
                       ? "bg-orange-600 text-white shadow-2xs ring-1 ring-orange-500"
@@ -216,7 +219,7 @@ export default function IssueListHeader({
                       ></span>
                     </span>
                     <CalendarX
-                      className={`w-3.5 h-3.5 shrink-0 ${
+                      className={`w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 ${
                         quickView === "undated" ? "text-white" : "text-orange-700"
                       }`}
                     />
@@ -225,7 +228,7 @@ export default function IssueListHeader({
                 ) : (
                   <>
                     <CalendarCheck
-                      className={`w-3.5 h-3.5 shrink-0 ${
+                      className={`w-3 h-3 md:w-3.5 md:h-3.5 shrink-0 ${
                         quickView === "undated" ? "text-white" : "text-emerald-600"
                       }`}
                     />
