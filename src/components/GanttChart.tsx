@@ -268,7 +268,6 @@ export default function GanttChart({
 
   // モーダル用State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [createDefaultParentId, setCreateDefaultParentId] = useState<number | null>(null);
   const [detailIssue, setDetailIssue] = useState<Issue | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
@@ -718,17 +717,12 @@ export default function GanttChart({
               displayRows={displayRows}
               hoveredIssueId={hoveredIssueId}
               onHoverIssue={setHoveredIssueId}
-              todayStr={todayStr}
               collapsedParentIds={collapsedParentIds}
               onToggleParentCollapse={toggleParentCollapse}
               withParentRelation={withParentRelation}
               onOpenDetail={(issue) => {
                 setDetailIssue(issue);
                 setIsDetailOpen(true);
-              }}
-              onOpenCreateChild={(parentId) => {
-                setCreateDefaultParentId(parentId);
-                setIsCreateOpen(true);
               }}
               onQuickStatusChange={handleQuickStatusChange}
             />
@@ -783,14 +777,9 @@ export default function GanttChart({
         isOpen={isCreateOpen}
         projects={projects}
         selectedProjectId={currentProject?.id || null}
-        defaultParentId={createDefaultParentId}
-        onClose={() => {
-          setIsCreateOpen(false);
-          setCreateDefaultParentId(null);
-        }}
+        onClose={() => setIsCreateOpen(false)}
         onCreated={() => {
           setIsCreateOpen(false);
-          setCreateDefaultParentId(null);
           onRefresh();
         }}
       />

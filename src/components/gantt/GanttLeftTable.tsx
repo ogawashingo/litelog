@@ -1,13 +1,11 @@
-// ガントチャート左ペイン（課題一覧テーブル・ツリー展開・状態変更・期限日表示）
+// ガントチャート左ペイン（課題一覧テーブル・ツリー展開・キー表示・状態変更）
 "use client";
 
 import React from "react";
-import { ChevronRight, ChevronDown, CornerDownRight, Plus } from "lucide-react";
+import { ChevronRight, ChevronDown, CornerDownRight } from "lucide-react";
 import { Issue, IssueStatus } from "@/types";
-import { TypeBadge } from "../IssueBadge";
 import { getUserInitials } from "../UserManageModal";
 import { DisplayRow, ROW_HEIGHT } from "./ganttUtils";
-import { formatDueDateDisplay } from "@/lib/dateUtils";
 
 interface GanttLeftTableProps {
   leftPaneWidth: number;
@@ -16,12 +14,10 @@ interface GanttLeftTableProps {
   displayRows: DisplayRow[];
   hoveredIssueId: number | null;
   onHoverIssue: (id: number | null) => void;
-  todayStr: string;
   collapsedParentIds: Set<number>;
   onToggleParentCollapse: (parentId: number) => void;
   withParentRelation: boolean;
   onOpenDetail: (issue: Issue) => void;
-  onOpenCreateChild: (parentId: number) => void;
   onQuickStatusChange: (issueId: number, newStatus: IssueStatus) => void;
 }
 
@@ -32,12 +28,10 @@ export default function GanttLeftTable({
   displayRows,
   hoveredIssueId,
   onHoverIssue,
-  todayStr,
   collapsedParentIds,
   onToggleParentCollapse,
   withParentRelation,
   onOpenDetail,
-  onOpenCreateChild,
   onQuickStatusChange,
 }: GanttLeftTableProps) {
   return (
@@ -46,11 +40,11 @@ export default function GanttLeftTable({
       className="shrink-0 flex flex-col bg-white select-none"
     >
       {/* テーブルヘッダー（高さ: 52px = 右側の2段ヘッダーと正確に一致） */}
-      <div className="h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-2.5 text-xs font-bold text-gray-600">
-        <div className="flex-1 min-w-0 pr-2">件名</div>
+      <div className="h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-2 text-xs font-bold text-gray-600">
+        <div className="w-[82px] shrink-0 pr-1.5 text-center">キー</div>
+        <div className="flex-1 min-w-0 pr-1.5">件名</div>
         <div className="w-[32px] shrink-0 text-center">担当</div>
         <div className="w-[64px] shrink-0 text-center">状態</div>
-        <div className="w-[80px] shrink-0 text-center">期限日</div>
       </div>
 
       {/* 課題一覧ボディ（タイムラインと連動して縦スクロール・ビューポート追従でフッターレス画面を最大活用） */}
@@ -68,7 +62,6 @@ export default function GanttLeftTable({
             const { issue, depth, hasChildren, childrenIssues } = row;
             const isHovered = hoveredIssueId === issue.id;
             const isClosed = issue.status === "closed";
-            const isOverdue = !isClosed && issue.due_date && issue.due_date < todayStr;
             const isCollapsed = collapsedParentIds.has(issue.id);
             const unclosedChildren = childrenIssues.filter((c) => c.status !== "closed");
             const hasUnclosedChildren = unclosedChildren.length > 0;
@@ -79,24 +72,45 @@ export default function GanttLeftTable({
                 onMouseEnter={() => onHoverIssue(issue.id)}
                 onMouseLeave={() => onHoverIssue(null)}
                 style={{ height: `${ROW_HEIGHT}px` }}
-                className={`group flex items-center px-2.5 text-sm transition-colors ${
+                className={`group flex items-center px-2 text-sm transition-colors ${
                   hasChildren ? "bg-slate-50/70 font-semibold" : ""
                 } ${isHovered ? "bg-indigo-50/70" : "hover:bg-slate-50/80"}`}
               >
-                {/* 件名（ツリー展開・種別アイコン統合・最大2行表示） ＆ クイック子課題追加ボタン */}
-                <div className="flex-1 min-w-0 pr-1.5 flex items-center justify-between gap-1">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    {/* 親子ツリー表示時のインデント・矢印・折りたたみトグル */}
+                {/* 課題キー（ダッシュボードと統一したコンパクトなバッジ表示） */}
+                <div className="w-[82px] shrink-0 pr-1.5 flex items-center">
+                  <a
+                    href={`/issues/${issue.issue_key}`}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey) {
+                        e.preventDefault();
+                        onOpenDetail(issue);
+                      }
+                    }}
+                    title={issue.issue_key}
+                    className={`w-full text-center px-1 py-0.5 rounded-md border text-[11px] leading-tight font-mono font-semibold truncate cursor-pointer transition-colors ${
+                      isClosed
+                        ? "bg-slate-100/70 text-slate-400 border-slate-200/70 hover:text-slate-600 hover:bg-slate-100"
+                        : "bg-slate-50/90 text-indigo-600 border-slate-200/80 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200"
+                    }`}
+                  >
+                    {issue.issue_key}
+                  </a>
+                </div>
+
+                {/* 件名（種別アイコンを省略し件名の表示幅を最大化・最大2行表示） */}
+                <div className="flex-1 min-w-0 pr-1 flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-1 min-w-0 flex-1">
+                    {/* 親子ツリー表示時のインデント・矢印・折りたたみトグル（単独課題には余白を入れずヘッダー「件名」と左端を揃える） */}
                     {withParentRelation && (
                       <>
                         {depth > 0 ? (
-                          <div className="flex items-center shrink-0 pl-2.5">
+                          <div className="flex items-center shrink-0 pl-1">
                             <CornerDownRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           </div>
                         ) : hasChildren ? (
                           <button
                             onClick={() => onToggleParentCollapse(issue.id)}
-                            className="w-[18px] h-[18px] flex items-center justify-center p-0.5 rounded hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer shrink-0"
+                            className="w-4 h-4 flex items-center justify-center rounded hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer shrink-0"
                             title={isCollapsed ? "子課題を展開" : "子課題を折りたたむ"}
                           >
                             {isCollapsed ? (
@@ -105,16 +119,9 @@ export default function GanttLeftTable({
                               <ChevronDown className="w-3.5 h-3.5" />
                             )}
                           </button>
-                        ) : (
-                          <span className="w-[18px] shrink-0" />
-                        )}
+                        ) : null}
                       </>
                     )}
-
-                    {/* 種別アイコン */}
-                    <div className="shrink-0 flex items-center">
-                      <TypeBadge type={issue.issue_type} showLabel={false} />
-                    </div>
 
                     {/* 課題名（最大2行表示で長い件名も視認可能・クリックで詳細モーダル） */}
                     <button
@@ -134,25 +141,12 @@ export default function GanttLeftTable({
                     </button>
                   </div>
 
-                  {/* 親課題の場合、子課題件数とホバー時＋ボタンを表示（非ホバー時は幅を占有しない） */}
-                  {withParentRelation && depth === 0 && (
+                  {/* 親課題の場合、子課題件数バッジを表示 */}
+                  {withParentRelation && depth === 0 && hasChildren && (
                     <div className="flex items-center gap-1 shrink-0">
-                      {hasChildren && (
-                        <span className="text-[11px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold">
-                          {childrenIssues.length}
-                        </span>
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenCreateChild(issue.id);
-                        }}
-                        className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center justify-center p-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 cursor-pointer"
-                        title="この課題の子課題を追加"
-                        aria-label="この課題の子課題を追加"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
+                      <span className="text-[11px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold">
+                        {childrenIssues.length}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -195,26 +189,6 @@ export default function GanttLeftTable({
                       完了{hasUnclosedChildren ? " (不可)" : ""}
                     </option>
                   </select>
-                </div>
-
-                {/* 期限日（YYYY/MM/DD表記） */}
-                <div className="w-[80px] shrink-0 text-center font-medium text-xs font-mono">
-                  {issue.due_date ? (
-                    <span
-                      className={
-                        isOverdue
-                          ? "text-rose-600 font-bold"
-                          : isClosed
-                          ? "text-gray-400"
-                          : "text-gray-700"
-                      }
-                      title={isOverdue ? "期限を過ぎています" : undefined}
-                    >
-                      {formatDueDateDisplay(issue.due_date)}
-                    </span>
-                  ) : (
-                    <span className="text-gray-300 text-xs font-sans">未設定</span>
-                  )}
                 </div>
               </div>
             );
