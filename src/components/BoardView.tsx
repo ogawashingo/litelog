@@ -6,6 +6,7 @@ import {
   Search,
   Calendar,
   AlertCircle,
+  AlertTriangle,
   Clock,
   CornerDownRight,
   FolderTree,
@@ -736,6 +737,15 @@ export default function BoardView({
                                   <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                 )}
                                 <span className="whitespace-nowrap">{dueInfo.label}</span>
+                              </span>
+                            ) : issue.status === "in_progress" ? (
+                              /* 処理中の課題で期限日未設定の場合は期日意識を促すため警告バッジとして強調表示 */
+                              <span
+                                className="flex items-center gap-1 shrink-0 text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-dashed border-orange-300 whitespace-nowrap"
+                                title="処理中の課題に期限日が未設定です（設定を推奨）"
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                                <span>期限日なし</span>
                               </span>
                             ) : (
                               <span className="text-slate-400 text-xs shrink-0 whitespace-nowrap">期限日なし</span>
