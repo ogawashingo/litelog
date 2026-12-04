@@ -16,6 +16,7 @@ import {
   isIssueProjectArchived,
 } from "@/lib/issueDetailQueries";
 import { getRelatedIssuesForUser } from "@/lib/issueLinks";
+import { getIssueWatchers, markWatchesAsRead } from "@/lib/issueWatches";
 import { buildIssuePatchPlan } from "@/lib/issuePatchPlanner";
 
 interface RouteParams {
@@ -60,8 +61,14 @@ export async function GET(_request: Request, { params }: RouteParams) {
       sessionUser.id
     );
     const relatedIssues = getRelatedIssuesForUser(db, Number(issue.id), sessionUser);
+    const watchers = getIssueWatchers(db, Number(issue.id));
 
-    return NextResponse.json({ issue, children, comments, attachments, relatedIssues });
+    // ウォッチ中の課題を閲覧したタイミングで自動的に既読にする
+    if (Number(issue.is_watched) === 1) {
+      markWatchesAsRead(db, sessionUser.id, { issueId: Number(issue.id) });
+    }
+
+    return NextResponse.json({ issue, children, comments, attachments, relatedIssues, watchers });
   } catch (error) {
     console.error("課題詳細取得エラー:", error);
     return NextResponse.json({ error: "課題詳細の取得に失敗しました" }, { status: 500 });

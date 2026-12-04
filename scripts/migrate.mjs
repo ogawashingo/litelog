@@ -264,6 +264,23 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_issue_links_target ON issue_links(target_issue_id);
 `);
 
+// issue_watches テーブル（課題ウォッチ・個人メモ・未読管理）
+db.exec(`
+  CREATE TABLE IF NOT EXISTS issue_watches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    note TEXT NOT NULL DEFAULT '',
+    is_read INTEGER NOT NULL DEFAULT 1,
+    last_activity_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(issue_id, user_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_issue_watches_user_id ON issue_watches(user_id, is_read, last_activity_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_issue_watches_issue_id ON issue_watches(issue_id);
+`);
+
 // 検索用インデックス
 db.exec(`
   CREATE INDEX IF NOT EXISTS idx_issues_project_status_updated ON issues(project_id, status, updated_at DESC);

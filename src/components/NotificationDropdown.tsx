@@ -319,6 +319,12 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
                           <span className="font-semibold text-pink-600">
                             あなたのコメントにスタンプを押しました
                           </span>
+                        ) : n.type === "watched" ? (
+                          <span className="font-semibold text-teal-700">
+                            {n.comment_id
+                              ? "ウォッチ中の課題にコメントしました"
+                              : "ウォッチ中の課題を更新しました"}
+                          </span>
                         ) : (
                           <span className="font-semibold text-indigo-700">
                             あなたをメンションしました

@@ -10,6 +10,7 @@ import {
   IssueResolution,
   IssueStatus,
   IssueType,
+  IssueWatcher,
   RESOLUTION_LABELS,
   RelatedIssue,
   User,
@@ -18,7 +19,7 @@ import {
 } from "@/types";
 import { createApiError } from "@/lib/clientError";
 import { validateAttachmentBatchMeta } from "@/lib/attachmentPolicy";
-import { notifyNotificationsUpdated, showToast } from "@/lib/clientEvents";
+import { notifyNotificationsUpdated, notifyWatchesUpdated, showToast } from "@/lib/clientEvents";
 import {
   ParentDueDateWarningInfo,
   isExceedingParentDueDate,
@@ -66,6 +67,7 @@ export function useIssueDetailController({
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [childrenIssues, setChildrenIssues] = useState<Issue[]>([]);
   const [relatedIssues, setRelatedIssues] = useState<RelatedIssue[]>([]);
+  const [watchers, setWatchers] = useState<IssueWatcher[]>([]);
   const [availableParents, setAvailableParents] = useState<Issue[]>([]);
   const [projectMembers, setProjectMembers] = useState<User[]>([]);
 
@@ -77,6 +79,8 @@ export function useIssueDetailController({
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [parentDueWarning, setParentDueWarning] = useState<ParentDueDateWarningInfo | null>(null);
   const [isTogglingPin, setIsTogglingPin] = useState(false);
+  const [isTogglingWatch, setIsTogglingWatch] = useState(false);
+  const [isSavingWatchNote, setIsSavingWatchNote] = useState(false);
 
   // 編集モード・フォームState
   const [isEditing, setIsEditing] = useState(false);
@@ -139,11 +143,15 @@ export function useIssueDetailController({
         attachments?: Attachment[];
         children?: Issue[];
         relatedIssues?: RelatedIssue[];
+        watchers?: IssueWatcher[];
       },
       options?: { syncAllEditFields?: boolean; loadContext?: boolean }
     ) => {
       if (data.issue) {
         setActiveIssue(data.issue);
+        if (Number(data.issue.is_watched) === 1) {
+          notifyWatchesUpdated();
+        }
         if (options?.syncAllEditFields) {
           syncEditFieldsFromIssue(data.issue);
         } else {
@@ -167,6 +175,9 @@ export function useIssueDetailController({
       }
       if (Array.isArray(data.relatedIssues)) {
         setRelatedIssues(data.relatedIssues);
+      }
+      if (Array.isArray(data.watchers)) {
+        setWatchers(data.watchers);
       }
     },
     [setActiveIssue, syncEditFieldsFromIssue, loadProjectContext]
@@ -823,6 +834,142 @@ export function useIssueDetailController({
     }
   };
 
+  // ウォッチ登録・解除トグル処理
+  const handleToggleWatch = async () => {
+    if (!currentUser || !activeIssue || isTogglingWatch) return;
+    const nextWatched = !Boolean(activeIssue.is_watched);
+    const prevWatched = activeIssue.is_watched;
+    const prevNote = activeIssue.watch_note;
+    const prevCount = activeIssue.watch_count ?? watchers.length;
+
+    try {
+      setIsTogglingWatch(true);
+      setActiveIssue((prev) =>
+        prev
+          ? {
+              ...prev,
+              is_watched: nextWatched ? 1 : 0,
+              watch_note: nextWatched ? prev.watch_note ?? "" : null,
+              watch_count: Math.max(0, prevCount + (nextWatched ? 1 : -1)),
+            }
+          : null
+      );
+
+      const res = await fetch(`/api/issues/${activeIssue.id}/watch`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_watched: nextWatched }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setActiveIssue((prev) =>
+          prev
+            ? {
+                ...prev,
+                is_watched: data.is_watched,
+                watch_note: data.watch_note,
+                watch_count: data.watch_count,
+              }
+            : null
+        );
+        if (Array.isArray(data.watchers)) {
+          setWatchers(data.watchers);
+        }
+        notifyWatchesUpdated();
+        onUpdated?.();
+        showToast({
+          message: nextWatched
+            ? `[${activeIssue.issue_key}] をウォッチしました`
+            : `[${activeIssue.issue_key}] のウォッチを解除しました`,
+          type: nextWatched ? "success" : "info",
+        });
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setActiveIssue((prev) =>
+          prev
+            ? {
+                ...prev,
+                is_watched: prevWatched,
+                watch_note: prevNote,
+                watch_count: prevCount,
+              }
+            : null
+        );
+        showToast({
+          message: errData.error || "ウォッチ設定の更新に失敗しました",
+          type: "error",
+        });
+      }
+    } catch (err) {
+      console.error("ウォッチ更新エラー:", err);
+      setActiveIssue((prev) =>
+        prev
+          ? {
+              ...prev,
+              is_watched: prevWatched,
+              watch_note: prevNote,
+              watch_count: prevCount,
+            }
+          : null
+      );
+    } finally {
+      setIsTogglingWatch(false);
+    }
+  };
+
+  // ウォッチメモの保存処理
+  const handleSaveWatchNote = async (note: string): Promise<boolean> => {
+    if (!currentUser || !activeIssue || isSavingWatchNote) return false;
+    try {
+      setIsSavingWatchNote(true);
+      const res = await fetch(`/api/issues/${activeIssue.id}/watch`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_watched: true, note }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setActiveIssue((prev) =>
+          prev
+            ? {
+                ...prev,
+                is_watched: data.is_watched,
+                watch_note: data.watch_note,
+                watch_count: data.watch_count,
+              }
+            : null
+        );
+        if (Array.isArray(data.watchers)) {
+          setWatchers(data.watchers);
+        }
+        notifyWatchesUpdated();
+        onUpdated?.();
+        showToast({
+          message: "ウォッチメモを保存しました",
+          type: "success",
+        });
+        return true;
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showToast({
+          message: errData.error || "ウォッチメモの保存に失敗しました",
+          type: "error",
+        });
+        return false;
+      }
+    } catch (err) {
+      console.error("ウォッチメモ保存エラー:", err);
+      showToast({
+        message: "ウォッチメモの保存に失敗しました",
+        type: "error",
+      });
+      return false;
+    } finally {
+      setIsSavingWatchNote(false);
+    }
+  };
+
   // 関連課題の追加（操作元・関連先の両プロジェクトへのアクセス権チェックはサーバー側で強制）
   const handleAddRelatedIssue = useCallback(
     async (targetIdOrKey: string | number): Promise<{ ok: boolean; error?: string }> => {
@@ -922,6 +1069,7 @@ export function useIssueDetailController({
     setChildrenIssues,
     relatedIssues,
     setRelatedIssues,
+    watchers,
     availableParents,
     setAvailableParents,
     candidateUsers,
@@ -939,6 +1087,8 @@ export function useIssueDetailController({
     parentDueWarning,
     setParentDueWarning,
     isTogglingPin,
+    isTogglingWatch,
+    isSavingWatchNote,
     // 編集フォームState
     isEditing,
     setIsEditing,
@@ -995,6 +1145,8 @@ export function useIssueDetailController({
     handleQuickPriorityChange,
     handleQuickAssigneeChange,
     handleTogglePin,
+    handleToggleWatch,
+    handleSaveWatchNote,
     handleAddRelatedIssue,
     handleRemoveRelatedIssue,
     // コメント・子課題・URLコピー・削除アクション

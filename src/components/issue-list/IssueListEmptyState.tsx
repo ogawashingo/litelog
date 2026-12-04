@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Filter, CalendarCheck } from "lucide-react";
+import { CheckCircle2, Filter, CalendarCheck, Eye } from "lucide-react";
 import { QuickViewMode } from "./issueListUtils";
 
 interface IssueListEmptyStateProps {
@@ -18,6 +18,14 @@ export default function IssueListEmptyState({ quickView }: IssueListEmptyStatePr
           <p className="text-sm font-semibold text-slate-700">今日のマイタスクはありません</p>
           <p className="text-xs text-slate-400">
             現在、至急対応が必要な課題や処理中の課題はありません。順調です！
+          </p>
+        </>
+      ) : quickView === "watched" ? (
+        <>
+          <Eye className="w-8 h-8 text-teal-500" />
+          <p className="text-sm font-semibold text-slate-700">ウォッチ中の課題はありません</p>
+          <p className="text-xs text-slate-400">
+            課題詳細の「ウォッチ」を押すと、担当外の課題でも更新・コメント時に通知が届き、ここに一覧表示されます（一覧の上部固定は「ピン」を使います）。
           </p>
         </>
       ) : quickView === "review" ? (

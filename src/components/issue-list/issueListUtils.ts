@@ -3,7 +3,7 @@ import { Issue, IssuePriority, IssueStatus, IssueType, SystemSettings, User } fr
 import { parseDbTimestamp, getTodayDateString, formatDueDateDisplay } from "@/lib/dateUtils";
 import { getIssueAlert, IssueAlert } from "@/lib/issueAlerts";
 
-export type QuickViewMode = "none" | "today" | "review" | "stalled" | "undated";
+export type QuickViewMode = "none" | "today" | "watched" | "review" | "stalled" | "undated";
 export type IssueSortBy = "due" | "updated" | "priority";
 
 export interface DueDateInfo {
@@ -118,6 +118,8 @@ export function filterIssues(issues: Issue[], options: FilterIssuesOptions): Iss
       const isUrgentDue = Boolean(issue.due_date && issue.due_date <= todayStr);
       const isInProgress = issue.status === "in_progress";
       if (!isUrgentDue && !isInProgress) return false;
+    } else if (quickView === "watched") {
+      if (!Boolean(issue.is_watched)) return false;
     } else if (quickView === "review") {
       if (issue.status !== "resolved") return false;
     } else if (quickView === "stalled") {

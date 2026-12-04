@@ -3,6 +3,9 @@
 /** 通知一覧の再取得を促すカスタムイベント名 */
 export const NOTIFICATIONS_UPDATED_EVENT = "litelog:notifications-updated";
 
+/** ウォッチ一覧の再取得を促すカスタムイベント名 */
+export const WATCHES_UPDATED_EVENT = "litelog:watches-updated";
+
 /** トースト通知を発行するカスタムイベント名 */
 export const TOAST_EVENT = "litelog:show-toast";
 
@@ -27,6 +30,14 @@ export interface ToastOptions {
 export function notifyNotificationsUpdated(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT));
+}
+
+/**
+ * ウォッチ一覧（ヘッダーのウォッチドロップダウン等）に再取得を促すイベントを発火する。
+ */
+export function notifyWatchesUpdated(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(WATCHES_UPDATED_EVENT));
 }
 
 /**

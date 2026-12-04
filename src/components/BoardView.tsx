@@ -697,7 +697,11 @@ export default function BoardView({
                                 onMouseDown={(e) => e.stopPropagation()}
                                 onClick={(e) => handleTogglePin(e, issue)}
                                 disabled={pinningIssueId !== null}
-                                title={isPinned ? "ピン留めを解除" : "この列の上部にピン留め"}
+                                title={
+                                  isPinned
+                                    ? "ピン留め（上部固定）を解除"
+                                    : "この列の最上部に固定（通知なし・完了で自動解除）"
+                                }
                                 aria-label={isPinned ? `${issue.issue_key}のピン留めを解除` : `${issue.issue_key}を上部にピン留め`}
                                 aria-pressed={isPinned}
                                 className={`p-1 rounded-md transition-all cursor-pointer disabled:opacity-50 spring-bounce hover:scale-115 active:scale-90 ${

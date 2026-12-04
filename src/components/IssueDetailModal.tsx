@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Edit2, Check, Trash2, Link as LinkIcon, ArrowLeft, Archive, Pin, Copy } from "lucide-react";
+import { X, Edit2, Check, Trash2, Link as LinkIcon, ArrowLeft, Archive, Pin, Copy, Eye } from "lucide-react";
 import { Issue, isArchivedProject } from "@/types";
 import { TypeBadge, ResolutionBadge } from "./IssueBadge";
 import { useUser } from "./UserContext";
@@ -13,6 +13,7 @@ import IssueEditFormSection from "./issue-detail/IssueEditFormSection";
 import IssueAttachmentsSection from "./issue-detail/IssueAttachmentsSection";
 import IssueChildSection from "./issue-detail/IssueChildSection";
 import IssueRelatedSection from "./issue-detail/IssueRelatedSection";
+import IssueWatchNoteBar from "./issue-detail/IssueWatchNoteBar";
 import IssueCommentsSection from "./issue-detail/IssueCommentsSection";
 import IssueDetailModalsBundle from "./issue-detail/IssueDetailModalsBundle";
 import CompleteIssueModal from "./CompleteIssueModal";
@@ -284,6 +285,46 @@ export default function IssueDetailModal({
 
           {/* 右側: 各種アクションボタン ＆ 閉じる✕ボタン */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* ウォッチボタン（ログインユーザー向け・完了課題も対象） */}
+            {currentUser && (
+              <button
+                type="button"
+                onClick={ctrl.handleToggleWatch}
+                disabled={ctrl.isTogglingWatch}
+                className={`flex items-center gap-1 text-xs font-semibold px-2 sm:px-2.5 py-1 rounded-lg border transition-all cursor-pointer spring-bounce disabled:opacity-50 ${
+                  Boolean(activeIssue.is_watched)
+                    ? "bg-teal-50 border-teal-300 text-teal-700 hover:bg-teal-100"
+                    : "bg-white border-slate-300 text-slate-600 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700"
+                }`}
+                title={
+                  Boolean(activeIssue.is_watched)
+                    ? "この課題のウォッチ（更新通知）を解除"
+                    : "この課題をウォッチ（担当外でも更新・コメント時に通知）"
+                }
+                aria-pressed={Boolean(activeIssue.is_watched)}
+              >
+                <Eye
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    Boolean(activeIssue.is_watched) ? "text-teal-600" : ""
+                  }`}
+                />
+                <span className="hidden sm:inline">
+                  {Boolean(activeIssue.is_watched) ? "ウォッチ中" : "ウォッチ"}
+                </span>
+                {Number(activeIssue.watch_count || 0) > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-1 rounded-full ${
+                      Boolean(activeIssue.is_watched)
+                        ? "bg-teal-200/80 text-teal-900"
+                        : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {activeIssue.watch_count}
+                  </span>
+                )}
+              </button>
+            )}
+
             {/* 個人ピン留めボタン（未完了課題のみ表示） */}
             {activeIssue.status !== "closed" && currentUser && (
               <button
@@ -295,7 +336,11 @@ export default function IssueDetailModal({
                     ? "bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100"
                     : "bg-white border-slate-300 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700"
                 }`}
-                title={Boolean(activeIssue.is_pinned) ? "ピン留めを解除" : "一覧・ボードの上部にピン留め"}
+                title={
+                  Boolean(activeIssue.is_pinned)
+                    ? "ピン留め（上部固定）を解除"
+                    : "一覧・ボードの最上部に固定（通知なし・完了で自動解除）"
+                }
                 aria-pressed={Boolean(activeIssue.is_pinned)}
               >
                 <Pin
@@ -488,6 +533,15 @@ export default function IssueDetailModal({
             />
           ) : (
             <>
+              {/* ウォッチ中バー・個人用ウォッチメモ */}
+              <IssueWatchNoteBar
+                isWatched={Boolean(activeIssue.is_watched)}
+                watchNote={activeIssue.watch_note}
+                watchers={ctrl.watchers}
+                isSaving={ctrl.isSavingWatchNote}
+                onSaveNote={ctrl.handleSaveWatchNote}
+              />
+
               {/* 詳細・メモ内容 */}
               <div className={!activeIssue.description ? "hidden sm:block" : ""}>
                 <div className="flex items-center justify-between mb-2">

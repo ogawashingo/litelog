@@ -34,6 +34,7 @@ export async function GET(request: Request) {
     const priority = searchParams.get("priority");
     const assigneeId = searchParams.get("assigneeId");
     const resolution = searchParams.get("resolution");
+    const watchedOnly = searchParams.get("watched") === "true";
     const querySearch = searchParams.get("q");
 
     // ページネーションパラメータ
@@ -118,6 +119,11 @@ export async function GET(request: Request) {
       }
     }
 
+    if (watchedOnly) {
+      whereClause += " AND EXISTS (SELECT 1 FROM issue_watches iw_f WHERE iw_f.issue_id = i.id AND iw_f.user_id = ?)";
+      params.push(sessionUser.id);
+    }
+
     const trimmedSearch = querySearch ? querySearch.trim().slice(0, 200) : "";
     if (trimmedSearch) {
       whereClause += ` AND (
@@ -162,6 +168,9 @@ export async function GET(request: Request) {
         COALESCE(att_stat.attachment_count, 0) AS attachment_count,
         CASE WHEN my_pin.issue_id IS NOT NULL AND i.status != 'closed' THEN 1 ELSE 0 END AS is_pinned,
         CASE WHEN i.status != 'closed' THEN my_pin.pinned_at ELSE NULL END AS pinned_at,
+        CASE WHEN my_watch.issue_id IS NOT NULL THEN 1 ELSE 0 END AS is_watched,
+        my_watch.note AS watch_note,
+        COALESCE(watch_stat.watch_count, 0) AS watch_count,
         latest_c.content AS latest_comment_content,
         latest_c.created_at AS latest_comment_created_at,
         cu.name AS latest_comment_user_name,
@@ -172,6 +181,12 @@ export async function GET(request: Request) {
       LEFT JOIN users u ON i.assignee_id = u.id
       LEFT JOIN users creator ON i.created_by = creator.id
       LEFT JOIN issue_pins my_pin ON my_pin.issue_id = i.id AND my_pin.user_id = ?
+      LEFT JOIN issue_watches my_watch ON my_watch.issue_id = i.id AND my_watch.user_id = ?
+      LEFT JOIN (
+        SELECT issue_id, COUNT(*) AS watch_count
+        FROM issue_watches
+        GROUP BY issue_id
+      ) watch_stat ON watch_stat.issue_id = i.id
       LEFT JOIN (
         SELECT issue_id, COUNT(*) AS comment_count, MAX(id) AS latest_comment_id
         FROM comments
@@ -189,7 +204,7 @@ export async function GET(request: Request) {
       ORDER BY CASE WHEN i.status = 'closed' THEN 1 ELSE 0 END ASC, CASE WHEN my_pin.issue_id IS NOT NULL AND i.status != 'closed' THEN 0 ELSE 1 END ASC, my_pin.pinned_at ASC, i.updated_at DESC, i.id DESC
     `;
 
-    const queryParams = [sessionUser.id, ...params];
+    const queryParams = [sessionUser.id, sessionUser.id, ...params];
     if (hasPagination) {
       sql += " LIMIT ? OFFSET ?";
       queryParams.push(limit, offset);

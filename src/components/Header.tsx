@@ -24,6 +24,7 @@ import { ISSUE_STATUS_CONFIG } from "./IssueBadge";
 import { useUser } from "./UserContext";
 import { getUserInitials } from "./UserManageModal";
 import NotificationDropdown from "./NotificationDropdown";
+import WatchDropdown from "./WatchDropdown";
 import AnnouncementBar from "./AnnouncementBar";
 
 interface HeaderProps {
@@ -545,6 +546,9 @@ export default function Header({
               <Plus className="w-3.5 h-3.5 stroke-[3] shrink-0 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
               <span className="hidden sm:inline">課題の追加</span>
             </button>
+
+            {/* ウォッチ一覧ドロップダウン */}
+            <WatchDropdown onSelectIssue={onSelectIssue} />
 
             {/* メンション通知ベル */}
             <NotificationDropdown onSelectIssue={onSelectIssue} />

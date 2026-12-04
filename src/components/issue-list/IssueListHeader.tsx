@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   CalendarX,
   CalendarCheck,
+  Eye,
 } from "lucide-react";
 import { Issue, IssuePriority, IssueStatus, IssueType, User } from "@/types";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
@@ -50,6 +51,7 @@ interface IssueListHeaderProps {
   reviewIssuesCount: number;
   stalledIssuesCount: number;
   undatedIssuesCount: number;
+  watchedIssuesCount: number;
   assigneeCounts: AssigneeCounts;
   /** 現在の絞り込み・並び替え適用後の課題一覧（CSV/Markdown出力用） */
   exportIssues: Issue[];
@@ -87,6 +89,7 @@ export default function IssueListHeader({
   reviewIssuesCount,
   stalledIssuesCount,
   undatedIssuesCount,
+  watchedIssuesCount,
   assigneeCounts,
   exportIssues,
 }: IssueListHeaderProps) {
@@ -153,6 +156,24 @@ export default function IssueListHeader({
               }`}
             />
             <span>今日のマイタスク ({todayMyIssuesCount})</span>
+          </button>
+
+          {/* ウォッチ中ピル */}
+          <button
+            type="button"
+            onClick={() => {
+              onChangeAssigneeFilter("all");
+              onChangeQuickView("watched");
+            }}
+            className={`flex items-center gap-1 px-2 md:px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+              quickView === "watched"
+                ? "bg-teal-600 text-white shadow-2xs"
+                : "text-teal-700 hover:text-teal-900 hover:bg-teal-100/50"
+            }`}
+            title="更新・コメント通知を受け取る設定（ウォッチ中）の課題を表示"
+          >
+            <Eye className="w-3 h-3 md:w-3.5 md:h-3.5" />
+            <span>ウォッチ ({watchedIssuesCount})</span>
           </button>
 
           {/* PMO / Admin 限定ピル */}

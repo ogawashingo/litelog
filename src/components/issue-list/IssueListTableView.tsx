@@ -2,9 +2,8 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, FolderTree, Paperclip, Pin, Trash2 } from "lucide-react";
+import { ChevronDown, FolderTree, Paperclip, Pin } from "lucide-react";
 import {
-  canDeleteIssue,
   Issue,
   IssuePriority,
   IssueResolution,
@@ -30,7 +29,6 @@ interface IssueListTableViewProps {
   issueById: Map<number, Issue>;
   childrenByParentId: Map<number, Issue[]>;
   users: User[];
-  currentUser: User | null;
   settings: SystemSettings | null | undefined;
   onSelectIssue: (issue: Issue) => void;
   onUpdateType?: (issueId: number, type: IssueType) => void;
@@ -40,7 +38,6 @@ interface IssueListTableViewProps {
   onUpdateResolution?: (issueId: number, resolution: IssueResolution | null) => void;
   onUpdateDueDate?: (issueId: number, dueDate: string | null) => void;
   onTogglePin?: (issueId: number, nextPinned: boolean) => void;
-  onDeleteIssue: (issueId: number) => void;
 }
 
 export default function IssueListTableView({
@@ -52,7 +49,6 @@ export default function IssueListTableView({
   issueById,
   childrenByParentId,
   users,
-  currentUser,
   settings,
   onSelectIssue,
   onUpdateType,
@@ -62,7 +58,6 @@ export default function IssueListTableView({
   onUpdateResolution,
   onUpdateDueDate,
   onTogglePin,
-  onDeleteIssue,
 }: IssueListTableViewProps) {
   return (
     <div className="hidden md:block overflow-x-auto">
@@ -79,7 +74,7 @@ export default function IssueListTableView({
             )}
             <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">優先度</th>
             <th className="py-2.5 px-2.5 w-52 whitespace-nowrap">期限日</th>
-            <th className="py-2.5 px-2 w-14 text-center"></th>
+            <th className="py-2.5 px-2 w-11 text-center"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -525,9 +520,9 @@ export default function IssueListTableView({
                     </div>
                   </td>
 
-                  {/* 操作（ピン留め・削除） */}
+                  {/* 操作（ピン留め） */}
                   <td className="hidden md:table-cell py-2 px-2 text-center whitespace-nowrap">
-                    <div className="inline-flex items-center justify-center gap-0.5">
+                    <div className="inline-flex items-center justify-center">
                       {!isClosed && onTogglePin && (
                         <button
                           type="button"
@@ -535,7 +530,11 @@ export default function IssueListTableView({
                             e.stopPropagation();
                             onTogglePin(issue.id, !isPinned);
                           }}
-                          title={isPinned ? "ピン留めを解除" : "上部にピン留め"}
+                          title={
+                            isPinned
+                              ? "ピン留め（上部固定）を解除"
+                              : "一覧の最上部に固定（通知なし・完了で自動解除）"
+                          }
                           aria-label={
                             isPinned
                               ? `${issue.issue_key}のピン留めを解除`
@@ -553,25 +552,6 @@ export default function IssueListTableView({
                               isPinned ? "fill-amber-400 rotate-[-15deg] scale-110" : ""
                             }`}
                           />
-                        </button>
-                      )}
-                      {canDeleteIssue(currentUser, issue) && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (
-                              confirm(
-                                `課題 [${issue.issue_key}] 「${issue.title}」を削除してもよろしいですか？`
-                              )
-                            ) {
-                              onDeleteIssue(issue.id);
-                            }
-                          }}
-                          title="課題を削除（作成者または管理者のみ）"
-                          className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 rounded transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>

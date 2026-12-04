@@ -159,7 +159,11 @@ export default function IssueListMobileView({
                       e.stopPropagation();
                       onTogglePin(issue.id, !isPinned);
                     }}
-                    title={isPinned ? "ピン留めを解除" : "上部にピン留め"}
+                    title={
+                      isPinned
+                        ? "ピン留め（上部固定）を解除"
+                        : "一覧の最上部に固定（通知なし・完了で自動解除）"
+                    }
                     aria-label={
                       isPinned
                         ? `${issue.issue_key}のピン留めを解除`

@@ -191,7 +191,43 @@ export interface Issue {
   attachment_count?: number;                // 添付ファイル総数
   is_pinned?: number;                       // ログインユーザーの個人ピン留め状態（1: ピン留め, 0: 通常）
   pinned_at?: string | null;                // ログインユーザーのピン留め日時
+  is_watched?: number;                      // ログインユーザーのウォッチ状態（1: ウォッチ中, 0: 未ウォッチ）
+  watch_note?: string | null;               // ログインユーザーのウォッチメモ（個人備忘録）
+  watch_count?: number;                     // この課題をウォッチしている人数
   children?: Issue[];     // 親子ツリー時の子課題リスト
+}
+
+// 課題のウォッチャー情報
+export interface IssueWatcher {
+  user_id: number;
+  user_name?: string | null;
+  user_color?: string | null;
+  created_at: string;
+}
+
+// ウォッチ一覧（ヘッダードロップダウン等）に表示する課題情報
+export interface WatchedIssue {
+  watch_id: number;
+  issue_id: number;
+  issue_key: string;
+  title: string;
+  issue_type: IssueType;
+  status: IssueStatus;
+  priority: IssuePriority;
+  due_date: string | null;
+  project_id: number;
+  project_key: string;
+  project_name: string;
+  project_color: string;
+  project_is_archived?: number;
+  assignee_id: number | null;
+  assignee_name?: string | null;
+  assignee_color?: string | null;
+  note: string;
+  is_read: number;
+  last_activity_at: string;
+  watch_created_at: string;
+  issue_updated_at: string;
 }
 
 // 関連課題のリンク種別（現在は 'related' のみ、将来の拡張用）
@@ -375,7 +411,8 @@ export type NotificationType =
   | "commented"  // 作成課題・担当課題にコメントされた時
   | "updated"    // 作成課題・担当課題が更新された時
   | "notify"     // 通知先（参加者）チェックボックスで指定された時
-  | "reaction";  // 自分のコメントにスタンプ（リアクション）された時
+  | "reaction"   // 自分のコメントにスタンプ（リアクション）された時
+  | "watched";   // ウォッチ中の課題が更新・コメントされた時
 
 // 通知情報（メンション・自動通知・参加者通知等）
 export interface Notification {

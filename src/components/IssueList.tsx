@@ -37,7 +37,6 @@ interface IssueListProps {
   onUpdateResolution?: (issueId: number, resolution: IssueResolution | null) => void;
   onUpdateDueDate?: (issueId: number, dueDate: string | null) => void;
   onTogglePin?: (issueId: number, nextPinned: boolean) => void;
-  onDeleteIssue: (issueId: number) => void;
   isLoading?: boolean;
 }
 
@@ -53,7 +52,6 @@ export default function IssueList({
   onUpdateResolution,
   onUpdateDueDate,
   onTogglePin,
-  onDeleteIssue,
   isLoading = false,
 }: IssueListProps) {
   const { users, currentUser, settings } = useUser();
@@ -133,6 +131,11 @@ export default function IssueList({
 
   const undatedIssuesCount = useMemo(
     () => issues.filter((i) => i.status !== "closed" && !i.due_date).length,
+    [issues]
+  );
+
+  const watchedIssuesCount = useMemo(
+    () => issues.filter((i) => Boolean(i.is_watched)).length,
     [issues]
   );
 
@@ -266,6 +269,7 @@ export default function IssueList({
         reviewIssuesCount={reviewIssuesCount}
         stalledIssuesCount={stalledIssuesCount}
         undatedIssuesCount={undatedIssuesCount}
+        watchedIssuesCount={watchedIssuesCount}
         assigneeCounts={assigneeCounts}
         exportIssues={displayedIssues}
       />
@@ -293,7 +297,6 @@ export default function IssueList({
         issueById={issueById}
         childrenByParentId={childrenByParentId}
         users={users}
-        currentUser={currentUser}
         settings={settings}
         onSelectIssue={onSelectIssue}
         onUpdateType={onUpdateType}
@@ -303,7 +306,6 @@ export default function IssueList({
         onUpdateResolution={onUpdateResolution}
         onUpdateDueDate={onUpdateDueDate}
         onTogglePin={onTogglePin}
-        onDeleteIssue={onDeleteIssue}
       />
 
       {/* ページネーションフッターバー */}

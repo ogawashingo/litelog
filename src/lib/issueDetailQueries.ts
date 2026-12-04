@@ -81,6 +81,9 @@ export function getIssueDetailRecord(
         COALESCE(cmt_stat.comment_count, 0) AS comment_count,
         CASE WHEN my_pin.issue_id IS NOT NULL AND i.status != 'closed' THEN 1 ELSE 0 END AS is_pinned,
         CASE WHEN i.status != 'closed' THEN my_pin.pinned_at ELSE NULL END AS pinned_at,
+        CASE WHEN my_watch.issue_id IS NOT NULL THEN 1 ELSE 0 END AS is_watched,
+        my_watch.note AS watch_note,
+        (SELECT COUNT(*) FROM issue_watches iw WHERE iw.issue_id = i.id) AS watch_count,
         latest_c.content AS latest_comment_content,
         latest_c.created_at AS latest_comment_created_at,
         cu.name AS latest_comment_user_name,
@@ -91,6 +94,7 @@ export function getIssueDetailRecord(
       LEFT JOIN users u ON i.assignee_id = u.id
       LEFT JOIN users creator ON i.created_by = creator.id
       LEFT JOIN issue_pins my_pin ON my_pin.issue_id = i.id AND my_pin.user_id = ?
+      LEFT JOIN issue_watches my_watch ON my_watch.issue_id = i.id AND my_watch.user_id = ?
       LEFT JOIN (
         SELECT issue_id, COUNT(*) AS comment_count, MAX(id) AS latest_comment_id
         FROM comments
@@ -101,7 +105,7 @@ export function getIssueDetailRecord(
       WHERE ${isNumeric ? "i.id = ?" : "i.issue_key = ?"}
     `
     )
-    .get(sessionUserId, isNumeric ? Number(idOrKey) : idOrKey) as
+    .get(sessionUserId, sessionUserId, isNumeric ? Number(idOrKey) : idOrKey) as
     | Record<string, unknown>
     | undefined;
 }

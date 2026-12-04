@@ -14,6 +14,7 @@ import {
   Archive,
   Pin,
   Copy,
+  Eye,
 } from "lucide-react";
 import Header from "@/components/Header";
 import CreateIssueModal from "@/components/CreateIssueModal";
@@ -35,6 +36,7 @@ import IssueEditFormSection from "@/components/issue-detail/IssueEditFormSection
 import IssueAttachmentsSection from "@/components/issue-detail/IssueAttachmentsSection";
 import IssueChildSection from "@/components/issue-detail/IssueChildSection";
 import IssueRelatedSection from "@/components/issue-detail/IssueRelatedSection";
+import IssueWatchNoteBar from "@/components/issue-detail/IssueWatchNoteBar";
 import IssueCommentsSection from "@/components/issue-detail/IssueCommentsSection";
 import IssueDetailModalsBundle from "@/components/issue-detail/IssueDetailModalsBundle";
 
@@ -222,6 +224,44 @@ export default function IssueDetailPage() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
+                  {/* ウォッチボタン（ログインユーザー向け・完了課題も対象） */}
+                  {currentUser && (
+                    <button
+                      type="button"
+                      onClick={ctrl.handleToggleWatch}
+                      disabled={ctrl.isTogglingWatch}
+                      className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer spring-bounce disabled:opacity-50 ${
+                        Boolean(issue.is_watched)
+                          ? "bg-teal-50 border-teal-300 text-teal-700 hover:bg-teal-100"
+                          : "bg-white border-slate-300 text-slate-600 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700"
+                      }`}
+                      title={
+                        Boolean(issue.is_watched)
+                          ? "この課題のウォッチ（更新通知）を解除"
+                          : "この課題をウォッチ（担当外でも更新・コメント時に通知）"
+                      }
+                      aria-pressed={Boolean(issue.is_watched)}
+                    >
+                      <Eye
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          Boolean(issue.is_watched) ? "text-teal-600" : ""
+                        }`}
+                      />
+                      <span>{Boolean(issue.is_watched) ? "ウォッチ中" : "ウォッチ"}</span>
+                      {Number(issue.watch_count || 0) > 0 && (
+                        <span
+                          className={`text-[10px] font-bold px-1.5 rounded-full ${
+                            Boolean(issue.is_watched)
+                              ? "bg-teal-200/80 text-teal-900"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {issue.watch_count}
+                        </span>
+                      )}
+                    </button>
+                  )}
+
                   {/* 個人ピン留めボタン（未完了課題のみ表示） */}
                   {issue.status !== "closed" && currentUser && (
                     <button
@@ -233,7 +273,11 @@ export default function IssueDetailPage() {
                           ? "bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100"
                           : "bg-white border-slate-300 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700"
                       }`}
-                      title={Boolean(issue.is_pinned) ? "ピン留めを解除" : "一覧・ボードの上部にピン留め"}
+                      title={
+                        Boolean(issue.is_pinned)
+                          ? "ピン留め（上部固定）を解除"
+                          : "一覧・ボードの最上部に固定（通知なし・完了で自動解除）"
+                      }
                       aria-pressed={Boolean(issue.is_pinned)}
                     >
                       <Pin
@@ -401,6 +445,17 @@ export default function IssueDetailPage() {
                   onCancelEdit={() => ctrl.setIsEditing(false)}
                   onSaveEdit={ctrl.handleSaveEdit}
                   onAttachmentUploaded={(att) => ctrl.setAttachments((prev) => [...prev, att])}
+                />
+              )}
+
+              {/* ウォッチ中バー・個人用ウォッチメモ */}
+              {!ctrl.isEditing && (
+                <IssueWatchNoteBar
+                  isWatched={Boolean(issue.is_watched)}
+                  watchNote={issue.watch_note}
+                  watchers={ctrl.watchers}
+                  isSaving={ctrl.isSavingWatchNote}
+                  onSaveNote={ctrl.handleSaveWatchNote}
                 />
               )}
 

@@ -1,10 +1,43 @@
-// メンション解析・自動通知（アサイン・作成者/担当者更新・コメント）・通知先指定の生成ユーティリティ
+// メンション解析・自動通知（アサイン・作成者/担当者更新・コメント・ウォッチ）・通知先指定の生成ユーティリティ
 import { DatabaseSync } from "node:sqlite";
 
 export interface MentionUser {
   id: number;
   login_id: string;
   name: string;
+}
+
+/**
+ * 対象課題をウォッチしているユーザーID一覧を取得（テーブル未作成環境では空配列）
+ */
+function getWatcherUserIdsForIssue(db: DatabaseSync, issueId: number): number[] {
+  try {
+    const rows = db
+      .prepare("SELECT user_id FROM issue_watches WHERE issue_id = ?")
+      .all(issueId) as { user_id: number }[];
+    return rows.map((r) => Number(r.user_id)).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 課題更新・コメント時に操作者以外のウォッチャーを未読状態に更新（テーブル未作成環境では無視）
+ */
+function markWatchersUnreadForIssue(db: DatabaseSync, issueId: number, actorUserId: number): void {
+  try {
+    db.prepare(
+      `
+      UPDATE issue_watches
+      SET is_read = 0,
+          last_activity_at = CURRENT_TIMESTAMP,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE issue_id = ? AND user_id != ?
+    `
+    ).run(issueId, actorUserId);
+  } catch {
+    // issue_watches テーブルが存在しない環境ではスキップ
+  }
 }
 
 /**
@@ -340,6 +373,17 @@ export function createIssueUpdatedNotifications(
     }
   }
 
+  // 5. この課題をウォッチしているユーザーへの自動通知（重複除外）＆ウォッチ未読化
+  const watcherIds = getWatcherUserIdsForIssue(db, issueId);
+  for (const wId of watcherIds) {
+    if (validUserIdSet.has(wId) && !notifiedUserIds.has(wId)) {
+      const res = insertStmt.run(wId, senderId, issueId, "watched", summaryText);
+      createdNotificationIds.push(Number(res.lastInsertRowid));
+      notifiedUserIds.add(wId);
+    }
+  }
+  markWatchersUnreadForIssue(db, issueId, senderId);
+
   return createdNotificationIds;
 }
 
@@ -418,6 +462,17 @@ export function createCommentNotifications(
       notifiedUserIds.add(stId);
     }
   }
+
+  // 4. この課題をウォッチしているユーザーへの自動コメント通知（重複除外）＆ウォッチ未読化
+  const watcherIds = getWatcherUserIdsForIssue(db, issueId);
+  for (const wId of watcherIds) {
+    if (validUserIdSet.has(wId) && !notifiedUserIds.has(wId)) {
+      const res = insertStmt.run(wId, senderId, issueId, commentId, "watched", cleanSnippet);
+      createdNotificationIds.push(Number(res.lastInsertRowid));
+      notifiedUserIds.add(wId);
+    }
+  }
+  markWatchersUnreadForIssue(db, issueId, senderId);
 
   return createdNotificationIds;
 }
