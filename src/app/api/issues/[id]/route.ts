@@ -15,6 +15,7 @@ import {
   getUpdatedIssueRecord,
   isIssueProjectArchived,
 } from "@/lib/issueDetailQueries";
+import { getRelatedIssuesForUser } from "@/lib/issueLinks";
 import { buildIssuePatchPlan } from "@/lib/issuePatchPlanner";
 
 interface RouteParams {
@@ -58,8 +59,9 @@ export async function GET(_request: Request, { params }: RouteParams) {
       Number(issue.id),
       sessionUser.id
     );
+    const relatedIssues = getRelatedIssuesForUser(db, Number(issue.id), sessionUser);
 
-    return NextResponse.json({ issue, children, comments, attachments });
+    return NextResponse.json({ issue, children, comments, attachments, relatedIssues });
   } catch (error) {
     console.error("課題詳細取得エラー:", error);
     return NextResponse.json({ error: "課題詳細の取得に失敗しました" }, { status: 500 });

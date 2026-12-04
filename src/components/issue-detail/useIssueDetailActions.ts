@@ -8,10 +8,11 @@ import {
   IssueResolution,
   IssueStatus,
   IssueType,
+  RelatedIssue,
   User,
 } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
-import { notifyNotificationsUpdated } from "@/lib/clientEvents";
+import { notifyNotificationsUpdated, showToast } from "@/lib/clientEvents";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   getCommentDraftKey,
@@ -29,6 +30,8 @@ interface UseIssueDetailActionsOptions {
   canDelete: boolean;
   /** コメント一覧更新セッター */
   setComments: React.Dispatch<React.SetStateAction<Comment[]>>;
+  /** 関連課題一覧更新セッター（コメント内課題キーからの自動登録同期用） */
+  setRelatedIssues?: React.Dispatch<React.SetStateAction<RelatedIssue[]>>;
   /** コメント投稿等で課題自体（status / resolution）が更新された際の同期コールバック */
   onIssueSyncedFromComment: (updatedIssue: Issue) => void;
   /** 子課題追加後などの課題データ再取得コールバック */
@@ -48,6 +51,7 @@ export function useIssueDetailActions({
   currentUser,
   canDelete,
   setComments,
+  setRelatedIssues,
   onIssueSyncedFromComment,
   onReloadIssueData,
   refreshUsers,
@@ -184,6 +188,15 @@ export function useIssueDetailActions({
         }
         if (data.issue) {
           onIssueSyncedFromComment(data.issue);
+        }
+        if (Array.isArray(data.relatedIssues) && setRelatedIssues) {
+          setRelatedIssues(data.relatedIssues);
+        }
+        if (Array.isArray(data.autoLinkedKeys) && data.autoLinkedKeys.length > 0) {
+          showToast({
+            message: `関連課題を自動登録しました: ${data.autoLinkedKeys.join(", ")}`,
+            type: "success",
+          });
         }
         setNewComment("");
         setHasCommentDraft(false);

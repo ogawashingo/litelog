@@ -12,6 +12,7 @@ import IssueSummaryToolbar from "./issue-detail/IssueSummaryToolbar";
 import IssueEditFormSection from "./issue-detail/IssueEditFormSection";
 import IssueAttachmentsSection from "./issue-detail/IssueAttachmentsSection";
 import IssueChildSection from "./issue-detail/IssueChildSection";
+import IssueRelatedSection from "./issue-detail/IssueRelatedSection";
 import IssueCommentsSection from "./issue-detail/IssueCommentsSection";
 import IssueDetailModalsBundle from "./issue-detail/IssueDetailModalsBundle";
 import CompleteIssueModal from "./CompleteIssueModal";
@@ -556,6 +557,18 @@ export default function IssueDetailModal({
                 childError={ctrl.childError}
                 onSubmitAddChild={ctrl.handleAddChildIssue}
                 assigneeCandidateUsers={ctrl.candidateUsers}
+                onSwitchIssue={handleSwitchIssue}
+              />
+
+              {/* 関連課題セクション（プロジェクト横断対応） */}
+              <IssueRelatedSection
+                variant="modal"
+                currentIssueId={activeIssue.id}
+                currentProjectId={activeIssue.project_id}
+                relatedIssues={ctrl.relatedIssues}
+                isProjectArchived={isProjectArchived}
+                onAddRelatedIssue={ctrl.handleAddRelatedIssue}
+                onRemoveRelatedIssue={ctrl.handleRemoveRelatedIssue}
                 onSwitchIssue={handleSwitchIssue}
               />
             </>

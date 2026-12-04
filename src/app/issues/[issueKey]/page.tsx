@@ -34,6 +34,7 @@ import IssueSummaryToolbar from "@/components/issue-detail/IssueSummaryToolbar";
 import IssueEditFormSection from "@/components/issue-detail/IssueEditFormSection";
 import IssueAttachmentsSection from "@/components/issue-detail/IssueAttachmentsSection";
 import IssueChildSection from "@/components/issue-detail/IssueChildSection";
+import IssueRelatedSection from "@/components/issue-detail/IssueRelatedSection";
 import IssueCommentsSection from "@/components/issue-detail/IssueCommentsSection";
 import IssueDetailModalsBundle from "@/components/issue-detail/IssueDetailModalsBundle";
 
@@ -522,6 +523,17 @@ export default function IssueDetailPage() {
                   setCreateIssueDefaultParentId(issue.id);
                   setIsCreateIssueOpen(true);
                 }}
+              />
+
+              {/* 関連課題セクション（プロジェクト横断対応） */}
+              <IssueRelatedSection
+                variant="page"
+                currentIssueId={issue.id}
+                currentProjectId={issue.project_id}
+                relatedIssues={ctrl.relatedIssues}
+                isProjectArchived={isProjectArchived}
+                onAddRelatedIssue={ctrl.handleAddRelatedIssue}
+                onRemoveRelatedIssue={ctrl.handleRemoveRelatedIssue}
               />
 
               {/* コメントセクション */}

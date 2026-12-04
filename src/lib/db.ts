@@ -432,6 +432,20 @@ export function initDb(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_issue_pins_user_id ON issue_pins(user_id);
     CREATE INDEX IF NOT EXISTS idx_issue_pins_issue_id ON issue_pins(issue_id);
+
+    -- 関連課題リンクテーブル（同一・別プロジェクト横断の双方向関連付け）
+    CREATE TABLE IF NOT EXISTS issue_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+      target_issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+      link_type TEXT NOT NULL DEFAULT 'related',
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      CHECK(source_issue_id != target_issue_id),
+      UNIQUE(source_issue_id, target_issue_id, link_type)
+    );
+    CREATE INDEX IF NOT EXISTS idx_issue_links_source ON issue_links(source_issue_id);
+    CREATE INDEX IF NOT EXISTS idx_issue_links_target ON issue_links(target_issue_id);
   `);
 
   // 完了済み（closed）課題に誤って残存しているピン留めを自動クリーンアップ

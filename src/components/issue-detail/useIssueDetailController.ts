@@ -11,6 +11,7 @@ import {
   IssueStatus,
   IssueType,
   RESOLUTION_LABELS,
+  RelatedIssue,
   User,
   canDeleteIssue,
   canManageIssues,
@@ -64,6 +65,7 @@ export function useIssueDetailController({
   const [comments, setComments] = useState<Comment[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [childrenIssues, setChildrenIssues] = useState<Issue[]>([]);
+  const [relatedIssues, setRelatedIssues] = useState<RelatedIssue[]>([]);
   const [availableParents, setAvailableParents] = useState<Issue[]>([]);
   const [projectMembers, setProjectMembers] = useState<User[]>([]);
 
@@ -136,6 +138,7 @@ export function useIssueDetailController({
         comments?: Comment[];
         attachments?: Attachment[];
         children?: Issue[];
+        relatedIssues?: RelatedIssue[];
       },
       options?: { syncAllEditFields?: boolean; loadContext?: boolean }
     ) => {
@@ -161,6 +164,9 @@ export function useIssueDetailController({
       }
       if (Array.isArray(data.children)) {
         setChildrenIssues(data.children);
+      }
+      if (Array.isArray(data.relatedIssues)) {
+        setRelatedIssues(data.relatedIssues);
       }
     },
     [setActiveIssue, syncEditFieldsFromIssue, loadProjectContext]
@@ -246,6 +252,7 @@ export function useIssueDetailController({
     currentUser,
     canDelete,
     setComments,
+    setRelatedIssues,
     onIssueSyncedFromComment: (updatedIssue) => {
       setActiveIssue(updatedIssue);
       setEditStatus(updatedIssue.status);
@@ -816,6 +823,86 @@ export function useIssueDetailController({
     }
   };
 
+  // 関連課題の追加（操作元・関連先の両プロジェクトへのアクセス権チェックはサーバー側で強制）
+  const handleAddRelatedIssue = useCallback(
+    async (targetIdOrKey: string | number): Promise<{ ok: boolean; error?: string }> => {
+      if (!activeIssue) return { ok: false, error: "対象の課題が選択されていません" };
+      const raw = String(targetIdOrKey).trim();
+      if (!raw) return { ok: false, error: "課題キーを入力してください" };
+
+      const payload = /^\d+$/.test(raw)
+        ? { targetIssueId: Number(raw) }
+        : { targetIssueKey: raw };
+
+      try {
+        const res = await fetch(`/api/issues/${activeIssue.id}/links`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { ok: false, error: data.error || "関連課題の追加に失敗しました" };
+        }
+        if (Array.isArray(data.relatedIssues)) {
+          setRelatedIssues(data.relatedIssues);
+        }
+        showToast({
+          message: data.targetIssueKey
+            ? `関連課題 [${data.targetIssueKey}] を追加しました`
+            : "関連課題を追加しました",
+          type: "success",
+        });
+        onUpdated?.();
+        return { ok: true };
+      } catch (err) {
+        console.error("関連課題追加エラー:", err);
+        return { ok: false, error: "関連課題の追加に失敗しました" };
+      }
+    },
+    [activeIssue, onUpdated]
+  );
+
+  // 関連課題の解除
+  const handleRemoveRelatedIssue = useCallback(
+    async (targetIssueId: number): Promise<boolean> => {
+      if (!activeIssue) return false;
+      try {
+        const res = await fetch(
+          `/api/issues/${activeIssue.id}/links?targetIssueId=${encodeURIComponent(String(targetIssueId))}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showToast({
+            message: data.error || "関連課題の解除に失敗しました",
+            type: "error",
+          });
+          return false;
+        }
+        if (Array.isArray(data.relatedIssues)) {
+          setRelatedIssues(data.relatedIssues);
+        } else {
+          setRelatedIssues((prev) => prev.filter((item) => item.id !== targetIssueId));
+        }
+        showToast({
+          message: "関連課題のリンクを解除しました",
+          type: "info",
+        });
+        onUpdated?.();
+        return true;
+      } catch (err) {
+        console.error("関連課題解除エラー:", err);
+        showToast({
+          message: "関連課題の解除に失敗しました",
+          type: "error",
+        });
+        return false;
+      }
+    },
+    [activeIssue, onUpdated]
+  );
+
   // 表示用の担当者・起票者名
   const currentAssignee = users.find((u) => u.id === Number(editAssigneeId));
   const creatorName =
@@ -833,6 +920,8 @@ export function useIssueDetailController({
     setAttachments,
     childrenIssues,
     setChildrenIssues,
+    relatedIssues,
+    setRelatedIssues,
     availableParents,
     setAvailableParents,
     candidateUsers,
@@ -906,6 +995,8 @@ export function useIssueDetailController({
     handleQuickPriorityChange,
     handleQuickAssigneeChange,
     handleTogglePin,
+    handleAddRelatedIssue,
+    handleRemoveRelatedIssue,
     // コメント・子課題・URLコピー・削除アクション
     ...actions,
   };

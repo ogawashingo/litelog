@@ -194,6 +194,32 @@ export interface Issue {
   children?: Issue[];     // 親子ツリー時の子課題リスト
 }
 
+// 関連課題のリンク種別（現在は 'related' のみ、将来の拡張用）
+export type IssueLinkType = "related";
+
+// 課題詳細に表示する関連課題情報（プロジェクト横断対応）
+export interface RelatedIssue {
+  id: number;
+  project_id: number;
+  issue_key: string;
+  issue_number: number;
+  title: string;
+  issue_type: IssueType;
+  status: IssueStatus;
+  priority: IssuePriority;
+  start_date: string | null;
+  due_date: string | null;
+  assignee_id: number | null;
+  assignee_name?: string | null;
+  assignee_color?: string | null;
+  project_name: string;
+  project_key: string;
+  project_color: string;
+  project_is_archived?: number;
+  link_type: IssueLinkType;
+  link_created_at: string;
+}
+
 // コメントスタンプ（リアクション）種別（👍 いいね / ✅ 確認）
 export type CommentStamp = "👍" | "✅";
 

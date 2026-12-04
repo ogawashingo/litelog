@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb, attachReactionsToComments, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createCommentNotifications, createIssueUpdatedNotifications } from "@/lib/notificationUtils";
+import { autoLinkIssuesFromComment, getRelatedIssuesForUser } from "@/lib/issueLinks";
 import { MAX_LENGTHS, validateMaxLength, validateReviewRequestComment } from "@/lib/validation";
 
 const VALID_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
@@ -258,6 +259,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
 
     let commentId: number | bigint = 0;
+    let autoLinkedKeys: string[] = [];
 
     db.exec("BEGIN;");
     try {
@@ -307,6 +309,13 @@ export async function POST(request: Request, { params }: RouteParams) {
           issueCreatedBy: issue.created_by,
           issueAssigneeId: isAssigneeChanged ? nextAssigneeId : issue.assignee_id,
           notifyUserIds: Array.isArray(body.notifyUserIds) ? body.notifyUserIds : [],
+        });
+
+        // コメント本文内の課題キー（例: EC_NEW-26）を抽出し、アクセス権のある実在課題を関連課題へ自動登録
+        autoLinkedKeys = autoLinkIssuesFromComment(db, {
+          issueId,
+          content: cleanContent,
+          actor: sessionUser,
         });
       }
 
@@ -450,10 +459,14 @@ export async function POST(request: Request, { params }: RouteParams) {
       WHERE i.id = ?
     `).get(sessionUser.id, issueId);
 
+    const relatedIssues = getRelatedIssuesForUser(db, issueId, sessionUser);
+
     return NextResponse.json(
       {
         comment: createdComment ? { ...createdComment, reactions: [] } : null,
         issue: updatedIssue,
+        relatedIssues,
+        autoLinkedKeys,
       },
       { status: 201 }
     );
