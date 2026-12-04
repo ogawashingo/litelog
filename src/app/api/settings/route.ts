@@ -1,5 +1,6 @@
 // システム設定（時刻・タイムゾーン・表示フォーマット等）取得・更新API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import {
@@ -101,13 +102,10 @@ export async function PUT(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "システム設定の変更は管理者（Admin権限）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "システム設定の変更は管理者（Admin権限）のみ実行できます" });
     }
 
     const db = getDb();
@@ -124,7 +122,7 @@ export async function PUT(request: Request) {
     if (typeof body.timezone === "string" && body.timezone.trim()) {
       const tzErr = validateTimezone(body.timezone);
       if (tzErr) {
-        return NextResponse.json({ error: tzErr }, { status: 400 });
+        return apiError({ status: 400, detail: tzErr });
       }
       upsert.run("timezone", body.timezone.trim());
     }
@@ -185,7 +183,7 @@ export async function PUT(request: Request) {
         "一言通知メッセージ"
       );
       if (msgErr) {
-        return NextResponse.json({ error: msgErr }, { status: 400 });
+        return apiError({ status: 400, detail: msgErr });
       }
       upsert.run("announcementMessage", body.announcementMessage);
       isAnnouncementUpdated = true;
@@ -212,7 +210,7 @@ export async function PUT(request: Request) {
     return NextResponse.json(updated);
   } catch (error) {
     console.error("システム設定更新エラー:", error);
-    return NextResponse.json({ error: "システム設定の保存に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "システム設定の保存に失敗しました" });
   }
 }
 

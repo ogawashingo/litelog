@@ -1,5 +1,6 @@
 // 添付ファイル（画像・ドキュメント）のアップロードおよび一覧取得API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -21,10 +22,7 @@ export async function GET(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { searchParams } = new URL(request.url);
@@ -39,7 +37,7 @@ export async function GET(request: Request) {
         .prepare("SELECT id, project_id FROM issues WHERE id = ?")
         .get(Number(issueId)) as { id: number; project_id: number } | undefined;
       if (!issueRow) {
-        return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+        return apiError({ status: 404, detail: "対象の課題が見つかりません" });
       }
       if (
         !canUserAccessProject(
@@ -50,10 +48,7 @@ export async function GET(request: Request) {
           sessionUser.is_admin
         )
       ) {
-        return NextResponse.json(
-          { error: "この課題の添付ファイルを閲覧する権限がありません" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この課題の添付ファイルを閲覧する権限がありません" });
       }
     }
 
@@ -68,7 +63,7 @@ export async function GET(request: Request) {
         `)
         .get(Number(commentId)) as { id: number; project_id: number } | undefined;
       if (!commentRow) {
-        return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+        return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
       }
       if (
         !canUserAccessProject(
@@ -79,10 +74,7 @@ export async function GET(request: Request) {
           sessionUser.is_admin
         )
       ) {
-        return NextResponse.json(
-          { error: "このコメントの添付ファイルを閲覧する権限がありません" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "このコメントの添付ファイルを閲覧する権限がありません" });
       }
     }
 
@@ -133,10 +125,7 @@ export async function GET(request: Request) {
     return NextResponse.json(attachments);
   } catch (error) {
     console.error("添付ファイル一覧取得エラー:", error);
-    return NextResponse.json(
-      { error: "添付ファイル一覧の取得に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "添付ファイル一覧の取得に失敗しました" });
   }
 }
 
@@ -145,10 +134,7 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const formData = await request.formData();
@@ -159,7 +145,7 @@ export async function POST(request: Request) {
     if (issueIdVal !== null && String(issueIdVal).trim() !== "") {
       issueId = Number(issueIdVal);
       if (!Number.isInteger(issueId) || issueId <= 0) {
-        return NextResponse.json({ error: "無効な課題IDです" }, { status: 400 });
+        return apiError({ status: 400, detail: "無効な課題IDです" });
       }
     }
 
@@ -167,7 +153,7 @@ export async function POST(request: Request) {
     if (commentIdVal !== null && String(commentIdVal).trim() !== "") {
       commentId = Number(commentIdVal);
       if (!Number.isInteger(commentId) || commentId <= 0) {
-        return NextResponse.json({ error: "無効なコメントIDです" }, { status: 400 });
+        return apiError({ status: 400, detail: "無効なコメントIDです" });
       }
     }
 
@@ -175,10 +161,7 @@ export async function POST(request: Request) {
     const rawEntries = formData.getAll("file");
     const fileEntries = rawEntries.filter((entry): entry is File => entry instanceof Blob);
     if (fileEntries.length === 0) {
-      return NextResponse.json(
-        { error: "アップロードするファイルが指定されていません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "アップロードするファイルが指定されていません" });
     }
 
     // 保存処理の前に全ファイルの件数・サイズ・拡張子・MIMEタイプを一括検証
@@ -190,10 +173,7 @@ export async function POST(request: Request) {
       }))
     );
     if (!batchValidation.ok) {
-      return NextResponse.json(
-        { error: batchValidation.error },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: batchValidation.error });
     }
 
     const db = getDb();
@@ -208,7 +188,7 @@ export async function POST(request: Request) {
       `).get(issueId) as { id: number; project_id: number; is_archived?: number; name?: string } | undefined;
 
       if (!issueRow) {
-        return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+        return apiError({ status: 404, detail: "対象の課題が見つかりません" });
       }
 
       if (
@@ -220,10 +200,7 @@ export async function POST(request: Request) {
           sessionUser.is_admin
         )
       ) {
-        return NextResponse.json(
-          { error: "この課題へファイルを添付する権限がありません（プロジェクトメンバーではありません）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この課題へファイルを添付する権限がありません（プロジェクトメンバーではありません）" });
       }
 
       const isArchived = Boolean(
@@ -234,10 +211,7 @@ export async function POST(request: Request) {
         ))
       );
       if (isArchived) {
-        return NextResponse.json(
-          { error: "この課題が属するプロジェクトはアーカイブされているため、ファイルを添付できません（読み取り専用）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、ファイルを添付できません（読み取り専用）" });
       }
     }
 
@@ -258,10 +232,10 @@ export async function POST(request: Request) {
       } | undefined;
 
       if (!commentRow) {
-        return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+        return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
       }
       if (issueId && Number(commentRow.issue_id) !== issueId) {
-        return NextResponse.json({ error: "コメントと課題の指定が一致しません" }, { status: 400 });
+        return apiError({ status: 400, detail: "コメントと課題の指定が一致しません" });
       }
       if (
         !canUserAccessProject(
@@ -272,10 +246,7 @@ export async function POST(request: Request) {
           sessionUser.is_admin
         )
       ) {
-        return NextResponse.json(
-          { error: "このコメントへファイルを添付する権限がありません（プロジェクトメンバーではありません）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "このコメントへファイルを添付する権限がありません（プロジェクトメンバーではありません）" });
       }
       const isArchived = Boolean(
         commentRow.is_archived ||
@@ -285,10 +256,7 @@ export async function POST(request: Request) {
         ))
       );
       if (isArchived) {
-        return NextResponse.json(
-          { error: "この課題が属するプロジェクトはアーカイブされているため、ファイルを添付できません（読み取り専用）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、ファイルを添付できません（読み取り専用）" });
       }
     }
 
@@ -311,10 +279,7 @@ export async function POST(request: Request) {
         )
         .get(sessionUser.id) as { count: number };
       if ((unattachedCountRow?.count || 0) + fileEntries.length > 30) {
-        return NextResponse.json(
-          { error: "未保存の添付ファイル数が上限（30件）に達しています。課題を保存するか不要なファイルを削除してください" },
-          { status: 429 }
-        );
+        return apiError({ status: 429, detail: "未保存の添付ファイル数が上限（30件）に達しています。課題を保存するか不要なファイルを削除してください" });
       }
     }
 
@@ -335,10 +300,7 @@ export async function POST(request: Request) {
       const buffer = Buffer.from(await file.arrayBuffer());
 
       if (!validateFileSignature(buffer, rule.signature)) {
-        return NextResponse.json(
-          { error: `ファイルの内容が拡張子（${ext}）と一致しないためアップロードできません: ${originalName}` },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: `ファイルの内容が拡張子（${ext}）と一致しないためアップロードできません: ${originalName}` });
       }
 
       preparedFiles.push({
@@ -421,9 +383,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("添付ファイルアップロードエラー:", error);
-    return NextResponse.json(
-      { error: "添付ファイルのアップロードに失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "添付ファイルのアップロードに失敗しました" });
   }
 }

@@ -1,13 +1,16 @@
 // 課題更新（PATCH）リクエストのバリデーションおよび更新計画（SQL句・履歴・アクティビティ）生成ヘルパー
 import type { DatabaseSync } from "node:sqlite";
 import { canUserAccessProject } from "@/lib/db";
-import { MAX_LENGTHS, validateDateRange, validateMaxLength } from "@/lib/validation";
+import {
+  MAX_LENGTHS,
+  VALID_ISSUE_TYPES,
+  VALID_PRIORITIES,
+  VALID_RESOLUTIONS,
+  VALID_STATUSES,
+  validateDateRange,
+  validateMaxLength,
+} from "@/lib/validation";
 import type { IssueWithProjectRecord } from "@/lib/issueDetailQueries";
-
-const VALID_ISSUE_TYPES = new Set(["task", "bug", "request", "other"]);
-const VALID_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
-const VALID_PRIORITIES = new Set(["high", "medium", "low"]);
-const VALID_RESOLUTIONS = new Set(["fixed", "wont_fix", "invalid", "duplicated", "cannot_reproduce"]);
 
 const TYPE_LABELS: Record<string, string> = {
   task: "タスク",

@@ -1,17 +1,19 @@
 // 課題一覧取得および新規課題作成API
-import { NextResponse } from "next/server";
 import { getDb, canUserAccessProject, getUserAccessibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createIssueCreatedNotifications } from "@/lib/notificationUtils";
 import { extendAncestorDueDatesIfNeeded } from "@/lib/parentDueDate";
-import { MAX_LENGTHS, validateDateRange, validateMaxLength } from "@/lib/validation";
+import {
+  MAX_LENGTHS,
+  VALID_ISSUE_TYPES,
+  VALID_PRIORITIES,
+  VALID_RESOLUTIONS,
+  VALID_STATUSES,
+  validateDateRange,
+  validateMaxLength,
+} from "@/lib/validation";
 import { logger } from "@/lib/logger";
 import { apiError, apiSuccess } from "@/lib/apiResponse";
-
-const VALID_ISSUE_TYPES = new Set(["task", "bug", "request", "other"]);
-const VALID_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
-const VALID_PRIORITIES = new Set(["high", "medium", "low"]);
-const VALID_RESOLUTIONS = new Set(["fixed", "wont_fix", "invalid", "duplicated", "cannot_reproduce"]);
 
 // 課題一覧取得（要ログインセッション・ページネーション対応）
 export async function GET(request: Request) {
@@ -256,7 +258,7 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const db = getDb();
@@ -277,7 +279,7 @@ export async function POST(request: Request) {
     } = body;
 
     if (!projectId || !title || !String(title).trim()) {
-      return NextResponse.json({ error: "プロジェクトと件名は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "プロジェクトと件名は必須です" });
     }
 
     const cleanTitle = String(title).trim();
@@ -286,11 +288,11 @@ export async function POST(request: Request) {
     // 文字数上限チェック
     const titleLengthErr = validateMaxLength(cleanTitle, MAX_LENGTHS.ISSUE_TITLE, "課題名");
     if (titleLengthErr) {
-      return NextResponse.json({ error: titleLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: titleLengthErr });
     }
     const descLengthErr = validateMaxLength(cleanDescription, MAX_LENGTHS.ISSUE_DESCRIPTION, "詳細説明");
     if (descLengthErr) {
-      return NextResponse.json({ error: descLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: descLengthErr });
     }
 
     // 開始日・期限日のフォーマットおよび前後関係チェック
@@ -298,7 +300,7 @@ export async function POST(request: Request) {
     const cleanDueDate = dueDate ? String(dueDate).trim() : null;
     const dateRangeErr = validateDateRange(cleanStartDate, cleanDueDate);
     if (dateRangeErr) {
-      return NextResponse.json({ error: dateRangeErr }, { status: 400 });
+      return apiError({ status: 400, detail: dateRangeErr });
     }
 
     // プロジェクト参加権限の検証（Admin/PMOまたは参加メンバー）
@@ -310,34 +312,28 @@ export async function POST(request: Request) {
       sessionUser.is_admin
     );
     if (!canAccess) {
-      return NextResponse.json(
-        { error: "このプロジェクトに課題を作成する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "このプロジェクトに課題を作成する権限がありません（プロジェクトメンバーではありません）" });
     }
     if (!VALID_ISSUE_TYPES.has(String(issueType))) {
-      return NextResponse.json({ error: "無効な課題種別です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な課題種別です" });
     }
     if (!VALID_STATUSES.has(String(status))) {
-      return NextResponse.json({ error: "無効な状態です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な状態です" });
     }
     // 一般メンバーによる「処理済み」状態での直接起票を禁止（レビュー依頼なしの放置防止、Admin/PMOは許可）
     const isManager = sessionUser.is_admin === 1 || sessionUser.role_type === "pmo";
     if (String(status) === "resolved" && !isManager) {
-      return NextResponse.json(
-        { error: "「処理済み」状態での直接起票はできません。作業完了後にレビュー依頼コメントを添えて「処理済み」へ変更してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "「処理済み」状態での直接起票はできません。作業完了後にレビュー依頼コメントを添えて「処理済み」へ変更してください" });
     }
     if (!VALID_PRIORITIES.has(String(priority))) {
-      return NextResponse.json({ error: "無効な優先度です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な優先度です" });
     }
     const cleanResolution =
       status === "closed" && resolution && String(resolution).trim() !== ""
         ? String(resolution).trim()
         : null;
     if (cleanResolution && !VALID_RESOLUTIONS.has(cleanResolution)) {
-      return NextResponse.json({ error: "無効な完了理由です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な完了理由です" });
     }
 
     // 対象プロジェクトの存在確認
@@ -349,7 +345,7 @@ export async function POST(request: Request) {
     } | undefined;
 
     if (!project) {
-      return NextResponse.json({ error: "指定されたプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "指定されたプロジェクトが見つかりません" });
     }
 
     // アーカイブされたプロジェクトは読み取り専用のため、新規課題作成を禁止（is_archivedフラグまたは名前に「アーカイブ」が含まれるか判定）
@@ -359,22 +355,19 @@ export async function POST(request: Request) {
       project.name.toLowerCase().includes("archive")
     );
     if (isArchived) {
-      return NextResponse.json(
-        { error: "このプロジェクトはアーカイブされているため、新しい課題を作成できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "このプロジェクトはアーカイブされているため、新しい課題を作成できません（読み取り専用）" });
     }
 
     const resolvedAssigneeId = assigneeId ? Number(assigneeId) : null;
     if (resolvedAssigneeId !== null) {
       if (!Number.isInteger(resolvedAssigneeId) || resolvedAssigneeId <= 0) {
-        return NextResponse.json({ error: "無効な担当者IDです" }, { status: 400 });
+        return apiError({ status: 400, detail: "無効な担当者IDです" });
       }
       const assigneeUser = db
         .prepare("SELECT id, role_type, is_admin FROM users WHERE id = ?")
         .get(resolvedAssigneeId) as { id: number; role_type?: string; is_admin?: number } | undefined;
       if (!assigneeUser) {
-        return NextResponse.json({ error: "指定された担当者が見つかりません" }, { status: 400 });
+        return apiError({ status: 400, detail: "指定された担当者が見つかりません" });
       }
       const canAssigneeAccess = canUserAccessProject(
         db,
@@ -384,29 +377,23 @@ export async function POST(request: Request) {
         assigneeUser.is_admin
       );
       if (!canAssigneeAccess) {
-        return NextResponse.json(
-          { error: "指定された担当者はこのプロジェクトのメンバーではありません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "指定された担当者はこのプロジェクトのメンバーではありません" });
       }
     }
 
     const resolvedParentId = parentId ? Number(parentId) : null;
     if (resolvedParentId !== null) {
       if (!Number.isInteger(resolvedParentId) || resolvedParentId <= 0) {
-        return NextResponse.json({ error: "無効な親課題IDです" }, { status: 400 });
+        return apiError({ status: 400, detail: "無効な親課題IDです" });
       }
       const parentIssue = db
         .prepare("SELECT id, project_id FROM issues WHERE id = ?")
         .get(resolvedParentId) as { id: number; project_id: number } | undefined;
       if (!parentIssue) {
-        return NextResponse.json({ error: "指定された親課題が見つかりません" }, { status: 400 });
+        return apiError({ status: 400, detail: "指定された親課題が見つかりません" });
       }
       if (parentIssue.project_id !== Number(projectId)) {
-        return NextResponse.json(
-          { error: "別プロジェクトの課題を親課題に設定することはできません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "別プロジェクトの課題を親課題に設定することはできません" });
       }
     }
 

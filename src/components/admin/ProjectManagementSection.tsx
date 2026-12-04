@@ -16,7 +16,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { User, Project, isAdminUser, canManageIssues } from "@/types";
 
 interface ProjectManagementSectionProps {

@@ -1,5 +1,6 @@
 // 関連課題リンク取得・追加・解除API（プロジェクト横断・双方向関連付け）
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { getIssueWithProjectByIdOrKey } from "@/lib/issueDetailQueries";
@@ -18,7 +19,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -26,7 +27,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const issue = getIssueWithProjectByIdOrKey(db, id);
 
     if (!issue) {
-      return NextResponse.json({ error: "課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "課題が見つかりません" });
     }
 
     if (
@@ -38,17 +39,14 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題を閲覧する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題を閲覧する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     const relatedIssues = getRelatedIssuesForUser(db, issue.id, sessionUser);
     return NextResponse.json({ relatedIssues });
   } catch (error) {
     console.error("関連課題取得エラー:", error);
-    return NextResponse.json({ error: "関連課題の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "関連課題の取得に失敗しました" });
   }
 }
 
@@ -57,7 +55,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -74,10 +72,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         : "";
 
     if (!targetIdOrKey) {
-      return NextResponse.json(
-        { error: "関連付ける課題を指定してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "関連付ける課題を指定してください" });
     }
 
     const db = getDb();
@@ -89,7 +84,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return apiError({ status: result.status, detail: result.error || "関連課題の操作に失敗しました" });
     }
 
     const issue = getIssueWithProjectByIdOrKey(db, id);
@@ -106,7 +101,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   } catch (error) {
     console.error("関連課題追加エラー:", error);
-    return NextResponse.json({ error: "関連課題の追加に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "関連課題の追加に失敗しました" });
   }
 }
 
@@ -115,7 +110,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -137,10 +132,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     }
 
     if (!targetIdOrKey) {
-      return NextResponse.json(
-        { error: "解除する関連課題を指定してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "解除する関連課題を指定してください" });
     }
 
     const db = getDb();
@@ -152,7 +144,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return apiError({ status: result.status, detail: result.error || "関連課題の操作に失敗しました" });
     }
 
     const issue = getIssueWithProjectByIdOrKey(db, id);
@@ -163,6 +155,6 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     return NextResponse.json({ relatedIssues });
   } catch (error) {
     console.error("関連課題解除エラー:", error);
-    return NextResponse.json({ error: "関連課題の解除に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "関連課題の解除に失敗しました" });
   }
 }

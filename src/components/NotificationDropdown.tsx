@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Trash2, ExternalLink, X } from "lucide-react";
 import { Notification } from "@/types";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { useUser } from "./UserContext";
 import { formatTimestamp } from "@/lib/dateUtils";
 import { NOTIFICATIONS_UPDATED_EVENT } from "@/lib/clientEvents";

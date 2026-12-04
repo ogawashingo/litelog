@@ -1,5 +1,6 @@
 // プロジェクト別課題テンプレート取得・作成API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { canManageIssues, isArchivedProject } from "@/types";
@@ -42,12 +43,12 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なプロジェクトIDです" });
     }
 
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const db = getDb();
@@ -55,7 +56,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       | { id: number; key: string; name: string; is_archived: number }
       | undefined;
     if (!project) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
 
     // アクセス権限確認
@@ -67,7 +68,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       sessionUser.is_admin
     );
     if (!canAccess) {
-      return NextResponse.json({ error: "プロジェクトの閲覧権限がありません" }, { status: 403 });
+      return apiError({ status: 403, detail: "プロジェクトの閲覧権限がありません" });
     }
 
     // テンプレート一覧取得
@@ -105,7 +106,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ templates });
   } catch (error) {
     console.error("GET /api/projects/[id]/templates error:", error);
-    return NextResponse.json({ error: "テンプレート一覧の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "テンプレート一覧の取得に失敗しました" });
   }
 }
 
@@ -115,16 +116,16 @@ export async function POST(request: Request, { params }: RouteParams) {
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なプロジェクトIDです" });
     }
 
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     if (!canManageIssues(sessionUser)) {
-      return NextResponse.json({ error: "テンプレートの作成にはAdminまたはPMO権限が必要です" }, { status: 403 });
+      return apiError({ status: 403, detail: "テンプレートの作成にはAdminまたはPMO権限が必要です" });
     }
 
     const db = getDb();
@@ -132,10 +133,10 @@ export async function POST(request: Request, { params }: RouteParams) {
       | { id: number; is_archived: number }
       | undefined;
     if (!project) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
     if (isArchivedProject(project)) {
-      return NextResponse.json({ error: "アーカイブ済みプロジェクトは編集できません" }, { status: 400 });
+      return apiError({ status: 400, detail: "アーカイブ済みプロジェクトは編集できません" });
     }
 
     const body = await request.json();
@@ -145,10 +146,10 @@ export async function POST(request: Request, { params }: RouteParams) {
     const sortOrder = Number(body.sort_order) || 0;
 
     if (!name) {
-      return NextResponse.json({ error: "テンプレート名は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "テンプレート名は必須です" });
     }
     if (!content) {
-      return NextResponse.json({ error: "テンプレート本文（Markdown）は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "テンプレート本文（Markdown）は必須です" });
     }
 
     const res = db
@@ -164,6 +165,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json({ template: newTemplate, message: "テンプレートを作成しました" }, { status: 201 });
   } catch (error) {
     console.error("POST /api/projects/[id]/templates error:", error);
-    return NextResponse.json({ error: "テンプレートの作成に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "テンプレートの作成に失敗しました" });
   }
 }

@@ -48,17 +48,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     if (!verifySameOriginRequest(request)) {
-      return NextResponse.json({ error: "不正なオリジンからのリクエストです" }, { status: 403 });
+      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
     }
     const db = getDb();
     const body = await request.json();
     const { loginId, password } = body;
 
     if (!loginId || !String(loginId).trim() || !password) {
-      return NextResponse.json(
-        { error: "ログインIDとパスワードを入力してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "ログインIDとパスワードを入力してください" });
     }
 
     const cleanLoginId = String(loginId).trim();
@@ -144,10 +141,7 @@ export async function POST(request: Request) {
         );
       }
 
-      return NextResponse.json(
-        { error: "ログインIDまたはパスワードが正しくありません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインIDまたはパスワードが正しくありません" });
     }
 
     // パスワード認証成功：ログインの失敗カウントをリセット
@@ -190,7 +184,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ authenticated: true, user });
   } catch (error) {
     console.error("ログイン処理エラー:", error);
-    return NextResponse.json({ error: "ログイン処理に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "ログイン処理に失敗しました" });
   }
 }
 
@@ -200,7 +194,7 @@ export async function PUT(request: Request) {
     const db = getDb();
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const body = await request.json();
@@ -208,17 +202,11 @@ export async function PUT(request: Request) {
 
     // 自身以外のIDが指定された場合は管理者であっても本人確認APIでは拒否（なりすまし防止）
     if (body.userId && Number(body.userId) !== sessionUser.id) {
-      return NextResponse.json(
-        { error: "他のユーザーのパスワードはこのエンドポイントから変更できません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "他のユーザーのパスワードはこのエンドポイントから変更できません" });
     }
 
     if (!currentPassword || !newPassword || !String(newPassword).trim()) {
-      return NextResponse.json(
-        { error: "現在のパスワードと新しいパスワードを入力してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "現在のパスワードと新しいパスワードを入力してください" });
     }
 
     const row = db.prepare(`
@@ -233,7 +221,7 @@ export async function PUT(request: Request) {
     } | undefined;
 
     if (!row) {
-      return NextResponse.json({ error: "ユーザーが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "ユーザーが見つかりません" });
     }
 
     const clientIp = getClientIp(request);
@@ -267,10 +255,7 @@ export async function PUT(request: Request) {
           { status: 429, headers: { "Retry-After": String(nextLimit.retryAfterSec) } }
         );
       }
-      return NextResponse.json(
-        { error: "現在のパスワードが正しくありません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "現在のパスワードが正しくありません" });
     }
 
     resetAuthRateLimit(db, {
@@ -282,14 +267,11 @@ export async function PUT(request: Request) {
     const cleanNewPassword = String(newPassword).trim();
     const newPwErr = validatePassword(cleanNewPassword, MIN_LENGTHS.PASSWORD_DEFAULT, "新しいパスワード");
     if (newPwErr) {
-      return NextResponse.json({ error: newPwErr }, { status: 400 });
+      return apiError({ status: 400, detail: newPwErr });
     }
 
     if (verifyPassword(cleanNewPassword, row.password)) {
-      return NextResponse.json(
-        { error: "新しいパスワードには現在のパスワードと異なるものを指定してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "新しいパスワードには現在のパスワードと異なるものを指定してください" });
     }
 
     db.prepare("UPDATE users SET password = ? WHERE id = ?").run(
@@ -307,7 +289,7 @@ export async function PUT(request: Request) {
     });
   } catch (error) {
     console.error("パスワード変更エラー:", error);
-    return NextResponse.json({ error: "パスワードの変更に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "パスワードの変更に失敗しました" });
   }
 }
 

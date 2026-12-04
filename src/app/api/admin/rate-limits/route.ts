@@ -1,5 +1,6 @@
 // 管理者専用：ログイン・2FA試行レート制限（ロック状態）の取得および手動解除API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import {
@@ -14,13 +15,10 @@ export async function GET() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "ログインロック状況の確認はシステム管理者（Admin）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "ログインロック状況の確認はシステム管理者（Admin）のみ実行できます" });
     }
 
     const db = getDb();
@@ -34,10 +32,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error("レート制限一覧取得エラー:", error);
-    return NextResponse.json(
-      { error: "ログインロック状況の取得に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "ログインロック状況の取得に失敗しました" });
   }
 }
 
@@ -46,13 +41,10 @@ export async function DELETE(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "ログインロックの解除はシステム管理者（Admin）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "ログインロックの解除はシステム管理者（Admin）のみ実行できます" });
     }
 
     const db = getDb();
@@ -71,12 +63,12 @@ export async function DELETE(request: Request) {
 
     const targetId = Number(idParam);
     if (!targetId || isNaN(targetId)) {
-      return NextResponse.json({ error: "解除対象のIDを指定してください" }, { status: 400 });
+      return apiError({ status: 400, detail: "解除対象のIDを指定してください" });
     }
 
     const removed = unlockRateLimitById(db, targetId);
     if (!removed) {
-      return NextResponse.json({ error: "対象のロック情報が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のロック情報が見つかりません" });
     }
 
     return NextResponse.json({
@@ -85,9 +77,6 @@ export async function DELETE(request: Request) {
     });
   } catch (error) {
     console.error("レート制限解除エラー:", error);
-    return NextResponse.json(
-      { error: "ログイン制限の解除に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "ログイン制限の解除に失敗しました" });
   }
 }

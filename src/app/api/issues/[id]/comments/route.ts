@@ -1,13 +1,17 @@
 // 課題コメントAPI
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, attachReactionsToComments, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createCommentNotifications, createIssueUpdatedNotifications } from "@/lib/notificationUtils";
 import { autoLinkIssuesFromComment, getRelatedIssuesForUser } from "@/lib/issueLinks";
-import { MAX_LENGTHS, validateMaxLength, validateReviewRequestComment } from "@/lib/validation";
-
-const VALID_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
-const VALID_RESOLUTIONS = new Set(["fixed", "wont_fix", "invalid", "duplicated", "cannot_reproduce"]);
+import {
+  MAX_LENGTHS,
+  VALID_RESOLUTIONS,
+  VALID_STATUSES,
+  validateMaxLength,
+  validateReviewRequestComment,
+} from "@/lib/validation";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -18,7 +22,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -30,7 +34,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     ).get(isNumeric ? Number(id) : id) as { id: number; project_id: number } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -43,10 +47,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題のコメントを閲覧する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題のコメントを閲覧する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     const rawComments = db.prepare(`
@@ -64,7 +65,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json(comments);
   } catch (error) {
     console.error("コメント取得エラー:", error);
-    return NextResponse.json({ error: "コメントの取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "コメントの取得に失敗しました" });
   }
 }
 
@@ -73,7 +74,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -83,7 +84,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     const { content } = body;
 
     if (!content || !String(content).trim()) {
-      return NextResponse.json({ error: "コメント内容は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "コメント内容は必須です" });
     }
     const contentLengthErr = validateMaxLength(
       String(content).trim(),
@@ -91,7 +92,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       "コメント内容"
     );
     if (contentLengthErr) {
-      return NextResponse.json({ error: contentLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: contentLengthErr });
     }
 
     const issue = db.prepare(`
@@ -114,7 +115,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -127,10 +128,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       );
       if (!canAccess) {
-        return NextResponse.json(
-          { error: "この課題のコメントを閲覧する権限がありません（プロジェクトメンバーではありません）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この課題のコメントを閲覧する権限がありません（プロジェクトメンバーではありません）" });
       }
     }
 
@@ -143,10 +141,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       ))
     );
     if (isArchived) {
-      return NextResponse.json(
-        { error: "この課題が属するプロジェクトはアーカイブされているため、コメントを投稿できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、コメントを投稿できません（読み取り専用）" });
     }
 
     const issueId = issue.id;
@@ -172,7 +167,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     // ステータス更新バリデーション
     if (nextStatus !== undefined && !VALID_STATUSES.has(nextStatus)) {
-      return NextResponse.json({ error: "無効な状態です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な状態です" });
     }
     // 一般メンバーが「処理済み」へ変更する際は、メンション以外の依頼メッセージ本文を必須とする（Admin/PMOはスキップ許可）
     const isManager = sessionUser.is_admin === 1 || sessionUser.role_type === "pmo";
@@ -180,23 +175,23 @@ export async function POST(request: Request, { params }: RouteParams) {
       const userNames = (db.prepare("SELECT name FROM users").all() as { name: string }[]).map((u) => u.name);
       const reviewCommentErr = validateReviewRequestComment(cleanContent, userNames);
       if (reviewCommentErr) {
-        return NextResponse.json({ error: reviewCommentErr }, { status: 400 });
+        return apiError({ status: 400, detail: reviewCommentErr });
       }
     }
     // 完了理由バリデーション
     if (nextResolution !== undefined && nextResolution !== null && !VALID_RESOLUTIONS.has(nextResolution)) {
-      return NextResponse.json({ error: "無効な完了理由です" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な完了理由です" });
     }
     // 担当者バリデーション（実在かつプロジェクトメンバーであること）
     if (nextAssigneeId !== undefined && nextAssigneeId !== null) {
       if (!Number.isInteger(nextAssigneeId) || nextAssigneeId <= 0) {
-        return NextResponse.json({ error: "無効な担当者IDです" }, { status: 400 });
+        return apiError({ status: 400, detail: "無効な担当者IDです" });
       }
       const assigneeUser = db
         .prepare("SELECT id, role_type, is_admin FROM users WHERE id = ?")
         .get(nextAssigneeId) as { id: number; role_type?: string; is_admin?: number } | undefined;
       if (!assigneeUser) {
-        return NextResponse.json({ error: "指定された担当者が見つかりません" }, { status: 400 });
+        return apiError({ status: 400, detail: "指定された担当者が見つかりません" });
       }
       const canAssigneeAccess = canUserAccessProject(
         db,
@@ -206,10 +201,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         assigneeUser.is_admin
       );
       if (!canAssigneeAccess) {
-        return NextResponse.json(
-          { error: "指定された担当者はこのプロジェクトのメンバーではありません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "指定された担当者はこのプロジェクトのメンバーではありません" });
       }
     }
 
@@ -221,10 +213,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         (issue.created_by && sessionUser.id === issue.created_by)
       );
       if (!canClose) {
-        return NextResponse.json(
-          { error: "課題を完了にできるのは、課題の作成者・PMO・または管理者のみです" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "課題を完了にできるのは、課題の作成者・PMO・または管理者のみです" });
       }
     }
 
@@ -234,10 +223,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         .prepare("SELECT COUNT(*) AS count FROM issues WHERE parent_id = ? AND status != 'closed'")
         .get(issueId) as { count: number } | undefined;
       if (unclosedChildren && unclosedChildren.count > 0) {
-        return NextResponse.json(
-          { error: `未完了の子課題が ${unclosedChildren.count} 件存在するため、親課題を完了にすることはできません` },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: `未完了の子課題が ${unclosedChildren.count} 件存在するため、親課題を完了にすることはできません` });
       }
     }
 
@@ -255,7 +241,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     const isAssigneeChanged = nextAssigneeId !== undefined && nextAssigneeId !== (issue.assignee_id || null);
 
     if (!cleanContent && !isStatusChanged && !isResolutionChanged && !isAssigneeChanged) {
-      return NextResponse.json({ error: "コメント内容、または状態・完了理由の変更を入力してください" }, { status: 400 });
+      return apiError({ status: 400, detail: "コメント内容、または状態・完了理由の変更を入力してください" });
     }
 
     let commentId: number | bigint = 0;
@@ -472,6 +458,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   } catch (error) {
     console.error("コメント投稿エラー:", error);
-    return NextResponse.json({ error: "コメントの投稿に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "コメントの投稿に失敗しました" });
   }
 }

@@ -1,5 +1,6 @@
 // 課題のウォッチ登録・解除・メモ更新API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { MAX_WATCH_NOTE_LENGTH, toggleIssueWatch } from "@/lib/issueWatches";
@@ -13,16 +14,13 @@ async function resolveAccessibleIssue(id: string) {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return {
-      errorResponse: NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      ),
+      errorResponse: apiError({ status: 401, detail: "ログインセッションが確認できません" }),
     };
   }
 
   if (!id || !id.trim()) {
     return {
-      errorResponse: NextResponse.json({ error: "無効な課題IDです" }, { status: 400 }),
+      errorResponse: apiError({ status: 400, detail: "無効な課題IDです" }),
     };
   }
 
@@ -40,7 +38,7 @@ async function resolveAccessibleIssue(id: string) {
 
   if (!issue) {
     return {
-      errorResponse: NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 }),
+      errorResponse: apiError({ status: 404, detail: "対象の課題が見つかりません" }),
     };
   }
 
@@ -54,10 +52,7 @@ async function resolveAccessibleIssue(id: string) {
     )
   ) {
     return {
-      errorResponse: NextResponse.json(
-        { error: "この課題をウォッチする権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      ),
+      errorResponse: apiError({ status: 403, detail: "この課題をウォッチする権限がありません（プロジェクトメンバーではありません）" }),
     };
   }
 
@@ -88,16 +83,13 @@ async function handleWatchUpdate(request: Request, { params }: RouteParams) {
         if (body.note !== undefined) {
           const rawNote = String(body.note);
           if (rawNote.length > MAX_WATCH_NOTE_LENGTH) {
-            return NextResponse.json(
-              { error: `ウォッチメモは${MAX_WATCH_NOTE_LENGTH}文字以内で入力してください` },
-              { status: 400 }
-            );
+            return apiError({ status: 400, detail: `ウォッチメモは${MAX_WATCH_NOTE_LENGTH}文字以内で入力してください` });
           }
           requestedNote = rawNote;
         }
       }
     } catch {
-      return NextResponse.json({ error: "リクエスト形式が不正です" }, { status: 400 });
+      return apiError({ status: 400, detail: "リクエスト形式が不正です" });
     }
 
     const state = toggleIssueWatch(db, issue.id, sessionUser.id, {
@@ -112,10 +104,7 @@ async function handleWatchUpdate(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("課題ウォッチ更新エラー:", error);
-    return NextResponse.json(
-      { error: "課題のウォッチ設定の更新に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "課題のウォッチ設定の更新に失敗しました" });
   }
 }
 
@@ -146,9 +135,6 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("課題ウォッチ解除エラー:", error);
-    return NextResponse.json(
-      { error: "課題のウォッチ解除に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "課題のウォッチ解除に失敗しました" });
   }
 }

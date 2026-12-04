@@ -2,30 +2,17 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import {
-  Search,
-  Calendar,
-  AlertCircle,
-  AlertTriangle,
-  Clock,
-  CornerDownRight,
-  FolderTree,
-  Paperclip,
-  Archive,
-  Pin,
-} from "lucide-react";
+import { Search, Archive } from "lucide-react";
 import { Project, Issue, IssueStatus, IssueType, IssuePriority, IssueResolution, RESOLUTION_LABELS, isArchivedProject, canManageIssues } from "@/types";
 import { createApiError } from "@/lib/clientError";
-import { TypeBadge, PriorityBadge, ResolutionBadge } from "./IssueBadge";
 import IssueDetailModal from "./IssueDetailModal";
 import ReviewRequestModal from "./ReviewRequestModal";
 import CompleteIssueModal from "./CompleteIssueModal";
 import { useUser } from "./UserContext";
-import { getUserInitials } from "./UserManageModal";
-import CommentPreviewBadge from "./CommentPreviewBadge";
 import { notifyNotificationsUpdated, showToast } from "@/lib/clientEvents";
 import { calculateAssigneeCounts } from "@/lib/assigneeUtils";
-import { formatDueDateDisplay } from "@/lib/dateUtils";
+import BoardCard from "./board/BoardCard";
+import { BOARD_COLUMNS } from "./board/boardUtils";
 
 interface BoardViewProps {
   currentProject: Project | null;
@@ -34,44 +21,6 @@ interface BoardViewProps {
   onRefresh: () => Promise<void>;
   onSelectProjectKey?: (key: string) => void;
 }
-
-// 4つのBacklog標準ステータス定義
-const BOARD_COLUMNS: {
-  status: IssueStatus;
-  title: string;
-  badgeBg: string;
-  badgeText: string;
-  headerBorder: string;
-}[] = [
-  {
-    status: "open",
-    title: "未対応",
-    badgeBg: "bg-rose-100",
-    badgeText: "text-rose-700",
-    headerBorder: "border-t-rose-500",
-  },
-  {
-    status: "in_progress",
-    title: "処理中",
-    badgeBg: "bg-sky-100",
-    badgeText: "text-sky-700",
-    headerBorder: "border-t-sky-500",
-  },
-  {
-    status: "resolved",
-    title: "処理済み",
-    badgeBg: "bg-violet-100",
-    badgeText: "text-violet-700",
-    headerBorder: "border-t-violet-500",
-  },
-  {
-    status: "closed",
-    title: "完了",
-    badgeBg: "bg-slate-100",
-    badgeText: "text-slate-600",
-    headerBorder: "border-t-slate-400",
-  },
-];
 
 export default function BoardView({
   currentProject,
@@ -276,54 +225,7 @@ export default function BoardView({
     notifyNotificationsUpdated();
   };
 
-  // 期限日の判定関数
-  const getDueInfo = (dueDateStr: string | null, isClosed: boolean) => {
-    if (!dueDateStr) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(dueDateStr);
-    due.setHours(0, 0, 0, 0);
 
-    const diffDays = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    // 期日の表記を YYYY/MM/DD 形式（例: 2026/11/24）に統一して表示
-    const formattedDate = formatDueDateDisplay(dueDateStr);
-
-    if (isClosed) {
-      return {
-        label: formattedDate,
-        fullDate: formattedDate,
-        color: "text-slate-500 whitespace-nowrap",
-        isOverdue: false,
-        isToday: false,
-      };
-    }
-
-    if (diffDays < 0) {
-      return {
-        label: `${formattedDate} (${Math.abs(diffDays)}日超過)`,
-        fullDate: `${formattedDate} (${Math.abs(diffDays)}日超過)`,
-        color: "text-rose-600 font-semibold bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 whitespace-nowrap",
-        isOverdue: true,
-        isToday: false,
-      };
-    }
-    if (diffDays === 0) {
-      return {
-        label: `${formattedDate} (今日)`,
-        fullDate: `${formattedDate} (今日期限)`,
-        color: "text-amber-700 font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 whitespace-nowrap",
-        isOverdue: false,
-        isToday: true,
-      };
-    }
-    return {
-      label: formattedDate,
-      fullDate: formattedDate,
-      color: "text-slate-600 whitespace-nowrap",
-      isOverdue: false,
-      isToday: false,
-    };
-  };
 
   // 担当者フィルター選択肢用の件数集計
   const assigneeCounts = useMemo(() => {
@@ -581,232 +483,26 @@ export default function BoardView({
                     </p>
                   </div>
                 ) : (
-                  columnIssues.map((issue) => {
-                    const isDragging = draggingIssueId === issue.id;
-                    const isClosed = issue.status === "closed";
-                    const isPinned = !isClosed && Boolean(issue.is_pinned);
-                    const isPinningThis = pinningIssueId === issue.id;
-                    const dueInfo = getDueInfo(issue.due_date, isClosed);
-
-                    // 親子関係の判定
-                    const children = childrenMap.get(issue.id) || [];
-                    const childrenCount = children.length;
-                    const isParent = childrenCount > 0;
-                    const completedChildrenCount = children.filter((c) => c.status === "closed").length;
-                    const unclosedChildrenCount = childrenCount - completedChildrenCount;
-                    const hasUnclosedChildren = unclosedChildrenCount > 0;
-                    const isChild = Boolean(issue.parent_id);
-                    const parentIssue = issue.parent_id ? parentMap.get(issue.parent_id) : null;
-
-                    // カードの背景色・枠線（左端の太線は廃止し、バッジ・背景色・枠線で視認性を確保）
-                    const cardStyleClass = isPinned
-                      ? "bg-amber-50/45 border-amber-300/90 ring-1 ring-amber-200/70"
-                      : isParent && hasUnclosedChildren
-                      ? "bg-indigo-50/25 border-indigo-200/90 shadow-indigo-50/50"
-                      : "bg-white border-slate-200/90";
-
-                    return (
-                      <div
-                        key={issue.id}
-                        draggable={!isArchived}
-                        onDragStart={(e) => !isArchived && handleDragStart(e, issue.id)}
-                        onDragEnd={handleDragEnd}
-                        onClick={() => {
-                          setDetailIssue(issue);
-                          setIsDetailOpen(true);
-                        }}
-                        className={`rounded-xl p-3 border shadow-xs hover:shadow-md transition-all ${
-                          isArchived ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-                        } hover:border-indigo-400 group relative ${cardStyleClass} ${
-                          isDragging ? "opacity-40 scale-95 border-indigo-500 shadow-lg" : ""
-                        }`}
-                      >
-                        {/* カード上部: 種別バッジ＆課題キー（親課題は子課題進捗バッジ、子課題は ↳ 親キー を表示） */}
-                        <div className="flex items-center justify-between gap-1 mb-1.5">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <TypeBadge type={issue.issue_type} />
-                            <ResolutionBadge resolution={issue.resolution} />
-                            <div className="flex items-center gap-1 min-w-0 flex-wrap">
-                              {/* 自身の課題キー */}
-                              <a
-                                href={`/issues/${issue.issue_key}`}
-                                onClick={(e) => {
-                                  if (!e.metaKey && !e.ctrlKey) {
-                                    e.preventDefault();
-                                    setDetailIssue(issue);
-                                    setIsDetailOpen(true);
-                                  }
-                                }}
-                                title={
-                                  isChild
-                                    ? `親課題: ${issue.parent_issue_key || parentIssue?.issue_key || ""} ${issue.parent_title || parentIssue?.title || ""}`
-                                    : undefined
-                                }
-                                className="font-mono text-xs font-bold text-slate-700 group-hover:text-indigo-600 transition-colors hover:underline cursor-pointer truncate"
-                              >
-                                {issue.issue_key}
-                              </a>
-
-                              {/* 親課題の場合: 子課題進捗バッジ */}
-                              {isParent && (
-                                <span
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 ${
-                                    hasUnclosedChildren
-                                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-                                      : "bg-slate-100 text-slate-500 border-slate-200"
-                                  }`}
-                                  title={
-                                    hasUnclosedChildren
-                                      ? `子課題: ${completedChildrenCount}/${childrenCount} 完了（未完了 ${unclosedChildrenCount}件）`
-                                      : `子課題: ${completedChildrenCount}/${childrenCount} すべて完了`
-                                  }
-                                >
-                                  <FolderTree className="w-3 h-3 shrink-0" />
-                                  <span>
-                                    {completedChildrenCount}/{childrenCount}
-                                  </span>
-                                </span>
-                              )}
-
-                              {/* 子課題の場合: ↳ 親課題キー */}
-                              {isChild && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    const p = parentIssue || issues.find((i) => i.id === issue.parent_id);
-                                    if (p) {
-                                      setDetailIssue(p);
-                                      setIsDetailOpen(true);
-                                    }
-                                  }}
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-slate-200/90 bg-slate-100/80 font-mono text-[11px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 transition-colors cursor-pointer truncate max-w-[130px] shrink-0"
-                                  title={`親課題: ${issue.parent_issue_key || parentIssue?.issue_key || ""} ${issue.parent_title || parentIssue?.title || ""}`}
-                                >
-                                  <CornerDownRight className="w-3 h-3 text-indigo-500 shrink-0" />
-                                  <span className="truncate">{issue.parent_issue_key || parentIssue?.issue_key}</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {!isClosed && currentUser && (
-                              <button
-                                type="button"
-                                draggable={false}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                onClick={(e) => handleTogglePin(e, issue)}
-                                disabled={pinningIssueId !== null}
-                                title={
-                                  isPinned
-                                    ? "ピン留め（上部固定）を解除"
-                                    : "この列の最上部に固定（通知なし・完了で自動解除）"
-                                }
-                                aria-label={isPinned ? `${issue.issue_key}のピン留めを解除` : `${issue.issue_key}を上部にピン留め`}
-                                aria-pressed={isPinned}
-                                className={`p-1 rounded-md transition-all cursor-pointer disabled:opacity-50 spring-bounce hover:scale-115 active:scale-90 ${
-                                  isPinned
-                                    ? "text-amber-500 hover:text-amber-600 hover:bg-amber-100/70"
-                                    : "text-slate-300 opacity-50 group-hover:opacity-100 hover:text-amber-500 hover:bg-amber-50"
-                                } ${isPinningThis ? "animate-pulse" : ""}`}
-                              >
-                                <Pin className={`w-3.5 h-3.5 transition-transform ${isPinned ? "fill-amber-400 rotate-[-15deg] scale-110" : ""}`} />
-                              </button>
-                            )}
-                            <PriorityBadge priority={issue.priority} />
-                          </div>
-                        </div>
-
-                        {/* カード件名 */}
-                        <h4 className="text-sm font-semibold text-slate-800 line-clamp-2 leading-snug mb-2 group-hover:text-indigo-900 transition-colors">
-                          {issue.title}
-                        </h4>
-
-                        {/* カード下部: 期限日・担当者アバター */}
-                        <div className="flex items-center justify-between gap-1.5 text-xs pt-2 border-t border-slate-100 text-slate-500">
-                          {/* 期限日 ＆ コメントバッジ */}
-                          <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                            {dueInfo ? (
-                              <span
-                                className={`flex items-center gap-1 shrink-0 ${dueInfo.color}`}
-                                title={dueInfo.fullDate}
-                              >
-                                {dueInfo.isOverdue ? (
-                                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                                ) : dueInfo.isToday ? (
-                                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                ) : (
-                                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                )}
-                                <span className="whitespace-nowrap">{dueInfo.label}</span>
-                              </span>
-                            ) : issue.status === "in_progress" ? (
-                              /* 処理中の課題で期限日未設定の場合は期日意識を促すため警告バッジとして強調表示 */
-                              <span
-                                className="flex items-center gap-1 shrink-0 text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-dashed border-orange-300 whitespace-nowrap"
-                                title="処理中の課題に期限日が未設定です（設定を推奨）"
-                              >
-                                <AlertTriangle className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                                <span>期限日なし</span>
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 text-xs shrink-0 whitespace-nowrap">期限日なし</span>
-                            )}
-
-                            {/* コメント件数バッジ ＆ ホバープレビュー（全コメント表示対応） */}
-                            {Boolean(issue.comment_count && issue.comment_count > 0) && (
-                              <CommentPreviewBadge
-                                issueId={issue.id}
-                                commentCount={issue.comment_count}
-                                latestCommentContent={issue.latest_comment_content}
-                                latestCommentCreatedAt={issue.latest_comment_created_at}
-                                latestCommentUserName={issue.latest_comment_user_name}
-                                latestCommentUserColor={issue.latest_comment_user_color}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  setDetailIssue(issue);
-                                  setIsDetailOpen(true);
-                                }}
-                                placement="top"
-                              />
-                            )}
-
-                            {/* 添付ファイル件数バッジ */}
-                            {Boolean(issue.attachment_count && issue.attachment_count > 0) && (
-                              <span
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 shrink-0"
-                                title={`添付ファイル ${issue.attachment_count}件`}
-                              >
-                                <Paperclip className="w-3 h-3 text-slate-500 shrink-0" />
-                                <span>{issue.attachment_count}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          {/* 担当者アイコン・表示名 */}
-                          <div
-                            className="flex items-center gap-1 shrink-0 ml-auto"
-                            title={issue.assignee_name ? `担当者: ${issue.assignee_name}` : "担当者: 未割当"}
-                          >
-                            <div
-                              style={{
-                                backgroundColor: issue.assignee_id
-                                  ? issue.assignee_color || "#4f46e5"
-                                  : "#cbd5e1",
-                              }}
-                              className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shadow-2xs shrink-0"
-                            >
-                              {getUserInitials(issue.assignee_name)}
-                            </div>
-                            <span className="text-xs text-slate-600 font-medium max-w-[65px] truncate hidden 2xl:inline">
-                              {issue.assignee_name || "未割当"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
+                  columnIssues.map((issue) => (
+                    <BoardCard
+                      key={issue.id}
+                      issue={issue}
+                      allIssues={issues}
+                      parentMap={parentMap}
+                      childrenMap={childrenMap}
+                      currentUser={currentUser}
+                      isArchived={isArchived}
+                      isDragging={draggingIssueId === issue.id}
+                      pinningIssueId={pinningIssueId}
+                      onDragStart={handleDragStart}
+                      onDragEnd={handleDragEnd}
+                      onSelectIssue={(target) => {
+                        setDetailIssue(target);
+                        setIsDetailOpen(true);
+                      }}
+                      onTogglePin={handleTogglePin}
+                    />
+                  ))
                 )}
               </div>
             </div>

@@ -7,7 +7,7 @@ import { FolderPlus, Folder, Kanban, ChartGantt, Edit2, Trash2, Check, X, AlertT
 import { Project, isArchivedProject, canManageIssues } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 
 interface ExtendedProject extends Project {
   total_issues?: number;

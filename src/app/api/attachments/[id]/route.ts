@@ -35,16 +35,13 @@ export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     const attachmentId = Number(id);
     if (!attachmentId || isNaN(attachmentId)) {
-      return NextResponse.json({ error: "無効なファイルIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なファイルIDです" });
     }
 
     const db = getDb();
@@ -72,7 +69,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!attachment) {
-      return NextResponse.json({ error: "ファイルが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "ファイルが見つかりません" });
     }
 
     // アクセス権限チェック
@@ -86,16 +83,10 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       );
       if (!canAccess) {
-        return NextResponse.json(
-          { error: "この添付ファイルを閲覧する権限がありません（プロジェクトメンバーではありません）" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "この添付ファイルを閲覧する権限がありません（プロジェクトメンバーではありません）" });
       }
     } else if (sessionUser.is_admin !== 1 && attachment.user_id !== sessionUser.id) {
-      return NextResponse.json(
-        { error: "この添付ファイルを閲覧する権限がありません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この添付ファイルを閲覧する権限がありません" });
     }
 
     const filePath = resolveSafeAttachmentPath(attachment.stored_name);
@@ -150,16 +141,13 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     const attachmentId = Number(id);
     if (!attachmentId || isNaN(attachmentId)) {
-      return NextResponse.json({ error: "無効なファイルIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なファイルIDです" });
     }
 
     const db = getDb();
@@ -190,7 +178,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!attachment) {
-      return NextResponse.json({ error: "ファイルが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "ファイルが見つかりません" });
     }
 
     // プロジェクトに紐づく添付ファイルは参加権限も確認（脱退後の削除を防止）
@@ -204,25 +192,16 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この添付ファイルを削除する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この添付ファイルを削除する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     if (isArchivedProject(attachment)) {
-      return NextResponse.json(
-        { error: "この課題が属するプロジェクトはアーカイブされているため、ファイルを削除できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、ファイルを削除できません（読み取り専用）" });
     }
 
     // 削除権限チェック（アップロード者本人、またはAdmin権限）
     if (sessionUser.is_admin !== 1 && attachment.user_id !== sessionUser.id) {
-      return NextResponse.json(
-        { error: "この添付ファイルを削除する権限がありません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この添付ファイルを削除する権限がありません" });
     }
 
     // DBレコード削除
@@ -234,9 +213,6 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ success: true, message: "添付ファイルを削除しました" });
   } catch (error) {
     console.error("添付ファイル削除エラー:", error);
-    return NextResponse.json(
-      { error: "添付ファイルの削除に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "添付ファイルの削除に失敗しました" });
   }
 }

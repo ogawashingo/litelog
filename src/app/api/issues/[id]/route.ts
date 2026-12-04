@@ -1,11 +1,19 @@
 // 課題詳細取得・更新・削除API
-import { NextResponse } from "next/server";
 import {
   getDb,
   canUserAccessProject,
   deleteAttachmentFilesOnDisk,
 } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { logger } from "@/lib/logger";
+import {
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiSuccess,
+  apiUnauthorized,
+} from "@/lib/apiResponse";
 import { createIssueUpdatedNotifications } from "@/lib/notificationUtils";
 import { extendAncestorDueDatesIfNeeded } from "@/lib/parentDueDate";
 import {
@@ -24,11 +32,11 @@ interface RouteParams {
 }
 
 // 課題詳細の取得（要ログインセッション・コメント一覧含む、数値IDまたは課題キーに対応）
-export async function GET(_request: Request, { params }: RouteParams) {
+export async function GET(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiUnauthorized(undefined, request);
     }
 
     const { id } = await params;
@@ -36,7 +44,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const issue = getIssueDetailRecord(db, id, sessionUser.id);
 
     if (!issue) {
-      return NextResponse.json({ error: "課題が見つかりません" }, { status: 404 });
+      return apiNotFound("課題が見つかりません", request);
     }
 
     // プロジェクトアクセス権チェック
@@ -49,9 +57,9 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題を閲覧する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
+      return apiForbidden(
+        "この課題を閲覧する権限がありません（プロジェクトメンバーではありません）",
+        request
       );
     }
 
@@ -68,10 +76,10 @@ export async function GET(_request: Request, { params }: RouteParams) {
       markWatchesAsRead(db, sessionUser.id, { issueId: Number(issue.id) });
     }
 
-    return NextResponse.json({ issue, children, comments, attachments, relatedIssues, watchers });
+    return apiSuccess({ issue, children, comments, attachments, relatedIssues, watchers }, undefined, request);
   } catch (error) {
-    console.error("課題詳細取得エラー:", error);
-    return NextResponse.json({ error: "課題詳細の取得に失敗しました" }, { status: 500 });
+    logger.error("課題詳細取得エラー", { error });
+    return apiInternalError("課題詳細の取得に失敗しました", request);
   }
 }
 
@@ -80,7 +88,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiUnauthorized(undefined, request);
     }
 
     const { id } = await params;
@@ -89,7 +97,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     const currentIssue = getIssueWithProjectByIdOrKey(db, id);
 
     if (!currentIssue) {
-      return NextResponse.json({ error: "課題が見つかりません" }, { status: 404 });
+      return apiNotFound("課題が見つかりません", request);
     }
 
     // プロジェクトアクセス権チェック
@@ -102,32 +110,29 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題を編集する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
+      return apiForbidden(
+        "この課題を編集する権限がありません（プロジェクトメンバーではありません）",
+        request
       );
     }
 
     // アーカイブされたプロジェクトの課題は読み取り専用のため、更新を禁止
     if (isIssueProjectArchived(currentIssue)) {
-      return NextResponse.json(
-        {
-          error:
-            "この課題が属するプロジェクトはアーカイブされているため、編集・更新できません（読み取り専用）",
-        },
-        { status: 403 }
+      return apiForbidden(
+        "この課題が属するプロジェクトはアーカイブされているため、編集・更新できません（読み取り専用）",
+        request
       );
     }
 
     // リクエストボディの検証と更新計画構築
     const planResult = buildIssuePatchPlan(db, currentIssue, body, sessionUser);
     if (!planResult.ok) {
-      return NextResponse.json({ error: planResult.error }, { status: planResult.status });
+      return apiError({ status: planResult.status, detail: planResult.error, request });
     }
 
     const { updates, values, activityLogs, historiesToInsert, nextStatus } = planResult.plan;
     if (updates.length === 0) {
-      return NextResponse.json({ message: "更新対象がありません" });
+      return apiSuccess({ message: "更新対象がありません" }, undefined, request);
     }
 
     const issueId = currentIssue.id;
@@ -260,19 +265,19 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     }
 
     const updated = getUpdatedIssueRecord(db, issueId);
-    return NextResponse.json(updated);
+    return apiSuccess(updated, undefined, request);
   } catch (error) {
-    console.error("課題更新エラー:", error);
-    return NextResponse.json({ error: "課題の更新に失敗しました" }, { status: 500 });
+    logger.error("課題更新エラー", { error });
+    return apiInternalError("課題の更新に失敗しました", request);
   }
 }
 
 // 課題の削除（要ログインセッション、数値IDまたは課題キーに対応）
-export async function DELETE(_request: Request, { params }: RouteParams) {
+export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiUnauthorized(undefined, request);
     }
 
     const { id } = await params;
@@ -281,7 +286,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     const currentIssue = getIssueWithProjectByIdOrKey(db, id);
 
     if (!currentIssue) {
-      return NextResponse.json({ error: "課題が見つかりません" }, { status: 404 });
+      return apiNotFound("課題が見つかりません", request);
     }
 
     // プロジェクトアクセス権チェック
@@ -294,20 +299,17 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題を編集する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
+      return apiForbidden(
+        "この課題を編集する権限がありません（プロジェクトメンバーではありません）",
+        request
       );
     }
 
     // アーカイブされたプロジェクトの課題は読み取り専用のため、削除を禁止
     if (isIssueProjectArchived(currentIssue)) {
-      return NextResponse.json(
-        {
-          error:
-            "この課題が属するプロジェクトはアーカイブされているため、削除できません（読み取り専用）",
-        },
-        { status: 403 }
+      return apiForbidden(
+        "この課題が属するプロジェクトはアーカイブされているため、削除できません（読み取り専用）",
+        request
       );
     }
 
@@ -318,10 +320,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
         (currentIssue.created_by && sessionUser.id === currentIssue.created_by)
     );
     if (!canDelete) {
-      return NextResponse.json(
-        { error: "課題を削除できるのは、課題の作成者または管理者のみです" },
-        { status: 403 }
-      );
+      return apiForbidden("課題を削除できるのは、課題の作成者または管理者のみです", request);
     }
 
     const issueId = currentIssue.id;
@@ -358,9 +357,9 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     // ディスク上の実体ファイルを安全にクリーンアップ（パストラバーサル防止付き）
     deleteAttachmentFilesOnDisk(attachmentsToDelete.map((a) => a.stored_name));
 
-    return NextResponse.json({ success: true, message: "課題を削除しました" });
+    return apiSuccess({ success: true, message: "課題を削除しました" }, undefined, request);
   } catch (error) {
-    console.error("課題削除エラー:", error);
-    return NextResponse.json({ error: "課題の削除に失敗しました" }, { status: 500 });
+    logger.error("課題削除エラー", { error });
+    return apiInternalError("課題の削除に失敗しました", request);
   }
 }

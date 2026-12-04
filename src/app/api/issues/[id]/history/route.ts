@@ -1,5 +1,6 @@
 // 課題変更履歴（タイトル・詳細説明の過去バージョン一覧）API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -12,7 +13,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
@@ -51,7 +52,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -64,10 +65,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題の変更履歴を閲覧する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題の変更履歴を閲覧する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     // 課題変更履歴（過去版）を取得（新しい順）
@@ -93,6 +91,6 @@ export async function GET(_request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("課題変更履歴取得エラー:", error);
-    return NextResponse.json({ error: "課題変更履歴の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "課題変更履歴の取得に失敗しました" });
   }
 }

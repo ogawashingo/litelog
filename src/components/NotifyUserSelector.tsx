@@ -14,7 +14,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { User } from "@/types";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 
 interface NotifyUserSelectorProps {
   users: User[];

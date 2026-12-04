@@ -1,5 +1,6 @@
 // ユーザー（チームメンバー）更新・削除API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
 import {
   getDb,
@@ -40,13 +41,13 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     const targetId = Number(id);
     if (!targetId || isNaN(targetId)) {
-      return NextResponse.json({ error: "無効なメンバーIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なメンバーIDです" });
     }
 
     const isAdmin = sessionUser.is_admin === 1;
@@ -55,10 +56,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     const isSelf = sessionUser.id === targetId;
 
     if (!canManageMember && !isSelf) {
-      return NextResponse.json(
-        { error: "他のメンバーのアカウント情報は変更できません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "他のメンバーのアカウント情報は変更できません" });
     }
 
     const db = getDb();
@@ -73,44 +71,29 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       role_type?: string;
     } | undefined;
     if (!targetUser) {
-      return NextResponse.json({ error: "対象のメンバーが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のメンバーが見つかりません" });
     }
 
     // PMOの権限境界制御（Adminアカウントの編集・Admin付与・他メンバーのパスワード/ログインID強制変更によるアカウント乗っ取りを遮断）
     if (isPmo && !isAdmin) {
       if (targetUser.is_admin === 1 || targetUser.role_type === "admin") {
-        return NextResponse.json(
-          { error: "システム管理者（Admin）のアカウント情報は変更できません" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "システム管理者（Admin）のアカウント情報は変更できません" });
       }
       if (body.isAdmin === true || body.isAdmin === 1 || body.roleType === "admin") {
-        return NextResponse.json(
-          { error: "システム管理者（Admin）権限の付与はAdminのみ実行できます" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "システム管理者（Admin）権限の付与はAdminのみ実行できます" });
       }
       if (!isSelf && body.password !== undefined && String(body.password).trim() !== "") {
-        return NextResponse.json(
-          { error: "他のメンバーのパスワード強制変更はシステム管理者（Admin）のみ実行できます" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "他のメンバーのパスワード強制変更はシステム管理者（Admin）のみ実行できます" });
       }
       if (
         !isSelf &&
         body.loginId !== undefined &&
         String(body.loginId).trim().toLowerCase() !== String(targetUser.login_id || "").toLowerCase()
       ) {
-        return NextResponse.json(
-          { error: "他のメンバーのログインID変更はシステム管理者（Admin）のみ実行できます" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "他のメンバーのログインID変更はシステム管理者（Admin）のみ実行できます" });
       }
       if (!isSelf && targetUser.role_type === "pmo" && body.roleType !== undefined && body.roleType !== "pmo") {
-        return NextResponse.json(
-          { error: "他のPMOメンバーの権限ロール降格はシステム管理者（Admin）のみ実行できます" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "他のPMOメンバーの権限ロール降格はシステム管理者（Admin）のみ実行できます" });
       }
     }
 
@@ -122,17 +105,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         body.loginId !== undefined ||
         body.role !== undefined
       ) {
-        return NextResponse.json(
-          { error: "ログインID・役割・権限ロールの変更には管理者（Admin）またはPMO権限が必要です" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "ログインID・役割・権限ロールの変更には管理者（Admin）またはPMO権限が必要です" });
       }
       // 一般ユーザーが currentPassword なしで直接 password を指定した場合も拒否
       if (body.password !== undefined && body.currentPassword === undefined) {
-        return NextResponse.json(
-          { error: "パスワードを変更する場合は現在のパスワードを入力してください" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "パスワードを変更する場合は現在のパスワードを入力してください" });
       }
     }
 
@@ -170,10 +147,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
             { status: 429, headers: { "Retry-After": String(nextLimit.retryAfterSec) } }
           );
         }
-        return NextResponse.json(
-          { error: "現在のパスワードが正しくありません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "現在のパスワードが正しくありません" });
       }
       resetAuthRateLimit(db, {
         scope: "login",
@@ -183,13 +157,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       const nextPw = String(body.newPassword ?? body.password ?? "").trim();
       const pwErr = validatePassword(nextPw, MIN_LENGTHS.PASSWORD_DEFAULT, "新しいパスワード");
       if (pwErr) {
-        return NextResponse.json({ error: pwErr }, { status: 400 });
+        return apiError({ status: 400, detail: pwErr });
       }
       if (verifyPassword(nextPw, targetUser.password)) {
-        return NextResponse.json(
-          { error: "新しいパスワードには現在のパスワードと異なるものを指定してください" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "新しいパスワードには現在のパスワードと異なるものを指定してください" });
       }
       hashedPasswordToUpdate = hashPassword(nextPw);
     } else if (isAdmin && body.password !== undefined && String(body.password).trim() !== "") {
@@ -197,14 +168,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       const nextAdminPw = String(body.password).trim();
       const pwErr = validatePassword(nextAdminPw, MIN_LENGTHS.PASSWORD_DEFAULT, "パスワード");
       if (pwErr) {
-        return NextResponse.json({ error: pwErr }, { status: 400 });
+        return apiError({ status: 400, detail: pwErr });
       }
       hashedPasswordToUpdate = hashPassword(nextAdminPw);
     } else if (body.password !== undefined && String(body.password).trim() !== "") {
-      return NextResponse.json(
-        { error: "パスワードを変更する場合は現在のパスワードを入力してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "パスワードを変更する場合は現在のパスワードを入力してください" });
     }
 
     const updates: string[] = [];
@@ -213,20 +181,17 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (canManageMember && body.loginId !== undefined) {
       const cleanLoginId = String(body.loginId).trim().toLowerCase();
       if (!cleanLoginId) {
-        return NextResponse.json({ error: "ログインIDは空にできません" }, { status: 400 });
+        return apiError({ status: 400, detail: "ログインIDは空にできません" });
       }
       const loginIdErr = validateLoginId(cleanLoginId);
       if (loginIdErr) {
-        return NextResponse.json({ error: loginIdErr }, { status: 400 });
+        return apiError({ status: 400, detail: loginIdErr });
       }
       const dup = db
         .prepare("SELECT id FROM users WHERE LOWER(login_id) = LOWER(?) AND id != ?")
         .get(cleanLoginId, targetId);
       if (dup) {
-        return NextResponse.json(
-          { error: `ログインID「${cleanLoginId}」は既に使用されています` },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: `ログインID「${cleanLoginId}」は既に使用されています` });
       }
       updates.push("login_id = ?");
       values.push(cleanLoginId);
@@ -238,11 +203,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (body.name !== undefined) {
       const cleanName = String(body.name).trim();
       if (!cleanName) {
-        return NextResponse.json({ error: "メンバー名は空にできません" }, { status: 400 });
+        return apiError({ status: 400, detail: "メンバー名は空にできません" });
       }
       const nameLengthErr = validateMaxLength(cleanName, MAX_LENGTHS.USER_NAME, "メンバー名");
       if (nameLengthErr) {
-        return NextResponse.json({ error: nameLengthErr }, { status: 400 });
+        return apiError({ status: 400, detail: nameLengthErr });
       }
       updates.push("name = ?");
       values.push(cleanName);
@@ -251,7 +216,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       const cleanRole = String(body.role).trim() || "メンバー";
       const roleLengthErr = validateMaxLength(cleanRole, MAX_LENGTHS.USER_ROLE, "役割");
       if (roleLengthErr) {
-        return NextResponse.json({ error: roleLengthErr }, { status: 400 });
+        return apiError({ status: 400, detail: roleLengthErr });
       }
       updates.push("role = ?");
       values.push(cleanRole);
@@ -278,10 +243,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           .prepare("SELECT COUNT(*) as count FROM users WHERE is_admin = 1 OR role_type = 'admin'")
           .get() as { count: number };
         if (adminCountRow.count <= 1) {
-          return NextResponse.json(
-            { error: "最低1名のシステム管理者（Admin）が必要なため、管理者権限を解除できません" },
-            { status: 400 }
-          );
+          return apiError({ status: 400, detail: "最低1名のシステム管理者（Admin）が必要なため、管理者権限を解除できません" });
         }
       }
       updates.push("is_admin = ?");
@@ -293,7 +255,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       const cleanColor = String(body.color).trim();
       const colorErr = validateHexColor(cleanColor);
       if (colorErr) {
-        return NextResponse.json({ error: colorErr }, { status: 400 });
+        return apiError({ status: 400, detail: colorErr });
       }
       updates.push("color = ?");
       values.push(cleanColor);
@@ -353,10 +315,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
           (pid) => !pmoAccessibleSet.has(pid) && !currentTargetSet.has(pid)
         );
         if (unauthorizedAddition !== undefined) {
-          return NextResponse.json(
-            { error: "参加していないプロジェクトへメンバーを追加する権限はありません" },
-            { status: 403 }
-          );
+          return apiError({ status: 403, detail: "参加していないプロジェクトへメンバーを追加する権限はありません" });
         }
 
         // PMOから見えない既存の所属プロジェクトはそのまま保持し、PMO参加プロジェクト分のみ同期
@@ -413,7 +372,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json(updated);
   } catch (error) {
     console.error("メンバー更新エラー:", error);
-    return NextResponse.json({ error: "メンバー情報の更新に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバー情報の更新に失敗しました" });
   }
 }
 
@@ -422,31 +381,25 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "メンバーの削除には管理者（Admin）権限が必要です" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "メンバーの削除には管理者（Admin）権限が必要です" });
     }
 
     const { id } = await params;
     const targetId = Number(id);
     if (!targetId || isNaN(targetId)) {
-      return NextResponse.json({ error: "無効なメンバーIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なメンバーIDです" });
     }
     if (targetId === sessionUser.id) {
-      return NextResponse.json(
-        { error: "現在ログイン中のご自身のアカウントは削除できません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "現在ログイン中のご自身のアカウントは削除できません" });
     }
     const db = getDb();
 
     const totalRow = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
     if (totalRow.count <= 1) {
-      return NextResponse.json({ error: "最低1名のメンバーが必要なため削除できません" }, { status: 400 });
+      return apiError({ status: 400, detail: "最低1名のメンバーが必要なため削除できません" });
     }
 
     const target = db.prepare("SELECT * FROM users WHERE id = ?").get(targetId) as {
@@ -455,7 +408,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       role_type?: string;
     } | undefined;
     if (!target) {
-      return NextResponse.json({ error: "対象のメンバーが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のメンバーが見つかりません" });
     }
 
     const isTargetAdmin = target.is_admin === 1 || target.role_type === "admin";
@@ -464,10 +417,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
         .prepare("SELECT COUNT(*) as count FROM users WHERE is_admin = 1 OR role_type = 'admin'")
         .get() as { count: number };
       if (adminCountRow.count <= 1) {
-        return NextResponse.json(
-          { error: "最後の管理者（Admin）は削除できません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "最後の管理者（Admin）は削除できません" });
       }
     }
 
@@ -489,6 +439,6 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     return NextResponse.json({ success: true, message: "メンバーを削除しました" });
   } catch (error) {
     console.error("メンバー削除エラー:", error);
-    return NextResponse.json({ error: "メンバーの削除に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバーの削除に失敗しました" });
   }
 }

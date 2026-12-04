@@ -11,7 +11,7 @@ import IssueExportMenu from "@/components/IssueExportMenu";
 import { useUser } from "@/components/UserContext";
 import { Project, Issue } from "@/types";
 import { TypeBadge, StatusBadge, PriorityBadge } from "@/components/IssueBadge";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { formatTimestamp, parseDbTimestamp, getTodayDateString, formatDueDateDisplay } from "@/lib/dateUtils";
 import { setStoredProjectId } from "@/lib/projectStorage";
 import {

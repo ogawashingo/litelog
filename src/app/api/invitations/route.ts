@@ -1,6 +1,7 @@
 // src/app/api/invitations/route.ts
 // 管理者専用 招待リンク発行および一覧取得API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db";
 import { getSessionUser, hashInvitationToken } from "@/lib/auth";
@@ -11,18 +12,18 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser || sessionUser.is_admin !== 1) {
-      return NextResponse.json({ error: "管理者権限が必要です" }, { status: 403 });
+      return apiError({ status: 403, detail: "管理者権限が必要です" });
     }
 
     const body = await request.json();
     const { userId, hoursValid = 24 } = body;
 
     if (!userId) {
-      return NextResponse.json({ error: "招待対象のユーザーIDが必要です" }, { status: 400 });
+      return apiError({ status: 400, detail: "招待対象のユーザーIDが必要です" });
     }
     const hoursErr = validateInvitationHours(hoursValid);
     if (hoursErr) {
-      return NextResponse.json({ error: hoursErr }, { status: 400 });
+      return apiError({ status: 400, detail: hoursErr });
     }
 
     const db = getDb();
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     } | undefined;
 
     if (!targetUser) {
-      return NextResponse.json({ error: "指定されたユーザーが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "指定されたユーザーが見つかりません" });
     }
 
     // 2FAが既に有効な他のシステム管理者（Admin）に対する招待リンク発行（2FAバイパス・乗っ取り）を遮断
@@ -50,10 +51,7 @@ export async function POST(request: Request) {
       (targetUser.is_admin === 1 || targetUser.role_type === "admin") &&
       targetUser.totp_enabled === 1
     ) {
-      return NextResponse.json(
-        { error: "2要素認証が有効な他のシステム管理者に対して招待リンクを発行することはできません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "2要素認証が有効な他のシステム管理者に対して招待リンクを発行することはできません" });
     }
 
     // 以前の未使用招待があれば無効化（新しいトークンに更新）
@@ -106,7 +104,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("招待リンク発行エラー:", error);
-    return NextResponse.json({ error: "招待リンクの発行に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "招待リンクの発行に失敗しました" });
   }
 }
 
@@ -115,7 +113,7 @@ export async function GET() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser || sessionUser.is_admin !== 1) {
-      return NextResponse.json({ error: "管理者権限が必要です" }, { status: 403 });
+      return apiError({ status: 403, detail: "管理者権限が必要です" });
     }
 
     const db = getDb();
@@ -131,6 +129,6 @@ export async function GET() {
     return NextResponse.json({ invitations });
   } catch (error) {
     console.error("招待一覧取得エラー:", error);
-    return NextResponse.json({ error: "招待一覧の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "招待一覧の取得に失敗しました" });
   }
 }

@@ -1,15 +1,23 @@
 // プロジェクト一覧取得・新規作成API
-import { NextResponse } from "next/server";
 import { getDb, setProjectMembers } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { MAX_LENGTHS, validateHexColor, validateMaxLength, validateProjectKey } from "@/lib/validation";
+import { logger } from "@/lib/logger";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiSuccess,
+  apiUnauthorized,
+} from "@/lib/apiResponse";
 
 // プロジェクト一覧取得（課題件数およびメンバー情報の集計付き・要ログインセッション）
 export async function GET(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiUnauthorized(undefined, request);
     }
     const { searchParams } = new URL(request.url);
     const forceAll = searchParams.get("all") === "1";
@@ -105,10 +113,10 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json(projects);
+    return apiSuccess(projects, undefined, request);
   } catch (error) {
-    console.error("プロジェクト取得エラー:", error);
-    return NextResponse.json({ error: "プロジェクトの取得に失敗しました" }, { status: 500 });
+    logger.error("プロジェクト取得エラー", { error });
+    return apiInternalError("プロジェクトの取得に失敗しました", request);
   }
 }
 
@@ -117,13 +125,10 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiUnauthorized(undefined, request);
     }
     if (sessionUser.is_admin !== 1 && sessionUser.role_type !== "pmo") {
-      return NextResponse.json(
-        { error: "新規プロジェクトの作成は管理者（Admin）またはPMOのみ実行できます" },
-        { status: 403 }
-      );
+      return apiForbidden("新規プロジェクトの作成は管理者（Admin）またはPMOのみ実行できます", request);
     }
 
     const db = getDb();
@@ -131,32 +136,37 @@ export async function POST(request: Request) {
     const { key, name, color, memberIds } = body;
 
     if (!key || !name || !String(key).trim() || !String(name).trim()) {
-      return NextResponse.json({ error: "プロジェクトキーと名称は必須です" }, { status: 400 });
+      return apiBadRequest("プロジェクトキーと名称は必須です", request);
     }
 
     const cleanName = String(name).trim();
     const nameLengthErr = validateMaxLength(cleanName, MAX_LENGTHS.PROJECT_NAME, "プロジェクト名");
     if (nameLengthErr) {
-      return NextResponse.json({ error: nameLengthErr }, { status: 400 });
+      return apiBadRequest(nameLengthErr, request);
     }
 
     // キーは大文字英数字に正規化
     const normalizedKey = String(key).trim().toUpperCase();
     const keyErr = validateProjectKey(normalizedKey);
     if (keyErr) {
-      return NextResponse.json({ error: keyErr }, { status: 400 });
+      return apiBadRequest(keyErr, request);
     }
 
     const cleanColor = color ? String(color).trim() : "#4f46e5";
     const colorErr = validateHexColor(cleanColor);
     if (colorErr) {
-      return NextResponse.json({ error: colorErr }, { status: 400 });
+      return apiBadRequest(colorErr, request);
     }
 
     // 重複チェック
     const existing = db.prepare("SELECT id FROM projects WHERE key = ?").get(normalizedKey);
     if (existing) {
-      return NextResponse.json({ error: "同じプロジェクトキーが既に存在します" }, { status: 409 });
+      return apiError({
+        status: 409,
+        detail: "同じプロジェクトキーが既に存在します",
+        code: "CONFLICT",
+        request,
+      });
     }
 
     const insert = db.prepare(`
@@ -189,9 +199,9 @@ export async function POST(request: Request) {
     setProjectMembers(db, newProjectId, Array.from(targetUserIds));
 
     const created = db.prepare("SELECT * FROM projects WHERE id = ?").get(newProjectId);
-    return NextResponse.json(created, { status: 201 });
+    return apiSuccess(created, { status: 201 }, request);
   } catch (error) {
-    console.error("プロジェクト作成エラー:", error);
-    return NextResponse.json({ error: "プロジェクトの作成に失敗しました" }, { status: 500 });
+    logger.error("プロジェクト作成エラー", { error });
+    return apiInternalError("プロジェクトの作成に失敗しました", request);
   }
 }

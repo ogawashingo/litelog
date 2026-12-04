@@ -14,7 +14,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { Activity, Issue, Project, CommentReaction } from "@/types";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { useUser } from "./UserContext";
 import CommentReactionBar from "./CommentReactionBar";
 import {

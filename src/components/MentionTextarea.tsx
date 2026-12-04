@@ -9,8 +9,9 @@ import {
   isInlineImageMimeType,
   validateAttachmentBatchMeta,
 } from "@/lib/attachmentPolicy";
-import { getUserInitials } from "./UserManageModal";
 import MentionText from "./MentionText";
+import MarkdownHelpPopover from "./mention/MarkdownHelpPopover";
+import MentionSuggestPopup from "./mention/MentionSuggestPopup";
 import {
   Bold,
   Italic,
@@ -717,66 +718,7 @@ export default function MentionTextarea({
               </button>
 
               {/* ヘルプポップオーバー */}
-              {showHelp && (
-                <div className="absolute right-0 top-full mt-1.5 w-64 p-3 bg-slate-900 text-white rounded-lg shadow-xl text-xs z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-slate-700">
-                    <span className="font-semibold text-slate-200 text-[11px]">Markdown記法ガイド</span>
-                    <button
-                      type="button"
-                      onClick={() => setShowHelp(false)}
-                      className="text-slate-400 hover:text-white"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 font-mono text-[11px] text-slate-300">
-                    <div className="flex justify-between">
-                      <span>**太字**</span>
-                      <span className="font-sans text-slate-400">太字</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>*斜体*</span>
-                      <span className="font-sans text-slate-400">斜体</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>~~打ち消し~~</span>
-                      <span className="font-sans text-slate-400">取り消し</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span># 見出し</span>
-                      <span className="font-sans text-slate-400">大見出し</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>- 箇条書き</span>
-                      <span className="font-sans text-slate-400">リスト</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>- [ ] タスク</span>
-                      <span className="font-sans text-slate-400">チェック</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>&gt; 引用</span>
-                      <span className="font-sans text-slate-400">引用枠</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>`コード`</span>
-                      <span className="font-sans text-slate-400">インライン</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>[表示名](URL)</span>
-                      <span className="font-sans text-slate-400">リンク</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>![代替テキスト](URL)</span>
-                      <span className="font-sans text-slate-400">画像</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>@ユーザーID</span>
-                      <span className="font-sans text-slate-400">メンション</span>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {showHelp && <MarkdownHelpPopover onClose={() => setShowHelp(false)} />}
             </div>
           </div>
         </div>
@@ -853,77 +795,13 @@ export default function MentionTextarea({
 
       {/* メンション候補サジェストポップアップ（ダークテーマ対応・iOSタッチ最適化） */}
       {isOpen && activeTab === "edit" && (
-        <div className="mention-suggest-popup absolute z-50 left-0 bottom-full mb-1.5 w-72 sm:w-80 max-h-56 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 py-1 text-xs animate-in fade-in zoom-in-95 duration-100 max-w-[calc(100vw-32px)] touch-pan-y">
-          <div className="mention-suggest-header px-3 py-1.5 text-[10px] font-semibold text-slate-500 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 sticky top-0 z-10 backdrop-blur-xs">
-            <span>
-              メンバーを選択 (@)
-              {filteredUsers.length > 0 && ` (${filteredUsers.length}名)`}
-            </span>
-            <span className="text-[9px] text-slate-400">タップで挿入</span>
-          </div>
-          {filteredUsers.length === 0 ? (
-            <div className="py-4 px-3 text-center text-slate-400 text-xs">
-              「{query}」に一致するメンバーはいません
-            </div>
-          ) : (
-            filteredUsers.map((user, index) => {
-              const isSelected = index === selectedIndex;
-              return (
-                <button
-                  key={user.id}
-                  type="button"
-                  onMouseDown={(e) => {
-                    // タップ・クリック時にtextareaからフォーカスが外れるのを防ぐ
-                    e.preventDefault();
-                  }}
-                  onPointerDown={(e) => {
-                    // iOS Safari等でタップした際にblurやキーボード引っ込みを防ぐ
-                    e.preventDefault();
-                  }}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    insertMention(user);
-                  }}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  className={`mention-suggest-item w-full min-h-[44px] px-3 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer active:bg-indigo-100 touch-manipulation ${
-                    isSelected
-                      ? "is-selected bg-indigo-50 text-indigo-900"
-                      : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <div
-                    style={{ backgroundColor: user.color || "#4f46e5" }}
-                    className="w-6 h-6 rounded-full text-white flex items-center justify-center font-bold text-[10px] shrink-0 shadow-2xs"
-                  >
-                    {getUserInitials(user.name)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={`mention-user-name truncate ${isSelected ? "font-bold text-indigo-900" : "font-semibold text-slate-800"}`}>
-                        {user.name}
-                      </span>
-                      {user.login_id && (
-                        <span className={`mention-user-login text-[11px] font-mono truncate ${isSelected ? "text-indigo-600 font-semibold" : "text-indigo-600/80"}`}>
-                          @{user.login_id}
-                        </span>
-                      )}
-                      {user.is_admin === 1 && (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-bold">
-                          Admin
-                        </span>
-                      )}
-                    </div>
-                    {user.role && (
-                      <div className="mention-user-role text-[10px] text-slate-400 truncate mt-0.5">
-                        {user.role}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })
-          )}
-        </div>
+        <MentionSuggestPopup
+          query={query}
+          filteredUsers={filteredUsers}
+          selectedIndex={selectedIndex}
+          onSelectIndex={setSelectedIndex}
+          onInsertMention={insertMention}
+        />
       )}
     </div>
   );

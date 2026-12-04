@@ -1,5 +1,6 @@
 // ログインユーザーのウォッチ一覧取得・既読管理API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, getUserAccessibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { getWatchedIssuesForUser, markWatchesAsRead } from "@/lib/issueWatches";
@@ -9,10 +10,7 @@ export async function GET(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { searchParams } = new URL(request.url);
@@ -35,10 +33,7 @@ export async function GET(request: Request) {
     return NextResponse.json(result);
   } catch (error) {
     console.error("ウォッチ一覧取得エラー:", error);
-    return NextResponse.json(
-      { error: "ウォッチ一覧の取得に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "ウォッチ一覧の取得に失敗しました" });
   }
 }
 
@@ -47,10 +42,7 @@ export async function PATCH(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const body = (await request.json().catch(() => ({}))) as {
@@ -72,15 +64,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true, updated });
     }
 
-    return NextResponse.json(
-      { error: "issueId または all を指定してください" },
-      { status: 400 }
-    );
+    return apiError({ status: 400, detail: "issueId または all を指定してください" });
   } catch (error) {
     console.error("ウォッチ既読化エラー:", error);
-    return NextResponse.json(
-      { error: "ウォッチ既読状態の更新に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "ウォッチ既読状態の更新に失敗しました" });
   }
 }

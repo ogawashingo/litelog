@@ -1,0 +1,899 @@
+/* ==========================================================================
+   ミッドナイト・サイバーダーク（ダークモード）: 全コンテンツ対応包括スタイル
+   外側のヘッダーだけでなく、カード・テーブル・フォーム・モーダル等の内部コンテンツ全体を
+   開発者向けサイバーダークテーマ（ダークスレート・ネオンアクセント）に調和させます。
+   ========================================================================== */
+
+/* メインコンテナ・カード・モーダル・ダイアログのダーク背景 */
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/95,
+[data-theme="dark"] .bg-white\/90,
+[data-theme="dark"] .bg-white\/80 {
+  background-color: #121218 !important;
+}
+
+/* サブエリア・テーブル見出し・フィルターバー・レーン背景 */
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-50\/40,
+[data-theme="dark"] .bg-slate-50\/50,
+[data-theme="dark"] .bg-slate-50\/60,
+[data-theme="dark"] .bg-slate-50\/70,
+[data-theme="dark"] .bg-slate-50\/80,
+[data-theme="dark"] .bg-slate-50\/90,
+[data-theme="dark"] .bg-slate-50\/95,
+[data-theme="dark"] .bg-gray-50,
+[data-theme="dark"] .bg-gray-50\/40,
+[data-theme="dark"] .bg-gray-50\/50,
+[data-theme="dark"] .bg-gray-50\/60,
+[data-theme="dark"] .bg-gray-50\/70,
+[data-theme="dark"] .bg-gray-50\/80,
+[data-theme="dark"] .bg-gray-50\/90,
+[data-theme="dark"] .bg-gray-50\/95,
+[data-theme="dark"] .bg-zinc-50 {
+  background-color: #181822 !important;
+}
+
+/* ツールバーピルやセクション背景（濃いめ） */
+[data-theme="dark"] .bg-slate-100,
+[data-theme="dark"] .bg-slate-100\/50,
+[data-theme="dark"] .bg-slate-100\/70,
+[data-theme="dark"] .bg-slate-100\/80,
+[data-theme="dark"] .bg-slate-100\/90,
+[data-theme="dark"] .bg-gray-100,
+[data-theme="dark"] .bg-gray-100\/50,
+[data-theme="dark"] .bg-gray-100\/70,
+[data-theme="dark"] .bg-gray-100\/80,
+[data-theme="dark"] .bg-gray-100\/90,
+[data-theme="dark"] .bg-zinc-100 {
+  background-color: #1e1e2a !important;
+}
+[data-theme="dark"] .bg-slate-200,
+[data-theme="dark"] .bg-slate-200\/70,
+[data-theme="dark"] .bg-gray-200 {
+  background-color: #282838 !important;
+}
+
+/* テキスト色のダークモード最適化 */
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-zinc-900,
+[data-theme="dark"] .text-zinc-800 {
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .text-slate-700,
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-gray-600,
+[data-theme="dark"] .text-zinc-700,
+[data-theme="dark"] .text-zinc-600 {
+  color: #c5c9d6 !important;
+}
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-slate-400,
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-gray-400,
+[data-theme="dark"] .text-zinc-500,
+[data-theme="dark"] .text-zinc-400 {
+  color: #8b92a5 !important;
+}
+
+/* 枠線・区切り線のダークモード対応 */
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-200\/80,
+[data-theme="dark"] .border-slate-200\/90,
+[data-theme="dark"] .border-slate-300,
+[data-theme="dark"] .border-gray-100,
+[data-theme="dark"] .border-gray-200,
+[data-theme="dark"] .border-gray-300,
+[data-theme="dark"] .border-zinc-200,
+[data-theme="dark"] .border-zinc-300,
+[data-theme="dark"] .border-indigo-100,
+[data-theme="dark"] .border-indigo-100\/60,
+[data-theme="dark"] .border-indigo-100\/80,
+[data-theme="dark"] .border-indigo-100\/90,
+[data-theme="dark"] .border-indigo-200 {
+  border-color: #272738 !important;
+}
+
+/* 親子階層の枠線濃淡および方向指定ボーダーの保護・ダークモード最適化 */
+/* 親課題（濃く鮮やかなインディゴアクセント） */
+[data-theme="dark"] .border-l-indigo-600,
+[data-theme="dark"] tr.border-indigo-600,
+[data-theme="dark"] div.border-indigo-600 {
+  border-left-color: #818cf8 !important;
+}
+
+/* 子課題（淡く優しいインディゴアクセント・親課題との濃淡をはっきり区別） */
+[data-theme="dark"] .border-l-indigo-300,
+[data-theme="dark"] .border-l-indigo-200\/50,
+[data-theme="dark"] .border-indigo-200\/50,
+[data-theme="dark"] tr.border-indigo-200\/50 {
+  border-left-color: rgba(165, 180, 252, 0.45) !important;
+}
+
+/* 単独課題（左ボーダー透明を維持） */
+[data-theme="dark"] .border-l-transparent {
+  border-left-color: transparent !important;
+}
+
+/* 重大度・アラート・ピン留め表示の左アクセント線 */
+[data-theme="dark"] .border-l-rose-500 {
+  border-left-color: #f43f5e !important;
+}
+[data-theme="dark"] .border-l-amber-400 {
+  border-left-color: #fbbf24 !important;
+}
+[data-theme="dark"] .border-l-amber-500 {
+  border-left-color: #f59e0b !important;
+}
+[data-theme="dark"] .border-l-purple-500 {
+  border-left-color: #a855f7 !important;
+}
+[data-theme="dark"] .border-l-emerald-500 {
+  border-left-color: #10b981 !important;
+}
+
+/* かんばんボード（Board）のレーン上部ステータスカラー */
+[data-theme="dark"] .border-t-rose-500 {
+  border-top-color: #f43f5e !important;
+}
+[data-theme="dark"] .border-t-sky-500 {
+  border-top-color: #0ea5e9 !important;
+}
+[data-theme="dark"] .border-t-violet-500 {
+  border-top-color: #8b5cf6 !important;
+}
+[data-theme="dark"] .border-t-slate-400 {
+  border-top-color: #64748b !important;
+}
+[data-theme="dark"] .border-t-transparent {
+  border-top-color: transparent !important;
+}
+/* Tailwind v4 (:not(:last-child)) および v3 (:not([hidden]) ~ :not([hidden])) の divide ダークモード対応 */
+[data-theme="dark"] .divide-slate-50 > :not(:last-child),
+[data-theme="dark"] .divide-slate-100 > :not(:last-child),
+[data-theme="dark"] .divide-slate-200 > :not(:last-child),
+[data-theme="dark"] .divide-gray-100 > :not(:last-child),
+[data-theme="dark"] .divide-gray-200 > :not(:last-child),
+[data-theme="dark"] .divide-slate-50 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #272738 !important;
+}
+
+/* ホバーインタラクションのダークモード対応 */
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-gray-50:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/70:hover {
+  background-color: #1c1c28 !important;
+}
+[data-theme="dark"] .hover\:bg-slate-100:hover,
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+  background-color: #252536 !important;
+}
+[data-theme="dark"] .hover\:bg-slate-200:hover,
+[data-theme="dark"] .hover\:bg-gray-200:hover,
+[data-theme="dark"] .hover\:bg-gray-200\/70:hover {
+  background-color: #2f2f44 !important;
+}
+[data-theme="dark"] .hover\:border-slate-300:hover,
+[data-theme="dark"] .hover\:border-slate-400:hover {
+  border-color: #42425c !important;
+}
+[data-theme="dark"] .hover\:bg-indigo-50:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/20:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/30:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/40:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/60:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/70:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/80:hover,
+[data-theme="dark"] .hover\:bg-indigo-100:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/70:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/80:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/90:hover {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+}
+
+/* ウィジェットヘッダー等のアイコンボタンの視認性最適化 */
+[data-theme="dark"] button .text-slate-600,
+[data-theme="dark"] button .text-slate-500,
+[data-theme="dark"] button .text-gray-500 {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] button:hover .text-slate-600,
+[data-theme="dark"] button:hover .text-slate-500,
+[data-theme="dark"] button:hover .text-gray-500 {
+  color: #ffffff !important;
+}
+
+/* 入力フォーム（input, select, textarea）のダークテーマ化 */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #161622 !important;
+  color: #f4f4f8 !important;
+  border-color: #313146 !important;
+}
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
+[data-theme="dark"] select:focus,
+[data-theme="dark"] textarea:not(.mention-editor-textarea):focus {
+  border-color: #6366f1 !important;
+  background-color: #1a1a28 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4) !important;
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #64748b !important;
+}
+[data-theme="dark"] select option {
+  background-color: #181824;
+  color: #f4f4f8;
+}
+
+/* インディゴ／アクセント強調ピル・バッジの調整 */
+[data-theme="dark"] .bg-indigo-50,
+[data-theme="dark"] .bg-indigo-50\/10,
+[data-theme="dark"] .bg-indigo-50\/20,
+[data-theme="dark"] .bg-indigo-50\/30,
+[data-theme="dark"] .bg-indigo-50\/40,
+[data-theme="dark"] .bg-indigo-50\/50,
+[data-theme="dark"] .bg-indigo-50\/60,
+[data-theme="dark"] .bg-indigo-50\/70,
+[data-theme="dark"] .bg-indigo-50\/80,
+[data-theme="dark"] .bg-indigo-50\/90,
+[data-theme="dark"] .bg-indigo-50\/95 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+[data-theme="dark"] .bg-indigo-100,
+[data-theme="dark"] .bg-indigo-100\/30,
+[data-theme="dark"] .bg-indigo-100\/70,
+[data-theme="dark"] .bg-indigo-100\/80,
+[data-theme="dark"] .bg-indigo-100\/90 {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+}
+[data-theme="dark"] .text-indigo-500,
+[data-theme="dark"] .text-indigo-600,
+[data-theme="dark"] .text-indigo-700,
+[data-theme="dark"] .text-indigo-800,
+[data-theme="dark"] .text-indigo-900,
+[data-theme="dark"] .text-indigo-950 {
+  color: #c7d2fe !important;
+}
+[data-theme="dark"] .border-indigo-100,
+[data-theme="dark"] .border-indigo-100\/60,
+[data-theme="dark"] .border-indigo-100\/80,
+[data-theme="dark"] .border-indigo-100\/90,
+[data-theme="dark"] .border-indigo-200,
+[data-theme="dark"] .border-indigo-200\/50,
+[data-theme="dark"] .border-indigo-200\/60,
+[data-theme="dark"] .border-indigo-200\/80,
+[data-theme="dark"] .border-indigo-200\/90,
+[data-theme="dark"] .border-indigo-300,
+[data-theme="dark"] .border-indigo-400,
+[data-theme="dark"] .border-indigo-500 {
+  border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+/* 自動リンク（課題キー・URL）のダークモード視認性最適化: 背景と文字が混ざらない高コントラスト設計 */
+[data-theme="dark"] .issue-key-autolink,
+[data-theme="dark"] button.issue-key-autolink,
+[data-theme="dark"] a.issue-key-autolink {
+  background-color: #1a1b35 !important;
+  color: #c7d2fe !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+
+[data-theme="dark"] .issue-key-autolink:hover,
+[data-theme="dark"] button.issue-key-autolink:hover,
+[data-theme="dark"] a.issue-key-autolink:hover {
+  background-color: #2b2c55 !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.4) !important;
+}
+
+[data-theme="dark"] .issue-key-autolink svg,
+[data-theme="dark"] button.issue-key-autolink svg,
+[data-theme="dark"] a.issue-key-autolink svg {
+  color: #818cf8 !important;
+  opacity: 1 !important;
+}
+
+[data-theme="dark"] .autolink-url,
+[data-theme="dark"] a.autolink-url {
+  color: #93c5fd !important;
+  text-decoration-color: rgba(147, 197, 253, 0.5) !important;
+}
+
+[data-theme="dark"] .autolink-url:hover,
+[data-theme="dark"] a.autolink-url:hover {
+  color: #bfdbfe !important;
+  text-decoration-color: #93c5fd !important;
+}
+
+[data-theme="dark"] .autolink-url svg,
+[data-theme="dark"] a.autolink-url svg {
+  color: #93c5fd !important;
+}
+
+/* 各ステータス・優先度バッジのネオン調カラー調整 */
+[data-theme="dark"] .bg-rose-50,
+[data-theme="dark"] .bg-rose-50\/80,
+[data-theme="dark"] .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+}
+[data-theme="dark"] .text-rose-800,
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .text-rose-600 {
+  color: #fda4af !important;
+}
+[data-theme="dark"] .border-rose-200,
+[data-theme="dark"] .border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-sky-50,
+[data-theme="dark"] .bg-sky-50\/80,
+[data-theme="dark"] .bg-sky-100 {
+  background-color: rgba(14, 165, 233, 0.18) !important;
+}
+[data-theme="dark"] .text-sky-800,
+[data-theme="dark"] .text-sky-700,
+[data-theme="dark"] .text-sky-600 {
+  color: #7dd3fc !important;
+}
+[data-theme="dark"] .border-sky-200,
+[data-theme="dark"] .border-sky-300 {
+  border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-violet-50,
+[data-theme="dark"] .bg-violet-50\/80,
+[data-theme="dark"] .bg-violet-100 {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+}
+[data-theme="dark"] .text-violet-800,
+[data-theme="dark"] .text-violet-700,
+[data-theme="dark"] .text-violet-600 {
+  color: #c4b5fd !important;
+}
+[data-theme="dark"] .border-violet-200,
+[data-theme="dark"] .border-violet-300 {
+  border-color: rgba(139, 92, 246, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-orange-50,
+[data-theme="dark"] .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.18) !important;
+}
+[data-theme="dark"] .text-orange-800,
+[data-theme="dark"] .text-orange-700,
+[data-theme="dark"] .text-orange-600 {
+  color: #fdba74 !important;
+}
+[data-theme="dark"] .border-orange-200,
+[data-theme="dark"] .border-orange-300 {
+  border-color: rgba(249, 115, 22, 0.4) !important;
+}
+
+[data-theme="dark"] .bg-amber-50,
+[data-theme="dark"] .bg-amber-50\/80,
+[data-theme="dark"] .bg-amber-50\/90,
+[data-theme="dark"] .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+/* 課題一覧・ボードのアラート行・ピン留めカードおよびピン留めプロジェクトカードのダークモード配色調整 */
+[data-theme="dark"] .bg-rose-50\/15,
+[data-theme="dark"] .bg-rose-50\/20 {
+  background-color: rgba(244, 63, 94, 0.08) !important;
+}
+[data-theme="dark"] .hover\:bg-rose-50\/35:hover,
+[data-theme="dark"] .hover\:bg-rose-50\/40:hover {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+}
+[data-theme="dark"] .bg-amber-50\/15,
+[data-theme="dark"] .bg-amber-50\/20 {
+  background-color: rgba(245, 158, 11, 0.08) !important;
+}
+[data-theme="dark"] .hover\:bg-amber-50\/35:hover,
+[data-theme="dark"] .hover\:bg-amber-50\/40:hover {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+[data-theme="dark"] .bg-amber-50\/35,
+[data-theme="dark"] .bg-amber-50\/40,
+[data-theme="dark"] .bg-amber-50\/45 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+[data-theme="dark"] .hover\:bg-amber-50\/60:hover,
+[data-theme="dark"] .hover\:bg-amber-50\/70:hover,
+[data-theme="dark"] .hover\:bg-amber-100\/70:hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+[data-theme="dark"] .bg-purple-50\/15 {
+  background-color: rgba(168, 85, 247, 0.09) !important;
+}
+[data-theme="dark"] .hover\:bg-purple-50\/35:hover {
+  background-color: rgba(168, 85, 247, 0.16) !important;
+}
+[data-theme="dark"] .text-amber-950,
+[data-theme="dark"] .text-amber-900,
+[data-theme="dark"] .text-amber-800,
+[data-theme="dark"] .text-amber-700,
+[data-theme="dark"] .text-amber-600 {
+  color: #fcd34d !important;
+}
+[data-theme="dark"] .border-amber-200,
+[data-theme="dark"] .border-amber-200\/80,
+[data-theme="dark"] .border-amber-200\/90,
+[data-theme="dark"] .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+/* ボードのピン留めカード用（左端の border-l-* アクセント色を上書きしないよう上・右・下のみ指定） */
+[data-theme="dark"] .border-amber-300\/90 {
+  border-top-color: rgba(245, 158, 11, 0.35) !important;
+  border-right-color: rgba(245, 158, 11, 0.35) !important;
+  border-bottom-color: rgba(245, 158, 11, 0.35) !important;
+}
+[data-theme="dark"] .ring-amber-200\/70 {
+  --tw-ring-color: rgba(245, 158, 11, 0.25) !important;
+}
+[data-theme="dark"] .hover\:border-amber-300:hover {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+
+/* 丸形件数バッジ（「最近の更新 50」「課題一覧 ◯件」「レーン件数」等）の視認性最適化 */
+[data-theme="dark"] .rounded-full.bg-indigo-100,
+[data-theme="dark"] .bg-indigo-100.rounded-full {
+  background-color: #3730a3 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(165, 180, 252, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-rose-100,
+[data-theme="dark"] .bg-rose-100.rounded-full {
+  background-color: #881337 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(253, 164, 175, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-sky-100,
+[data-theme="dark"] .bg-sky-100.rounded-full {
+  background-color: #075985 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-violet-100,
+[data-theme="dark"] .bg-violet-100.rounded-full {
+  background-color: #5b21b6 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(196, 181, 253, 0.45) !important;
+}
+
+[data-theme="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-600 {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ガントチャート・カレンダーの土日・祝日および各要素の視認性最適化 */
+/* 土曜日のヘッダー背景（深みのあるダークブルー） */
+[data-theme="dark"] .bg-blue-50,
+[data-theme="dark"] .bg-blue-50\/50,
+[data-theme="dark"] .bg-blue-50\/70,
+[data-theme="dark"] .bg-blue-50\/80 {
+  background-color: rgba(30, 58, 138, 0.3) !important;
+}
+
+/* 土曜日のタイムライン列背景（うっすらとしたクールブルー） */
+[data-theme="dark"] .bg-blue-50\/30,
+[data-theme="dark"] .bg-blue-50\/40,
+[data-theme="dark"] .bg-sky-50\/40 {
+  background-color: rgba(30, 58, 138, 0.12) !important;
+}
+
+/* 日曜・祝日のヘッダー背景（深みのあるダークワイン・ローズ） */
+[data-theme="dark"] .bg-rose-50,
+[data-theme="dark"] .bg-rose-50\/50,
+[data-theme="dark"] .bg-rose-50\/70,
+[data-theme="dark"] .bg-rose-50\/80 {
+  background-color: rgba(136, 19, 55, 0.32) !important;
+}
+
+/* 日曜・祝日のタイムライン列背景（うっすらとしたウォームローズ） */
+[data-theme="dark"] .bg-rose-50\/30,
+[data-theme="dark"] .bg-rose-50\/40 {
+  background-color: rgba(136, 19, 55, 0.12) !important;
+}
+
+/* 土曜日の文字色（暗い背景でも鮮烈に読める高輝度スカイブルー） */
+[data-theme="dark"] .text-blue-500,
+[data-theme="dark"] .text-blue-600,
+[data-theme="dark"] .text-blue-700 {
+  color: #38bdf8 !important;
+  font-weight: 700;
+}
+
+/* 日曜・祝日の文字色（暗い背景でも鮮烈に読める高輝度コーラルローズ） */
+[data-theme="dark"] .text-rose-500,
+[data-theme="dark"] .text-rose-600,
+[data-theme="dark"] .text-rose-700 {
+  color: #fb7185 !important;
+  font-weight: 700;
+}
+
+/* カレンダー等の土日ホバー背景 */
+[data-theme="dark"] .hover\:bg-blue-50:hover {
+  background-color: rgba(30, 58, 138, 0.45) !important;
+}
+[data-theme="dark"] .hover\:bg-rose-50:hover {
+  background-color: rgba(136, 19, 55, 0.45) !important;
+}
+
+/* 今日のヘッダーセル（ガントチャートの本日列ヘッダー: bg-indigo-100/80） */
+[data-theme="dark"] .bg-indigo-100\/80 {
+  background-color: rgba(99, 102, 241, 0.35) !important;
+}
+[data-theme="dark"] .text-indigo-900,
+[data-theme="dark"] .text-indigo-700 {
+  color: #c7d2fe !important;
+}
+
+/* ガントチャート年月表示ヘッダー（「2026年11月」等の横長ヘッダー）の視認性最適化 */
+[data-theme="dark"] .bg-gray-100\/90,
+[data-theme="dark"] .bg-gray-100\/90 span,
+[data-theme="dark"] .bg-gray-100 span {
+  background-color: #1e1e2a !important;
+  color: #f4f4f8 !important;
+  font-weight: 700 !important;
+}
+
+/* ダッシュボード「最近の更新」タイムライン日付見出し（YYYY年M月D日(曜日)）のダークモード最適化 */
+[data-theme="dark"] .timeline__date,
+[data-theme="dark"] .bg-\[\#f0f3f5\],
+[data-theme="dark"] h4.timeline__date {
+  background-color: #1a1a26 !important;
+  border-color: #2b2b3d !important;
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .timeline__date span:first-child {
+  color: #f4f4f8 !important;
+  font-weight: 700;
+}
+[data-theme="dark"] .timeline__date span:last-child {
+  color: #94a3b8 !important;
+}
+
+/* ダッシュボード: 「遅延・期限間近の課題」ヘッダーのダークモード最適化 */
+[data-theme="dark"] .summary-cards-urgent-header {
+  background-image: linear-gradient(to right, rgba(136, 19, 55, 0.35), rgba(154, 52, 18, 0.25), rgba(180, 83, 9, 0.2)) !important;
+  background-color: #1a1418 !important;
+  border-bottom-color: rgba(244, 63, 94, 0.3) !important;
+}
+[data-theme="dark"] .summary-cards-urgent-header h2,
+[data-theme="dark"] .summary-cards-urgent-header span,
+[data-theme="dark"] .text-rose-950 {
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .summary-cards-clean-header {
+  background-image: linear-gradient(to right, rgba(6, 78, 59, 0.35), rgba(19, 78, 74, 0.25), rgba(12, 74, 110, 0.2)) !important;
+  background-color: #121c18 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .summary-cards-clean-header span {
+  color: #f4f4f8 !important;
+}
+
+/* ダッシュボード: 「課題一覧」ヘッダー（17件など）のダークモード最適化 */
+[data-theme="dark"] .issue-list-header {
+  background-image: linear-gradient(to right, #161622, #181826, #161622) !important;
+  background-color: #161622 !important;
+  border-bottom-color: #272738 !important;
+}
+[data-theme="dark"] .issue-list-header h3 {
+  color: #f4f4f8 !important;
+}
+
+[data-theme="dark"] .border-rose-200\/90 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+[data-theme="dark"] .text-slate-300 {
+  color: #525266 !important;
+}
+
+/* ポップアップ・モーダルの立体シャドウと輪郭ハイライト */
+[data-theme="dark"] .shadow-2xl,
+[data-theme="dark"] .shadow-xl {
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+[data-theme="dark"] .shadow-md,
+[data-theme="dark"] .shadow-sm,
+[data-theme="dark"] .shadow-xs,
+[data-theme="dark"] .shadow-2xs {
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+[data-theme="dark"] .shadow-indigo-50\/50 {
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6), -2px 0 10px rgba(129, 140, 248, 0.25) !important;
+}
+
+/* ダークテーマ用スクロールバー（モダン標準仕様） */
+[data-theme="dark"] {
+  --scrollbar-thumb: #2b2b3d;
+  --scrollbar-track: #121218;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+/* レガシーWebKitブラウザ用フォールバック（Modern Web Guidance: customize-scrollbar-color-and-thickness） */
+@supports not (scrollbar-color: auto) {
+  [data-theme="dark"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track, #121218);
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb, #2b2b3d);
+    border-radius: 4px;
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #3e3e56;
+  }
+}
+
+/* ダッシュボード: 課題一覧の親課題（SAMPLE-4など）行のダークモード調和 */
+[data-theme="dark"] tr.issue-parent-row {
+  background-color: rgba(99, 102, 241, 0.1) !important;
+}
+[data-theme="dark"] tr.issue-parent-row:hover,
+[data-theme="dark"] tr.issue-parent-row:hover td {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+}
+
+/* ネイティブモーダルダイアログ標準化（Modern Web Guidance: dialog, prevent-page-scroll-under-modal-dialog） */
+dialog:modal {
+  overscroll-behavior: contain;
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: 100vw;
+  max-height: 100vh;
+}
+
+/* トップレイヤー（dialog）開閉アニメーション（Modern Web Guidance: animate-to-from-top-layer） */
+dialog:modal {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.96);
+  }
+}
+
+dialog:modal[open] {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(1);
+
+    @starting-style {
+      transform: scale(0.96);
+    }
+  }
+}
+
+dialog:modal::backdrop {
+  background: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background, backdrop-filter, display, overlay;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog:modal[open]::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+
+  @starting-style {
+    background: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:modal,
+  dialog:modal::backdrop {
+    transition-duration: 0.05s;
+  }
+}
+
+/* 長大コンテンツ・リストアイテムの描画最適化（Modern Web Guidance: defer-rendering-heavy-content） */
+.timeline__stream-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 76px;
+}
+
+/* iOS（WebKit: iPhoneのChrome / Safari）で入力欄フォーカス時に画面が自動拡大（ズーム）されるのを防止
+   フォントサイズ16px未満のフォーム要素フォーカス時に発生するWebKitの自動ズームを抑制し、端まで正しく表示を保持します
+   ※ .compact-select はフッター等の控えめな件数切り替え用セレクトのため16px強制対象から除外 */
+@media screen and (max-width: 767px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  input[type="search"],
+  input[type="email"],
+  input[type="url"],
+  input[type="tel"],
+  input:not([type]),
+  select:not(.compact-select),
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* スマホ等でズームやフリック入力キーボード表示時に画面端が見切れたり不自然に横スクロールしないよう保護 */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* メンション候補サジェストポップアップ（@メンション入力時）のダークモード視認性最適化
+   ミッドナイト・サイバーダークテーマでアカウント名やユーザー名が背景と同化せず鮮明に読めるよう高コントラスト化 */
+[data-theme="dark"] .mention-suggest-popup {
+  background-color: #13131c !important;
+  border-color: #2e2e42 !important;
+  box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.8), 0 4px 12px -2px rgba(0, 0, 0, 0.6) !important;
+}
+[data-theme="dark"] .mention-suggest-header {
+  background-color: #181824 !important;
+  border-color: #272738 !important;
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .mention-suggest-item {
+  color: #f1f5f9 !important;
+}
+[data-theme="dark"] .mention-suggest-item:hover {
+  background-color: #1e1e2c !important;
+}
+[data-theme="dark"] .mention-suggest-item.is-selected {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+}
+[data-theme="dark"] .mention-suggest-item .mention-user-name {
+  color: #f8fafc !important;
+}
+[data-theme="dark"] .mention-suggest-item.is-selected .mention-user-name {
+  color: #ffffff !important;
+  text-shadow: 0 0 6px rgba(99, 102, 241, 0.6);
+}
+[data-theme="dark"] .mention-suggest-item .mention-user-login {
+  color: #818cf8 !important;
+}
+[data-theme="dark"] .mention-suggest-item.is-selected .mention-user-login {
+  color: #a5b4fc !important;
+  font-weight: 600 !important;
+}
+[data-theme="dark"] .mention-suggest-item .mention-user-role {
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] .mention-suggest-item.is-selected .mention-user-role {
+  color: #cbd5e1 !important;
+}
+
+/* ==========================================================================
+   課題完了理由選択ダイアログ（CompleteIssueModal）のダークモード視認性最適化
+   白飛びや文字の同化を防ぎ、暗色テーマでも各カードとテキストがクッキリ読めるよう調整
+   ========================================================================== */
+[data-theme="dark"] .complete-issue-modal {
+  background-color: #12121a !important;
+  border-color: #2b2b3d !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .complete-issue-header {
+  background-image: none !important;
+  background-color: #181824 !important;
+  border-bottom-color: #272738 !important;
+}
+
+[data-theme="dark"] .complete-issue-header h3 {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .complete-issue-header-badge {
+  background-color: rgba(6, 78, 59, 0.6) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .complete-issue-header-title {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .complete-issue-card-recommended {
+  background-image: none !important;
+  background-color: rgba(6, 78, 59, 0.35) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+}
+
+[data-theme="dark"] .complete-issue-card-recommended:hover {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+  border-color: rgba(52, 211, 153, 0.7) !important;
+}
+
+[data-theme="dark"] .complete-issue-card-recommended .complete-issue-card-desc {
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .complete-issue-card-recommended .complete-issue-recommended-pill {
+  background-color: rgba(6, 78, 59, 0.8) !important;
+  border-color: rgba(52, 211, 153, 0.6) !important;
+  color: #a7f3d0 !important;
+}
+
+[data-theme="dark"] .complete-issue-card-normal {
+  background-image: none !important;
+  background-color: #181824 !important;
+  border-color: #2e2e42 !important;
+}
+
+[data-theme="dark"] .complete-issue-card-normal:hover {
+  background-color: #202030 !important;
+  border-color: #42425c !important;
+}
+
+[data-theme="dark"] .complete-issue-card-normal .complete-issue-card-desc {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .complete-issue-footer {
+  background-color: #14141e !important;
+  border-top-color: #272738 !important;
+}
+
+[data-theme="dark"] .complete-issue-footer-link {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .complete-issue-footer-link:hover {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .complete-issue-footer-btn {
+  background-color: #20202e !important;
+  border-color: #37374e !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .complete-issue-footer-btn:hover {
+  background-color: #28283a !important;
+  color: #ffffff !important;
+}
+

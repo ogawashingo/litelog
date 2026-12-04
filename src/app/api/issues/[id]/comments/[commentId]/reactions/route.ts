@@ -1,5 +1,6 @@
 // コメントへのスタンプ（リアクション）付与・解除トグルAPI
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, getCommentReactions, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { COMMENT_STAMP_OPTIONS, CommentStamp, isArchivedProject } from "@/types";
@@ -17,7 +18,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id, commentId } = await params;
@@ -25,17 +26,14 @@ export async function POST(request: Request, { params }: RouteParams) {
     const commentIdNum = Number(commentId);
 
     if (!commentIdNum || isNaN(commentIdNum)) {
-      return NextResponse.json({ error: "不正なコメントIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "不正なコメントIDです" });
     }
 
     const body = await request.json().catch(() => ({}));
     const stamp = String(body.stamp || "").trim() as CommentStamp;
 
     if (!VALID_STAMPS.has(stamp)) {
-      return NextResponse.json(
-        { error: "無効なスタンプ種別です（👍, ✅ のみ使用可能）" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "無効なスタンプ種別です（👍, ✅ のみ使用可能）" });
     }
 
     const db = getDb();
@@ -57,7 +55,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -70,17 +68,11 @@ export async function POST(request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題のコメントにリアクションする権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題のコメントにリアクションする権限がありません（プロジェクトメンバーではありません）" });
     }
 
     if (isArchivedProject(issue)) {
-      return NextResponse.json(
-        { error: "この課題が属するプロジェクトはアーカイブされているため、リアクションを変更できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、リアクションを変更できません（読み取り専用）" });
     }
 
     // 対象コメントの取得
@@ -91,7 +83,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       | undefined;
 
     if (!comment) {
-      return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
     }
 
     // 既に同じスタンプを押しているか確認
@@ -131,6 +123,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("コメントリアクション操作エラー:", error);
-    return NextResponse.json({ error: "スタンプの操作に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "スタンプの操作に失敗しました" });
   }
 }

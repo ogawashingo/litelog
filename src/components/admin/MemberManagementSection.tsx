@@ -12,7 +12,7 @@ import {
   Edit2,
 } from "lucide-react";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { getAvatarColorLabel } from "@/lib/avatarColors";
 import {
   User,

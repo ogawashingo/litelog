@@ -4,7 +4,7 @@
 import React from "react";
 import { ChevronRight, ChevronDown, CornerDownRight } from "lucide-react";
 import { Issue, IssueStatus } from "@/types";
-import { getUserInitials } from "../UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { DisplayRow, ROW_HEIGHT } from "./ganttUtils";
 
 interface GanttLeftTableProps {

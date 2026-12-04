@@ -1,5 +1,6 @@
 // 課題コメント個別操作（更新）API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, getCommentReactions, canUserAccessProject, deleteAttachmentFilesOnDisk } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createMentionNotifications } from "@/lib/notificationUtils";
@@ -15,7 +16,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id, commentId } = await params;
@@ -23,7 +24,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const commentIdNum = Number(commentId);
 
     if (!commentIdNum || isNaN(commentIdNum)) {
-      return NextResponse.json({ error: "不正なコメントIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "不正なコメントIDです" });
     }
 
     const db = getDb();
@@ -44,7 +45,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック（プロジェクト脱退後の編集を防止）
@@ -57,17 +58,11 @@ export async function PUT(request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題のコメントを編集する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題のコメントを編集する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     if (isArchivedProject(issue)) {
-      return NextResponse.json(
-        { error: "この課題が属するプロジェクトはアーカイブされているため、コメントを編集できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、コメントを編集できません（読み取り専用）" });
     }
 
     // 対象コメントの取得
@@ -83,7 +78,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!comment) {
-      return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
     }
 
     // 権限確認：コメント作成者本人、または管理者(is_admin=1)のみ編集可能
@@ -91,23 +86,20 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const isAdmin = sessionUser.is_admin === 1;
 
     if (!isAuthor && !isAdmin) {
-      return NextResponse.json(
-        { error: "ご自身が投稿したコメントのみ編集できます（管理者は全コメント編集可能）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "ご自身が投稿したコメントのみ編集できます（管理者は全コメント編集可能）" });
     }
 
     const body = await request.json();
     const { content } = body;
 
     if (!content || !String(content).trim()) {
-      return NextResponse.json({ error: "コメント内容は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "コメント内容は必須です" });
     }
 
     const cleanContent = String(content).trim();
     const contentLengthErr = validateMaxLength(cleanContent, MAX_LENGTHS.COMMENT_CONTENT, "コメント内容");
     if (contentLengthErr) {
-      return NextResponse.json({ error: contentLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: contentLengthErr });
     }
 
     // 内容に変更がない場合はそのまま返す
@@ -207,7 +199,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("コメント編集エラー:", error);
-    return NextResponse.json({ error: "コメントの更新に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "コメントの更新に失敗しました" });
   }
 }
 
@@ -216,15 +208,12 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     // 管理者（Admin権限）のみ削除を許可
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "コメントの削除は管理者（Admin権限）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "コメントの削除は管理者（Admin権限）のみ実行できます" });
     }
 
     const { id, commentId } = await params;
@@ -232,7 +221,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     const commentIdNum = Number(commentId);
 
     if (!commentIdNum || isNaN(commentIdNum)) {
-      return NextResponse.json({ error: "不正なコメントIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "不正なコメントIDです" });
     }
 
     const db = getDb();
@@ -252,14 +241,11 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     if (isArchivedProject(issue)) {
-      return NextResponse.json(
-        { error: "この課題が属するプロジェクトはアーカイブされているため、コメントを削除できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題が属するプロジェクトはアーカイブされているため、コメントを削除できません（読み取り専用）" });
     }
 
     // 対象コメントの存在確認
@@ -268,7 +254,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     `).get(commentIdNum, issue.id);
 
     if (!comment) {
-      return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
     }
 
     // 削除前にこのコメントに紐づく添付ファイル名を取得（ON DELETE CASCADEでDBから消える前に取得）
@@ -302,6 +288,6 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ success: true, message: "コメントを完全に削除しました" });
   } catch (error) {
     console.error("コメント削除エラー:", error);
-    return NextResponse.json({ error: "コメントの削除に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "コメントの削除に失敗しました" });
   }
 }

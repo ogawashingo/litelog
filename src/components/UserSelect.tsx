@@ -4,7 +4,7 @@
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Search, ChevronDown, Check, X, User as UserIcon } from "lucide-react";
 import { User } from "@/types";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 
 interface UserSelectProps {
   users: User[];

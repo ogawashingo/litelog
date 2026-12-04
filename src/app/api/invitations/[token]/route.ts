@@ -1,6 +1,7 @@
 // src/app/api/invitations/[token]/route.ts
 // 招待トークンの検証・対象者情報取得・招待受諾（パスワード設定＆2FA有効化）API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import {
@@ -37,7 +38,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   try {
     const { token } = await params;
     if (!token) {
-      return NextResponse.json({ error: "トークンが指定されていません" }, { status: 400 });
+      return apiError({ status: 400, detail: "トークンが指定されていません" });
     }
 
     const db = getDb();
@@ -83,17 +84,17 @@ export async function GET(request: Request, { params }: RouteParams) {
         identifier: clientIp,
         ipAddress: clientIp,
       });
-      return NextResponse.json({ error: "無効な招待リンクです。URLをご確認ください。" }, { status: 404 });
+      return apiError({ status: 404, detail: "無効な招待リンクです。URLをご確認ください。" });
     }
 
     if (row.used_at) {
-      return NextResponse.json({ error: "この招待リンクは既に使用済みです。通常のログイン画面からログインしてください。" }, { status: 410 });
+      return apiError({ status: 410, detail: "この招待リンクは既に使用済みです。通常のログイン画面からログインしてください。" });
     }
 
     // 有効期限の確認
     const expiresAtTime = new Date(row.expires_at.replace(" ", "T") + "Z").getTime();
     if (Date.now() > expiresAtTime) {
-      return NextResponse.json({ error: "この招待リンクは有効期限が切れています。管理者に再発行を依頼してください。" }, { status: 410 });
+      return apiError({ status: 410, detail: "この招待リンクは有効期限が切れています。管理者に再発行を依頼してください。" });
     }
 
     // 所属プロジェクト一覧の取得
@@ -129,7 +130,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("招待トークン検証エラー:", error);
-    return NextResponse.json({ error: "招待情報の確認に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "招待情報の確認に失敗しました" });
   }
 }
 
@@ -139,7 +140,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 export async function POST(request: Request, { params }: RouteParams) {
   try {
     if (!verifySameOriginRequest(request)) {
-      return NextResponse.json({ error: "不正なオリジンからのリクエストです" }, { status: 403 });
+      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
     }
     const { token } = await params;
     const body = await request.json();
@@ -147,7 +148,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     const passwordErr = validatePassword(String(password || ""), MIN_LENGTHS.PASSWORD_INVITE);
     if (passwordErr) {
-      return NextResponse.json({ error: passwordErr }, { status: 400 });
+      return apiError({ status: 400, detail: passwordErr });
     }
 
     const db = getDb();
@@ -195,16 +196,16 @@ export async function POST(request: Request, { params }: RouteParams) {
         identifier: clientIp,
         ipAddress: clientIp,
       });
-      return NextResponse.json({ error: "無効な招待リンクです" }, { status: 404 });
+      return apiError({ status: 404, detail: "無効な招待リンクです" });
     }
 
     if (row.used_at) {
-      return NextResponse.json({ error: "この招待リンクは既に使用されています" }, { status: 410 });
+      return apiError({ status: 410, detail: "この招待リンクは既に使用されています" });
     }
 
     const expiresAtTime = new Date(row.expires_at.replace(" ", "T") + "Z").getTime();
     if (Date.now() > expiresAtTime) {
-      return NextResponse.json({ error: "招待リンクの有効期限が切れています" }, { status: 410 });
+      return apiError({ status: 410, detail: "招待リンクの有効期限が切れています" });
     }
 
     let is2faEnabled = 0;
@@ -214,17 +215,11 @@ export async function POST(request: Request, { params }: RouteParams) {
     // 2要素認証を有効化する場合の検証
     if (enable2fa) {
       if (!totpSecret || !totpCode) {
-        return NextResponse.json(
-          { error: "2要素認証を有効にするには認証アプリの6桁コードを入力してください" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "2要素認証を有効にするには認証アプリの6桁コードを入力してください" });
       }
       const cleanTotpSecret = String(totpSecret).trim();
       if (!isValidTotpSecret(cleanTotpSecret)) {
-        return NextResponse.json(
-          { error: "無効な2要素認証シークレット形式です。画面を再読み込みしてください" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "無効な2要素認証シークレット形式です。画面を再読み込みしてください" });
       }
       const verifyResult = verifyTotpCodeWithStep(String(totpCode), cleanTotpSecret, 1);
       if (!verifyResult.valid) {
@@ -233,10 +228,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           identifier: clientIp,
           ipAddress: clientIp,
         });
-        return NextResponse.json(
-          { error: "2要素認証コードが一致しません。スマホアプリに表示されている最新の6桁を入力してください" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "2要素認証コードが一致しません。スマホアプリに表示されている最新の6桁を入力してください" });
       }
       is2faEnabled = 1;
       finalTotpSecret = cleanTotpSecret;
@@ -255,7 +247,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
       if (Number(consumeResult.changes) !== 1) {
         db.exec("ROLLBACK;");
-        return NextResponse.json({ error: "この招待リンクは既に使用されています" }, { status: 410 });
+        return apiError({ status: 410, detail: "この招待リンクは既に使用されています" });
       }
 
       db.prepare(`
@@ -299,6 +291,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("招待受諾エラー:", error);
-    return NextResponse.json({ error: "初期セットアップ処理に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "初期セットアップ処理に失敗しました" });
   }
 }

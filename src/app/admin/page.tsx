@@ -18,7 +18,7 @@ import ProjectManagementSection from "@/components/admin/ProjectManagementSectio
 import MemberManagementSection from "@/components/admin/MemberManagementSection";
 import BackupManagementSection from "@/components/admin/BackupManagementSection";
 import { useUser } from "@/components/UserContext";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import {
   Project,
   getUserRoleType,

@@ -1,5 +1,6 @@
 // ユーザー（チームメンバー）一覧取得および新規追加API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import crypto from "node:crypto";
 import { getDb, getUserAccessibleProjectIds, setUserProjects } from "@/lib/db";
 import { getSessionUser, hashPassword } from "@/lib/auth";
@@ -17,7 +18,7 @@ export async function GET() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const db = getDb();
@@ -75,7 +76,7 @@ export async function GET() {
     return NextResponse.json(users);
   } catch (error) {
     console.error("ユーザー一覧取得エラー:", error);
-    return NextResponse.json({ error: "メンバー一覧の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバー一覧の取得に失敗しました" });
   }
 }
 
@@ -84,15 +85,12 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     const isAdmin = sessionUser.is_admin === 1;
     const isPmo = sessionUser.role_type === "pmo";
     if (!isAdmin && !isPmo) {
-      return NextResponse.json(
-        { error: "メンバーの追加には管理者（Admin）またはPMO権限が必要です" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "メンバーの追加には管理者（Admin）またはPMO権限が必要です" });
     }
 
     const db = getDb();
@@ -112,10 +110,7 @@ export async function POST(request: Request) {
 
     // PMOによるシステム管理者（Admin）権限付与は禁止
     if (!isAdmin && (roleType === "admin" || reqIsAdmin)) {
-      return NextResponse.json(
-        { error: "システム管理者（Admin）権限の付与はAdminのみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "システム管理者（Admin）権限の付与はAdminのみ実行できます" });
     }
 
     // PMOが指定できる所属プロジェクトは、PMO自身が参加しているプロジェクトのみに制限
@@ -132,20 +127,17 @@ export async function POST(request: Request) {
         .filter(Boolean)
         .find((pid) => !accessibleSet.has(pid));
       if (unauthorizedProjectId !== undefined) {
-        return NextResponse.json(
-          { error: "参加していないプロジェクトへメンバーを追加する権限はありません" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "参加していないプロジェクトへメンバーを追加する権限はありません" });
       }
     }
 
     if (!name || !String(name).trim()) {
-      return NextResponse.json({ error: "メンバー名は必須です" }, { status: 400 });
+      return apiError({ status: 400, detail: "メンバー名は必須です" });
     }
     const cleanName = String(name).trim();
     const nameLengthErr = validateMaxLength(cleanName, MAX_LENGTHS.USER_NAME, "メンバー名");
     if (nameLengthErr) {
-      return NextResponse.json({ error: nameLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: nameLengthErr });
     }
 
     const cleanLoginId = loginId && String(loginId).trim()
@@ -153,7 +145,7 @@ export async function POST(request: Request) {
       : `user_${Date.now()}`;
     const loginIdErr = validateLoginId(cleanLoginId);
     if (loginIdErr) {
-      return NextResponse.json({ error: loginIdErr }, { status: 400 });
+      return apiError({ status: 400, detail: loginIdErr });
     }
 
     // ログインIDの重複チェック
@@ -161,10 +153,7 @@ export async function POST(request: Request) {
       .prepare("SELECT id FROM users WHERE LOWER(login_id) = LOWER(?)")
       .get(cleanLoginId);
     if (existing) {
-      return NextResponse.json(
-        { error: `ログインID「${cleanLoginId}」は既に使用されています` },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: `ログインID「${cleanLoginId}」は既に使用されています` });
     }
 
     // パスワード省略時は推測不可能なランダムパスワードを自動生成（招待リンク受諾前の第三者ログインを防止）
@@ -175,7 +164,7 @@ export async function POST(request: Request) {
     if (hasExplicitPassword) {
       const passwordErr = validatePassword(rawPassword, MIN_LENGTHS.PASSWORD_DEFAULT);
       if (passwordErr) {
-        return NextResponse.json({ error: passwordErr }, { status: 400 });
+        return apiError({ status: 400, detail: passwordErr });
       }
     }
     const hashedPassword = hashPassword(rawPassword);
@@ -183,7 +172,7 @@ export async function POST(request: Request) {
     const cleanColor = color ? String(color).trim() : "#4f46e5";
     const colorErr = validateHexColor(cleanColor);
     if (colorErr) {
-      return NextResponse.json({ error: colorErr }, { status: 400 });
+      return apiError({ status: 400, detail: colorErr });
     }
 
     const cleanWeekStart = weekStart === "sunday" ? "sunday" : "monday";
@@ -207,7 +196,7 @@ export async function POST(request: Request) {
     const cleanRole = (role ? String(role) : defaultRoleLabel).trim() || defaultRoleLabel;
     const roleLengthErr = validateMaxLength(cleanRole, MAX_LENGTHS.USER_ROLE, "役割");
     if (roleLengthErr) {
-      return NextResponse.json({ error: roleLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: roleLengthErr });
     }
 
     const insert = db.prepare(`
@@ -259,6 +248,6 @@ export async function POST(request: Request) {
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
     console.error("ユーザー追加エラー:", error);
-    return NextResponse.json({ error: "メンバーの追加に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバーの追加に失敗しました" });
   }
 }

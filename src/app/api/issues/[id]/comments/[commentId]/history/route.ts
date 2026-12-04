@@ -1,5 +1,6 @@
 // 課題コメント編集履歴取得API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -12,7 +13,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id, commentId } = await params;
@@ -20,7 +21,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const commentIdNum = Number(commentId);
 
     if (!commentIdNum || isNaN(commentIdNum)) {
-      return NextResponse.json({ error: "不正なコメントIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "不正なコメントIDです" });
     }
 
     const db = getDb();
@@ -31,7 +32,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     ).get(isNumericIssue ? Number(id) : id) as { id: number; project_id: number } | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -44,10 +45,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "このコメントの履歴を閲覧する権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "このコメントの履歴を閲覧する権限がありません（プロジェクトメンバーではありません）" });
     }
 
     // 対象コメントの取得（現在の最新版）
@@ -71,7 +69,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     } | undefined;
 
     if (!comment) {
-      return NextResponse.json({ error: "対象のコメントが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のコメントが見つかりません" });
     }
 
     // 編集履歴（過去版）を取得（新しい順）
@@ -96,6 +94,6 @@ export async function GET(_request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("コメント履歴取得エラー:", error);
-    return NextResponse.json({ error: "コメント履歴の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "コメント履歴の取得に失敗しました" });
   }
 }

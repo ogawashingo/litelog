@@ -4,7 +4,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { MessageSquare, ArrowRight, Loader2 } from "lucide-react";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { useUser } from "./UserContext";
 import { formatTimestamp } from "@/lib/dateUtils";
 import { Comment } from "@/types";

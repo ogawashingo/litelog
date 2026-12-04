@@ -13,7 +13,7 @@ import {
   User,
   canManageIssues,
 } from "@/types";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { formatTimestamp, formatDueDateDisplay } from "@/lib/dateUtils";
 import ResolutionSelect from "@/components/ResolutionSelect";
 import UserSelect from "@/components/UserSelect";

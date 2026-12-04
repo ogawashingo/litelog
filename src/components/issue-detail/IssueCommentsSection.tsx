@@ -10,7 +10,7 @@ import {
   SystemSettings,
   User,
 } from "@/types";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { formatTimestamp } from "@/lib/dateUtils";
 import MentionTextarea from "@/components/MentionTextarea";
 import MentionText from "@/components/MentionText";

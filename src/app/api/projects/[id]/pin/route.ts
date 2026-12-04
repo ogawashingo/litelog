@@ -1,5 +1,6 @@
 // プロジェクトの個人別ピン留め設定API（ログインユーザーごとに上部固定を切り替え）
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { isArchivedProject } from "@/types";
@@ -13,16 +14,13 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なプロジェクトIDです" });
     }
 
     const db = getDb();
@@ -33,7 +31,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
       .get(projectId) as { id: number; key: string; name: string; is_archived: number } | undefined;
 
     if (!project) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
 
     // ログインユーザーが対象プロジェクトに参加しているか確認
@@ -42,10 +40,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
       .get(projectId, sessionUser.id) as { is_pinned: number; pinned_at: string | null } | undefined;
 
     if (!membership) {
-      return NextResponse.json(
-        { error: "参加していないプロジェクトはピン留めできません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "参加していないプロジェクトはピン留めできません" });
     }
 
     // リクエストボディの解析（ボディ空でもトグル動作できるように許容）
@@ -59,17 +54,14 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
         }
       }
     } catch {
-      return NextResponse.json({ error: "リクエスト形式が不正です" }, { status: 400 });
+      return apiError({ status: 400, detail: "リクエスト形式が不正です" });
     }
 
     const nextPinned = requestedPinned !== undefined ? (requestedPinned ? 1 : 0) : (membership.is_pinned ? 0 : 1);
 
     // アーカイブ済みプロジェクトは新規ピン留め不可（解除のみ許可）
     if (nextPinned === 1 && isArchivedProject(project)) {
-      return NextResponse.json(
-        { error: "アーカイブ済みのプロジェクトはピン留めできません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "アーカイブ済みのプロジェクトはピン留めできません" });
     }
 
     if (nextPinned === 1) {
@@ -93,10 +85,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("プロジェクトピン留め更新エラー:", error);
-    return NextResponse.json(
-      { error: "ピン留め設定の更新に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "ピン留め設定の更新に失敗しました" });
   }
 }
 

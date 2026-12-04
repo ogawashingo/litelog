@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./styles/theme-light-variants.css";
+import "./styles/theme-dark.css";
 import { UserProvider } from "@/components/UserContext";
 import Toast from "@/components/Toast";
 

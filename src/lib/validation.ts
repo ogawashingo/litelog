@@ -24,6 +24,18 @@ export const MIN_LENGTHS = {
 export const INVITATION_HOURS_MIN = 1;
 export const INVITATION_HOURS_MAX = 720;
 
+// 課題属性の許可値セット（API・バックエンド処理で共通利用）
+export const VALID_ISSUE_TYPES = new Set<string>(["task", "bug", "request", "other"]);
+export const VALID_STATUSES = new Set<string>(["open", "in_progress", "resolved", "closed"]);
+export const VALID_PRIORITIES = new Set<string>(["high", "medium", "low"]);
+export const VALID_RESOLUTIONS = new Set<string>([
+  "fixed",
+  "wont_fix",
+  "invalid",
+  "duplicated",
+  "cannot_reproduce",
+]);
+
 const DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 const LOGIN_ID_REGEX = /^[a-zA-Z0-9_\-]+$/;

@@ -81,3 +81,40 @@ export function apiSuccess<T>(data: T, init?: ResponseInit, request?: Request | 
     headers,
   });
 }
+
+// よく使われるHTTPエラーレスポンスのショートハンドヘルパー群
+export function apiUnauthorized(
+  detail: string = "ログインセッションが確認できません",
+  request?: Request | null
+): NextResponse {
+  return apiError({ status: 401, detail, code: "UNAUTHORIZED", request });
+}
+
+export function apiForbidden(
+  detail: string = "この操作を実行する権限がありません",
+  request?: Request | null
+): NextResponse {
+  return apiError({ status: 403, detail, code: "FORBIDDEN", request });
+}
+
+export function apiBadRequest(
+  detail: string,
+  request?: Request | null,
+  code: string = "BAD_REQUEST"
+): NextResponse {
+  return apiError({ status: 400, detail, code, request });
+}
+
+export function apiNotFound(
+  detail: string = "対象のリソースが見つかりません",
+  request?: Request | null
+): NextResponse {
+  return apiError({ status: 404, detail, code: "NOT_FOUND", request });
+}
+
+export function apiInternalError(
+  detail: string = "サーバー内部エラーが発生しました",
+  request?: Request | null
+): NextResponse {
+  return apiError({ status: 500, detail, code: "INTERNAL_ERROR", request });
+}

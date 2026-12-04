@@ -6,7 +6,7 @@ import { X, Check, Crown, ClipboardCheck, AlertCircle, Search } from "lucide-rea
 import { Project, User, canManageIssues } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
-import { getUserInitials } from "./UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 
 interface ProjectMemberUser extends User {
   is_member?: boolean;

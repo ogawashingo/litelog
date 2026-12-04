@@ -1,5 +1,6 @@
 // 初回セットアップ用管理者アカウント作成API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import {
@@ -22,10 +23,7 @@ export async function POST(request: Request) {
   try {
     // クロスオリジンからの勝手な初期管理者作成（セットアップ乗っ取りCSRF）を遮断
     if (!verifySameOriginRequest(request)) {
-      return NextResponse.json(
-        { error: "不正なオリジンからのリクエストです" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
     }
 
     const db = getDb();
@@ -33,10 +31,7 @@ export async function POST(request: Request) {
     // 既にユーザーが1人でも存在する場合は初回登録を拒否（セキュリティ対策）
     const userCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
     if (userCount.count > 0) {
-      return NextResponse.json(
-        { error: "既にユーザーが登録されているため、初回セットアップは利用できません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "既にユーザーが登録されているため、初回セットアップは利用できません" });
     }
 
     const body = await request.json();
@@ -48,19 +43,19 @@ export async function POST(request: Request) {
     const cleanPassword = String(password || "").trim();
 
     if (!cleanName) {
-      return NextResponse.json({ error: "お名前を入力してください" }, { status: 400 });
+      return apiError({ status: 400, detail: "お名前を入力してください" });
     }
     const nameLengthErr = validateMaxLength(cleanName, MAX_LENGTHS.USER_NAME, "お名前");
     if (nameLengthErr) {
-      return NextResponse.json({ error: nameLengthErr }, { status: 400 });
+      return apiError({ status: 400, detail: nameLengthErr });
     }
     const loginIdErr = validateLoginId(cleanLoginId);
     if (loginIdErr) {
-      return NextResponse.json({ error: loginIdErr }, { status: 400 });
+      return apiError({ status: 400, detail: loginIdErr });
     }
     const passwordErr = validatePassword(cleanPassword, MIN_LENGTHS.PASSWORD_DEFAULT);
     if (passwordErr) {
-      return NextResponse.json({ error: passwordErr }, { status: 400 });
+      return apiError({ status: 400, detail: passwordErr });
     }
 
     // パスワードをscryptでハッシュ化して管理者としてアトミックに保存（同時リクエスト競合防止）
@@ -72,10 +67,7 @@ export async function POST(request: Request) {
       const recheckCount = db.prepare("SELECT COUNT(*) as count FROM users").get() as { count: number };
       if (recheckCount.count > 0) {
         db.exec("ROLLBACK;");
-        return NextResponse.json(
-          { error: "既にユーザーが登録されているため、初回セットアップは利用できません" },
-          { status: 400 }
-        );
+        return apiError({ status: 400, detail: "既にユーザーが登録されているため、初回セットアップは利用できません" });
       }
 
       const insertUser = db.prepare(`
@@ -124,6 +116,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, authenticated: true, user });
   } catch (error) {
     console.error("初回管理者作成エラー:", error);
-    return NextResponse.json({ error: "管理者アカウントの作成に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "管理者アカウントの作成に失敗しました" });
   }
 }

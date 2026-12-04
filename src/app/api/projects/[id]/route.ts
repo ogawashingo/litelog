@@ -1,8 +1,16 @@
 // プロジェクト情報（プロジェクト名・テーマカラー）更新・削除API（管理者専用）
-import { NextResponse } from "next/server";
 import { getDb, canUserAccessProject, deleteAttachmentFilesOnDisk } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { MAX_LENGTHS, validateHexColor, validateMaxLength } from "@/lib/validation";
+import { logger } from "@/lib/logger";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiSuccess,
+  apiUnauthorized,
+} from "@/lib/apiResponse";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -13,22 +21,16 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiUnauthorized(undefined, request);
     }
     if (sessionUser.is_admin !== 1 && sessionUser.role_type !== "pmo") {
-      return NextResponse.json(
-        { error: "プロジェクトの設定変更は管理者（Admin）またはPMOのみ実行できます" },
-        { status: 403 }
-      );
+      return apiForbidden("プロジェクトの設定変更は管理者（Admin）またはPMOのみ実行できます", request);
     }
 
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiBadRequest("無効なプロジェクトIDです", request);
     }
 
     const db = getDb();
@@ -41,7 +43,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       .get(projectId) as { id: number; key: string; name: string; color: string; is_archived?: number } | undefined;
 
     if (!existing) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiNotFound("対象のプロジェクトが見つかりません", request);
     }
 
     // 参加権限チェック（Adminは全件、PMOは参加しているプロジェクトのみ変更可能）
@@ -53,10 +55,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       sessionUser.is_admin
     );
     if (!canAccess) {
-      return NextResponse.json(
-        { error: "このプロジェクトの設定を変更する権限がありません（参加していません）" },
-        { status: 403 }
-      );
+      return apiForbidden("このプロジェクトの設定を変更する権限がありません（参加していません）", request);
     }
 
     // 更新項目の決定
@@ -64,11 +63,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (name !== undefined) {
       const trimmedName = String(name).trim();
       if (!trimmedName) {
-        return NextResponse.json({ error: "プロジェクト名は空にできません" }, { status: 400 });
+        return apiBadRequest("プロジェクト名は空にできません", request);
       }
       const nameLengthErr = validateMaxLength(trimmedName, MAX_LENGTHS.PROJECT_NAME, "プロジェクト名");
       if (nameLengthErr) {
-        return NextResponse.json({ error: nameLengthErr }, { status: 400 });
+        return apiBadRequest(nameLengthErr, request);
       }
       nextName = trimmedName;
     }
@@ -78,7 +77,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       const trimmedColor = String(color).trim();
       const colorErr = validateHexColor(trimmedColor);
       if (colorErr) {
-        return NextResponse.json({ error: colorErr }, { status: 400 });
+        return apiBadRequest(colorErr, request);
       }
       nextColor = trimmedColor;
     }
@@ -111,13 +110,10 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       `)
       .get(projectId);
 
-    return NextResponse.json(updated);
+    return apiSuccess(updated, undefined, request);
   } catch (error) {
-    console.error("プロジェクト更新エラー:", error);
-    return NextResponse.json(
-      { error: "プロジェクト情報の更新に失敗しました" },
-      { status: 500 }
-    );
+    logger.error("プロジェクト更新エラー", { error });
+    return apiInternalError("プロジェクト情報の更新に失敗しました", request);
   }
 }
 
@@ -126,26 +122,20 @@ export async function PUT(request: Request, context: RouteParams) {
 }
 
 // プロジェクトの削除（Admin管理者のみ実行可能・関連する課題やコメントも一括削除）
-export async function DELETE(_request: Request, { params }: RouteParams) {
+export async function DELETE(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiUnauthorized(undefined, request);
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "プロジェクトの削除は管理者（Admin権限）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiForbidden("プロジェクトの削除は管理者（Admin権限）のみ実行できます", request);
     }
 
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiBadRequest("無効なプロジェクトIDです", request);
     }
 
     const db = getDb();
@@ -156,7 +146,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
       .get(projectId) as { id: number; key: string; name: string; color: string } | undefined;
 
     if (!existing) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiNotFound("対象のプロジェクトが見つかりません", request);
     }
 
     // 最低1件のプロジェクトは残す制約チェック
@@ -164,10 +154,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
       .prepare("SELECT COUNT(*) as count FROM projects")
       .get() as { count: number };
     if (totalRow.count <= 1) {
-      return NextResponse.json(
-        { error: "最低1件のプロジェクトが必要なため削除できません" },
-        { status: 400 }
-      );
+      return apiBadRequest("最低1件のプロジェクトが必要なため削除できません", request);
     }
 
     // 削除前に対象プロジェクト配下の課題・コメントに紐づく添付ファイル名を取得
@@ -209,16 +196,17 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     // ディスク上の添付ファイル実体をクリーンアップ
     deleteAttachmentFilesOnDisk(attachmentsToDelete.map((a) => a.stored_name));
 
-    return NextResponse.json({
-      success: true,
-      deletedProject: existing,
-      message: `プロジェクト [${existing.key}] 「${existing.name}」を削除しました`,
-    });
-  } catch (error) {
-    console.error("プロジェクト削除エラー:", error);
-    return NextResponse.json(
-      { error: "プロジェクトの削除に失敗しました" },
-      { status: 500 }
+    return apiSuccess(
+      {
+        success: true,
+        deletedProject: existing,
+        message: `プロジェクト [${existing.key}] 「${existing.name}」を削除しました`,
+      },
+      undefined,
+      request
     );
+  } catch (error) {
+    logger.error("プロジェクト削除エラー", { error });
+    return apiInternalError("プロジェクトの削除に失敗しました", request);
   }
 }

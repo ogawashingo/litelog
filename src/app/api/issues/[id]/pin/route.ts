@@ -1,5 +1,6 @@
 // 課題の個人別ピン留め設定API（ログインユーザーごとに課題一覧・ボード上部の固定を切り替え）
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -12,16 +13,13 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     const isNumeric = /^\d+$/.test(id);
     if (!id || !id.trim()) {
-      return NextResponse.json({ error: "無効な課題IDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な課題IDです" });
     }
 
     const db = getDb();
@@ -38,7 +36,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
       | undefined;
 
     if (!issue) {
-      return NextResponse.json({ error: "対象の課題が見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象の課題が見つかりません" });
     }
 
     // プロジェクトアクセス権チェック
@@ -51,10 +49,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
         sessionUser.is_admin
       )
     ) {
-      return NextResponse.json(
-        { error: "この課題をピン留めする権限がありません（プロジェクトメンバーではありません）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "この課題をピン留めする権限がありません（プロジェクトメンバーではありません）" });
     }
 
     // 現在のピン留め状態を取得
@@ -73,7 +68,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
         }
       }
     } catch {
-      return NextResponse.json({ error: "リクエスト形式が不正です" }, { status: 400 });
+      return apiError({ status: 400, detail: "リクエスト形式が不正です" });
     }
 
     const nextPinned =
@@ -87,10 +82,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
 
     // 完了済み（closed）課題は新規ピン留め不可（解除のみ許可）
     if (nextPinned === 1 && issue.status === "closed") {
-      return NextResponse.json(
-        { error: "完了済みの課題はピン留めできません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "完了済みの課題はピン留めできません" });
     }
 
     if (nextPinned === 1) {
@@ -118,10 +110,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("課題ピン留め更新エラー:", error);
-    return NextResponse.json(
-      { error: "課題のピン留め設定の更新に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "課題のピン留め設定の更新に失敗しました" });
   }
 }
 

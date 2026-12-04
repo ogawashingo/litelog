@@ -1,5 +1,6 @@
 // 課題複製API（POST /api/issues/[id]/duplicate、数値ID・課題キー両対応）
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { duplicateIssue } from "@/lib/issueDuplicate";
@@ -14,15 +15,12 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json(
-        { error: "ログインセッションが確認できません" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { id } = await params;
     if (!id || !id.trim()) {
-      return NextResponse.json({ error: "無効な課題IDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効な課題IDです" });
     }
 
     // リクエストボディ解析（空ボディもデフォルトオプションとして許容）
@@ -34,17 +32,11 @@ export async function POST(request: Request, { params }: RouteParams) {
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
           body = parsed as Record<string, unknown>;
         } else {
-          return NextResponse.json(
-            { error: "リクエスト形式が不正です" },
-            { status: 400 }
-          );
+          return apiError({ status: 400, detail: "リクエスト形式が不正です" });
         }
       }
     } catch {
-      return NextResponse.json(
-        { error: "リクエスト形式が不正です" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "リクエスト形式が不正です" });
     }
 
     const db = getDb();
@@ -73,7 +65,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
 
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status });
+      return apiError({ status: result.status, detail: result.error });
     }
 
     return NextResponse.json(
@@ -86,9 +78,6 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   } catch (error) {
     logger.error("課題複製エラー", { path: "/api/issues/[id]/duplicate", method: "POST" }, error);
-    return NextResponse.json(
-      { error: "課題の複製に失敗しました" },
-      { status: 500 }
-    );
+    return apiError({ status: 500, detail: "課題の複製に失敗しました" });
   }
 }

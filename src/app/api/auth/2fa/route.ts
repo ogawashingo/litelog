@@ -1,6 +1,7 @@
 // src/app/api/auth/2fa/route.ts
 // 2要素認証（TOTP）ログイン検証・セットアップ・有効化・無効化API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import {
@@ -33,25 +34,19 @@ import {
 export async function POST(request: Request) {
   try {
     if (!verifySameOriginRequest(request)) {
-      return NextResponse.json({ error: "不正なオリジンからのリクエストです" }, { status: 403 });
+      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
     }
     const db = getDb();
     const body = await request.json();
     const { tempToken, code } = body;
 
     if (!tempToken || !code) {
-      return NextResponse.json(
-        { error: "認証トークンと2要素認証コード（6桁）を入力してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "認証トークンと2要素認証コード（6桁）を入力してください" });
     }
 
     const userId = verifyTemp2faToken(tempToken);
     if (!userId) {
-      return NextResponse.json(
-        { error: "認証セッションの有効期限が切れました。再度ログインしてください" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "認証セッションの有効期限が切れました。再度ログインしてください" });
     }
 
     const userRow = db.prepare(`
@@ -75,10 +70,7 @@ export async function POST(request: Request) {
     } | undefined;
 
     if (!userRow || userRow.totp_enabled !== 1 || !userRow.totp_secret) {
-      return NextResponse.json(
-        { error: "2要素認証の設定が見つかりません" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "2要素認証の設定が見つかりません" });
     }
 
     const clientIp = getClientIp(request);
@@ -125,15 +117,9 @@ export async function POST(request: Request) {
         );
       }
       if (verifyResult.replayed) {
-        return NextResponse.json(
-          { error: "この2要素認証コードは既に使用されています。認証アプリに次のコードが表示されるまでお待ちください" },
-          { status: 401 }
-        );
+        return apiError({ status: 401, detail: "この2要素認証コードは既に使用されています。認証アプリに次のコードが表示されるまでお待ちください" });
       }
-      return NextResponse.json(
-        { error: "2要素認証コードが正しくありません。スマホの認証アプリをご確認ください" },
-        { status: 401 }
-      );
+      return apiError({ status: 401, detail: "2要素認証コードが正しくありません。スマホの認証アプリをご確認ください" });
     }
 
     // 使用済みタイムステップを記録（同一コードのリプレイ攻撃および一時トークンの再利用を防止）
@@ -173,7 +159,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ authenticated: true, user });
   } catch (error) {
     console.error("2FA検証エラー:", error);
-    return NextResponse.json({ error: "2要素認証の検証に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "2要素認証の検証に失敗しました" });
   }
 }
 
@@ -184,7 +170,7 @@ export async function GET() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが必要です" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが必要です" });
     }
 
     const secret = generateTotpSecret();
@@ -200,7 +186,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error("2FAセットアップ情報生成エラー:", error);
-    return NextResponse.json({ error: "2FA設定情報の生成に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "2FA設定情報の生成に失敗しました" });
   }
 }
 
@@ -211,22 +197,19 @@ export async function PUT(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが必要です" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが必要です" });
     }
 
     const body = await request.json();
     const { secret, code, password } = body;
 
     if (!secret || !code) {
-      return NextResponse.json({ error: "シークレットと6桁コードが必要です" }, { status: 400 });
+      return apiError({ status: 400, detail: "シークレットと6桁コードが必要です" });
     }
 
     const cleanSecret = String(secret).trim();
     if (!isValidTotpSecret(cleanSecret)) {
-      return NextResponse.json(
-        { error: "無効な2要素認証シークレット形式です。QRコードを再生成してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "無効な2要素認証シークレット形式です。QRコードを再生成してください" });
     }
 
     const db = getDb();
@@ -268,20 +251,14 @@ export async function PUT(request: Request) {
       .get(sessionUser.id) as { password: string; totp_enabled: number } | undefined;
 
     if (!currentUserRow) {
-      return NextResponse.json({ error: "ユーザーが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "ユーザーが見つかりません" });
     }
 
     // 離席中端末での無断2FA設定（ロックアウト攻撃）および既存2FA無断上書きを防ぐため、現在のパスワード照合を必須化
     if (!password) {
-      return NextResponse.json(
-        {
-          error:
-            currentUserRow.totp_enabled === 1
+      return apiError({ status: 400, detail: currentUserRow.totp_enabled === 1
               ? "既に2要素認証が有効です。再設定する場合は現在のパスワードを入力してください"
-              : "2要素認証を有効化するには現在のパスワードを入力してください",
-        },
-        { status: 400 }
-      );
+              : "2要素認証を有効化するには現在のパスワードを入力してください" });
     }
     if (!verifyPassword(String(password), currentUserRow.password)) {
       const nextPwLimit = recordAuthFailure(db, {
@@ -298,7 +275,7 @@ export async function PUT(request: Request) {
           { status: 429, headers: { "Retry-After": String(nextPwLimit.retryAfterSec) } }
         );
       }
-      return NextResponse.json({ error: "現在のパスワードが正しくありません" }, { status: 401 });
+      return apiError({ status: 401, detail: "現在のパスワードが正しくありません" });
     }
 
     const verifyResult = verifyTotpCodeWithStep(String(code), cleanSecret, 1);
@@ -317,10 +294,7 @@ export async function PUT(request: Request) {
           { status: 429, headers: { "Retry-After": String(nextTotpLimit.retryAfterSec) } }
         );
       }
-      return NextResponse.json(
-        { error: "認証コードが一致しません。スマホアプリに表示されている最新の6桁を入力してください" },
-        { status: 400 }
-      );
+      return apiError({ status: 400, detail: "認証コードが一致しません。スマホアプリに表示されている最新の6桁を入力してください" });
     }
 
     resetAuthRateLimit(db, {
@@ -347,7 +321,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ success: true, message: "2要素認証を有効化しました" });
   } catch (error) {
     console.error("2FA有効化エラー:", error);
-    return NextResponse.json({ error: "2要素認証の有効化に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "2要素認証の有効化に失敗しました" });
   }
 }
 
@@ -358,7 +332,7 @@ export async function DELETE(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが必要です" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが必要です" });
     }
 
     const body = await request.json();
@@ -397,7 +371,7 @@ export async function DELETE(request: Request) {
           { status: 429, headers: { "Retry-After": String(nextLimit.retryAfterSec) } }
         );
       }
-      return NextResponse.json({ error: "パスワードが正しくありません" }, { status: 401 });
+      return apiError({ status: 401, detail: "パスワードが正しくありません" });
     }
 
     resetAuthRateLimit(db, {
@@ -419,6 +393,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true, message: "2要素認証を解除しました" });
   } catch (error) {
     console.error("2FA無効化エラー:", error);
-    return NextResponse.json({ error: "2要素認証の解除に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "2要素認証の解除に失敗しました" });
   }
 }

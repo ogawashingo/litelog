@@ -1,5 +1,6 @@
 // プロジェクト参加メンバー一覧取得・更新API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject, setProjectMembers, getProjectMemberUsers } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { isArchivedProject } from "@/types";
@@ -14,19 +15,19 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なプロジェクトIDです" });
     }
 
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const db = getDb();
     // プロジェクトの存在確認
     const project = db.prepare("SELECT id, key, name FROM projects WHERE id = ?").get(projectId);
     if (!project) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
 
     // アクセス権限チェック（Admin/PMOまたはプロジェクト参加者）
@@ -38,10 +39,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       sessionUser.is_admin
     );
     if (!canAccess) {
-      return NextResponse.json(
-        { error: "このプロジェクトのメンバー情報を閲覧する権限がありません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "このプロジェクトのメンバー情報を閲覧する権限がありません" });
     }
 
     // 参加中のメンバー一覧
@@ -71,7 +69,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("プロジェクトメンバー取得エラー:", error);
-    return NextResponse.json({ error: "メンバー情報の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバー情報の取得に失敗しました" });
   }
 }
 
@@ -81,21 +79,18 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const { id } = await params;
     const projectId = Number(id);
     if (!projectId || isNaN(projectId)) {
-      return NextResponse.json({ error: "無効なプロジェクトIDです" }, { status: 400 });
+      return apiError({ status: 400, detail: "無効なプロジェクトIDです" });
     }
 
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     // 権限チェック: AdminまたはPMOのみメンバー変更可能
     const isManager = sessionUser.is_admin === 1 || sessionUser.role_type === "pmo";
     if (!isManager) {
-      return NextResponse.json(
-        { error: "プロジェクト参加メンバーの変更は管理者（Admin）またはPMOのみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "プロジェクト参加メンバーの変更は管理者（Admin）またはPMOのみ実行できます" });
     }
 
     const db = getDb();
@@ -103,14 +98,11 @@ export async function PUT(request: Request, { params }: RouteParams) {
       .prepare("SELECT id, key, name, COALESCE(is_archived, 0) AS is_archived FROM projects WHERE id = ?")
       .get(projectId) as { id: number; key: string; name: string; is_archived?: number } | undefined;
     if (!project) {
-      return NextResponse.json({ error: "対象のプロジェクトが見つかりません" }, { status: 404 });
+      return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
 
     if (isArchivedProject(project)) {
-      return NextResponse.json(
-        { error: "このプロジェクトはアーカイブされているため、参加メンバーを変更できません（読み取り専用）" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "このプロジェクトはアーカイブされているため、参加メンバーを変更できません（読み取り専用）" });
     }
 
     // 参加権限チェック（Adminは全件、PMOは参加しているプロジェクトのみメンバー変更可能）
@@ -122,17 +114,14 @@ export async function PUT(request: Request, { params }: RouteParams) {
       sessionUser.is_admin
     );
     if (!canAccess) {
-      return NextResponse.json(
-        { error: "参加していないプロジェクトのメンバーを変更する権限はありません" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "参加していないプロジェクトのメンバーを変更する権限はありません" });
     }
 
     const body = await request.json();
     const { userIds } = body;
 
     if (!Array.isArray(userIds)) {
-      return NextResponse.json({ error: "userIds は配列で指定してください" }, { status: 400 });
+      return apiError({ status: 400, detail: "userIds は配列で指定してください" });
     }
 
     let targetUserIds = userIds.map(Number).filter(Boolean);
@@ -161,7 +150,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
     });
   } catch (error) {
     console.error("プロジェクトメンバー更新エラー:", error);
-    return NextResponse.json({ error: "メンバー情報の更新に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "メンバー情報の更新に失敗しました" });
   }
 }
 

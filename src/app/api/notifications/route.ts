@@ -1,5 +1,6 @@
 // 通知一覧取得・既読化・削除API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, getUserAccessibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -8,7 +9,7 @@ export async function GET(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { searchParams } = new URL(request.url);
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("通知一覧取得エラー:", error);
-    return NextResponse.json({ error: "通知一覧の取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "通知一覧の取得に失敗しました" });
   }
 }
 
@@ -82,7 +83,7 @@ export async function PATCH(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const db = getDb();
@@ -109,10 +110,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true, message: "通知を既読にしました" });
     }
 
-    return NextResponse.json({ error: "id または all パラメータが必要です" }, { status: 400 });
+    return apiError({ status: 400, detail: "id または all パラメータが必要です" });
   } catch (error) {
     console.error("通知既読化エラー:", error);
-    return NextResponse.json({ error: "通知の更新に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "通知の更新に失敗しました" });
   }
 }
 
@@ -121,7 +122,7 @@ export async function DELETE(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
 
     const { searchParams } = new URL(request.url);
@@ -144,9 +145,9 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: true, message: "通知を削除しました" });
     }
 
-    return NextResponse.json({ error: "id または all パラメータが必要です" }, { status: 400 });
+    return apiError({ status: 400, detail: "id または all パラメータが必要です" });
   } catch (error) {
     console.error("通知削除エラー:", error);
-    return NextResponse.json({ error: "通知の削除に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "通知の削除に失敗しました" });
   }
 }

@@ -1,5 +1,6 @@
 // 最近のアクティビティ取得API
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject, getUserAccessibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
@@ -7,7 +8,7 @@ export async function GET(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     const db = getDb();
     const { searchParams } = new URL(request.url);
@@ -24,10 +25,7 @@ export async function GET(request: Request) {
         sessionUser.is_admin
       );
       if (!canAccess) {
-        return NextResponse.json(
-          { error: "このプロジェクトのアクティビティを閲覧する権限がありません" },
-          { status: 403 }
-        );
+        return apiError({ status: 403, detail: "このプロジェクトのアクティビティを閲覧する権限がありません" });
       }
     }
 
@@ -137,6 +135,6 @@ export async function GET(request: Request) {
     return NextResponse.json(activities);
   } catch (error) {
     console.error("アクティビティ取得エラー:", error);
-    return NextResponse.json({ error: "アクティビティの取得に失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "アクティビティの取得に失敗しました" });
   }
 }

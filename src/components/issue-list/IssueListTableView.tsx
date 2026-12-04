@@ -13,7 +13,7 @@ import {
   User,
 } from "@/types";
 import { ISSUE_STATUS_CONFIG } from "@/components/IssueBadge";
-import { getUserInitials } from "@/components/UserManageModal";
+import { getUserInitials } from "@/lib/userUtils";
 import { DatePicker } from "@/components/DatePicker";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
 import IssueAlertBadge from "@/components/IssueAlertBadge";

@@ -1,5 +1,6 @@
 // データバックアップ・インポートAPI（管理者専用・パスワード保護対応）
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/apiResponse";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
@@ -12,13 +13,14 @@ import {
 } from "@/lib/auth";
 import { isSafeStoredAttachmentName } from "@/lib/attachmentPolicy";
 import { isValidTotpSecret } from "@/lib/totp";
-import { validateHexColor } from "@/lib/validation";
+import {
+  VALID_ISSUE_TYPES,
+  VALID_PRIORITIES,
+  VALID_RESOLUTIONS,
+  VALID_STATUSES,
+  validateHexColor,
+} from "@/lib/validation";
 import { isArchivedProject } from "@/types";
-
-const VALID_ISSUE_TYPES = new Set(["task", "bug", "request", "other"]);
-const VALID_STATUSES = new Set(["open", "in_progress", "resolved", "closed"]);
-const VALID_PRIORITIES = new Set(["high", "medium", "low"]);
-const VALID_RESOLUTIONS = new Set(["fixed", "wont_fix", "invalid", "duplicated", "cannot_reproduce"]);
 
 const PUBLIC_SETTING_KEYS = new Set([
   "timezone",
@@ -40,13 +42,10 @@ export async function GET() {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "データのバックアップ（エクスポート）は管理者（Admin権限）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "データのバックアップ（エクスポート）は管理者（Admin権限）のみ実行できます" });
     }
 
     const db = getDb();
@@ -86,7 +85,7 @@ export async function GET() {
     return NextResponse.json(backupData);
   } catch (error) {
     console.error("エクスポートエラー:", error);
-    return NextResponse.json({ error: "データのエクスポートに失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "データのエクスポートに失敗しました" });
   }
 }
 
@@ -95,13 +94,10 @@ export async function POST(request: Request) {
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
-      return NextResponse.json({ error: "ログインセッションが確認できません" }, { status: 401 });
+      return apiError({ status: 401, detail: "ログインセッションが確認できません" });
     }
     if (sessionUser.is_admin !== 1) {
-      return NextResponse.json(
-        { error: "データの復元（インポート）は管理者（Admin権限）のみ実行できます" },
-        { status: 403 }
-      );
+      return apiError({ status: 403, detail: "データの復元（インポート）は管理者（Admin権限）のみ実行できます" });
     }
 
     const db = getDb();
@@ -109,7 +105,7 @@ export async function POST(request: Request) {
     const { users, projects, issues, issueHistories, comments, commentHistories, commentReactions, activities, attachments, projectMembers, settings } = body;
 
     if (!Array.isArray(projects) || !Array.isArray(issues)) {
-      return NextResponse.json({ error: "有効なバックアップデータ形式ではありません" }, { status: 400 });
+      return apiError({ status: 400, detail: "有効なバックアップデータ形式ではありません" });
     }
 
     // 既存ユーザーのパスワードハッシュおよび2FA設定を退避（バックアップJSONには秘密情報が含まれないため復元時に引き継ぐ）
@@ -555,6 +551,6 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     console.error("インポートエラー:", error);
-    return NextResponse.json({ error: "データのインポートに失敗しました" }, { status: 500 });
+    return apiError({ status: 500, detail: "データのインポートに失敗しました" });
   }
 }
