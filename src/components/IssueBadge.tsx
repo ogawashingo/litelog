@@ -117,7 +117,7 @@ export function TypeBadge({
           value={type}
           onChange={(e) => onChange(e.target.value as IssueType)}
           onClick={(e) => e.stopPropagation()}
-          className="appearance-none bg-transparent text-inherit text-xs font-semibold pl-6 pr-5 py-0.5 cursor-pointer rounded-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-1"
+          className="compact-select type-badge-select appearance-none bg-transparent text-inherit text-xs font-semibold pl-6 pr-5 py-0.5 cursor-pointer rounded-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-1"
         >
           <option value="task" className="text-slate-900 bg-white">
             タスク

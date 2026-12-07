@@ -168,7 +168,7 @@ export default function IssueSummaryToolbar({
               }
               onQuickStatusChange(nextStatus);
             }}
-            className={`bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden ${
+            className={`compact-select bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden ${
               isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
             }`}
           >
@@ -252,7 +252,7 @@ export default function IssueSummaryToolbar({
               value={activeIssue.assignee_id ? String(activeIssue.assignee_id) : ""}
               disabled={isProjectArchived}
               onChange={(e) => onQuickAssigneeChange(e.target.value)}
-              className={`bg-transparent text-xs font-medium text-slate-800 focus:outline-hidden truncate w-full ${
+              className={`compact-select bg-transparent text-xs font-medium text-slate-800 focus:outline-hidden truncate w-full ${
                 isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
               }`}
             >
@@ -273,7 +273,7 @@ export default function IssueSummaryToolbar({
             value={activeIssue.priority}
             disabled={isProjectArchived}
             onChange={(e) => onQuickPriorityChange(e.target.value as IssuePriority)}
-            className={`bg-transparent text-xs font-bold focus:outline-hidden ${
+            className={`compact-select bg-transparent text-xs font-bold focus:outline-hidden ${
               isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
             } ${
               activeIssue.priority === "high"

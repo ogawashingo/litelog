@@ -215,16 +215,16 @@
   color: #ffffff !important;
 }
 
-/* 入力フォーム（input, select, textarea）のダークテーマ化 */
+/* 入力フォーム（input, select, textarea）のダークテーマ化（種別バッジ内セレクトは親カラー維持のため除外） */
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
-[data-theme="dark"] select,
+[data-theme="dark"] select:not(.type-badge-select),
 [data-theme="dark"] textarea {
   background-color: #161622 !important;
   color: #f4f4f8 !important;
   border-color: #313146 !important;
 }
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
-[data-theme="dark"] select:focus,
+[data-theme="dark"] select:not(.type-badge-select):focus,
 [data-theme="dark"] textarea:not(.mention-editor-textarea):focus {
   border-color: #6366f1 !important;
   background-color: #1a1a28 !important;

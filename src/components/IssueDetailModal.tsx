@@ -238,48 +238,61 @@ export default function IssueDetailModal({
         className="bg-white sm:rounded-xl shadow-2xl border border-gray-200 w-full max-w-full sm:max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ヘッダー（スマホで絶対にはみ出さず、戻るボタン＆✕ボタンを常時確保） */}
-        <div className="bg-gray-100 border-b border-gray-200 px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shrink-0 gap-2 max-w-full overflow-hidden">
-          {/* 左側: モバイル用「戻る」ボタン ＆ 種別・キー・プロジェクト名 */}
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+        {/* ヘッダー（スマホでは上段に「戻る・種別・課題ID・✕」、下段に操作アクションを配置し課題IDの見切れを防止） */}
+        <div className="bg-gray-100 border-b border-gray-200 px-3 sm:px-6 py-2 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between shrink-0 gap-1.5 sm:gap-2 max-w-full overflow-hidden">
+          {/* 上段（PCでは左側）: モバイル用「戻る」ボタン ＆ 種別・キー・プロジェクト名 ＆ モバイル用閉じる✕ボタン */}
+          <div className="flex items-center justify-between gap-2 min-w-0 sm:flex-1">
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-slate-700 hover:bg-gray-200 active:bg-gray-300 font-bold text-xs sm:hidden shrink-0 cursor-pointer"
+                title="一覧へ戻る"
+                aria-label="一覧へ戻る"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>戻る</span>
+              </button>
+
+              <TypeBadge
+                type={ctrl.isEditing ? ctrl.editType : activeIssue.issue_type}
+                disabled={isProjectArchived}
+                onChange={(nextType) => {
+                  if (ctrl.isEditing) {
+                    ctrl.setEditType(nextType);
+                  } else {
+                    ctrl.handleQuickTypeChange(nextType);
+                  }
+                }}
+              />
+              <ResolutionBadge
+                resolution={ctrl.isEditing ? ctrl.editResolution : activeIssue.resolution}
+                className="hidden sm:inline-flex"
+              />
+              <span className="font-bold text-gray-800 text-sm font-mono tracking-wide shrink-0 whitespace-nowrap">
+                {activeIssue.issue_key}
+              </span>
+              {activeIssue.project_name && (
+                <span className="hidden sm:inline-block text-xs bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 truncate max-w-[160px] md:max-w-none">
+                  {activeIssue.project_name}
+                </span>
+              )}
+            </div>
+
+            {/* モバイル用 閉じる✕ボタン（上段右端に常時確保） */}
             <button
               type="button"
               onClick={onClose}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-slate-700 hover:bg-gray-200 active:bg-gray-300 font-bold text-xs sm:hidden shrink-0 cursor-pointer"
-              title="一覧へ戻る"
-              aria-label="一覧へ戻る"
+              className="sm:hidden p-1.5 rounded-lg text-gray-600 hover:bg-gray-200 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
+              title="閉じる"
+              aria-label="閉じる"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>戻る</span>
+              <X className="w-5 h-5" />
             </button>
-
-            <TypeBadge
-              type={ctrl.isEditing ? ctrl.editType : activeIssue.issue_type}
-              disabled={isProjectArchived}
-              onChange={(nextType) => {
-                if (ctrl.isEditing) {
-                  ctrl.setEditType(nextType);
-                } else {
-                  ctrl.handleQuickTypeChange(nextType);
-                }
-              }}
-            />
-            <ResolutionBadge
-              resolution={ctrl.isEditing ? ctrl.editResolution : activeIssue.resolution}
-              className="hidden sm:inline-flex"
-            />
-            <span className="font-bold text-gray-800 text-xs sm:text-sm tracking-wide shrink-0 whitespace-nowrap">
-              {activeIssue.issue_key}
-            </span>
-            {activeIssue.project_name && (
-              <span className="hidden sm:inline-block text-xs bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 truncate max-w-[160px] md:max-w-none">
-                {activeIssue.project_name}
-              </span>
-            )}
           </div>
 
-          {/* 右側: 各種アクションボタン ＆ 閉じる✕ボタン */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* 下段（PCでは右側）: 各種アクションボタン ＆ PC用閉じる✕ボタン */}
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap shrink-0">
             <IssueDetailHeaderActions
               variant="modal"
               issue={activeIssue}
@@ -303,7 +316,7 @@ export default function IssueDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
+              className="hidden sm:inline-flex p-1.5 rounded-lg text-gray-600 hover:bg-gray-200 hover:text-gray-900 transition-colors cursor-pointer shrink-0"
               title="閉じる"
               aria-label="閉じる"
             >
