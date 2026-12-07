@@ -3,7 +3,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { GitBranch, Calendar, Clock } from "lucide-react";
+import { GitBranch, Calendar, Clock, ChevronDown } from "lucide-react";
 import {
   Issue,
   IssuePriority,
@@ -64,6 +64,19 @@ export default function IssueSummaryToolbar({
 }: IssueSummaryToolbarProps) {
   const isModal = variant === "modal";
   const pillBg = isModal ? "bg-white" : "bg-slate-50";
+
+  // ネイティブ <select> のOS依存の上寄りズレ・矢印重複を防ぐための表示ラベル
+  const statusLabels: Record<IssueStatus, string> = {
+    open: "未対応",
+    in_progress: "処理中",
+    resolved: "処理済み",
+    closed: "完了",
+  };
+  const priorityLabels: Record<IssuePriority, string> = {
+    high: "↑ 高",
+    medium: "→ 中",
+    low: "↓ 低",
+  };
 
   return (
     <div
@@ -139,10 +152,19 @@ export default function IssueSummaryToolbar({
 
       {/* 下段: 全属性スリムツールバー（状態・完了理由・担当者・優先度・期間・登録日時） */}
       <div className="flex items-center gap-2 flex-wrap text-xs pt-0.5">
-        {/* 状態セレクター */}
-        <div className={`h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs`}>
+        {/* 状態セレクター（見た目用span＋透明select重ねでOS依存の縦ズレ・二重矢印を解消） */}
+        <div
+          className={`relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+          }`}
+        >
           <span className="text-[10px] text-slate-500 font-bold shrink-0">状態:</span>
+          <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
+            {statusLabels[activeIssue.status]}
+          </span>
+          <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 ml-0.5" />
           <select
+            aria-label="状態"
             value={activeIssue.status}
             disabled={isProjectArchived}
             onChange={(e) => {
@@ -168,8 +190,8 @@ export default function IssueSummaryToolbar({
               }
               onQuickStatusChange(nextStatus);
             }}
-            className={`compact-select bg-transparent text-xs font-bold text-slate-800 focus:outline-hidden ${
-              isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+            className={`compact-select absolute inset-0 w-full h-full opacity-0 ${
+              isProjectArchived ? "cursor-not-allowed" : "cursor-pointer"
             }`}
           >
             <option value="open">未対応</option>
@@ -241,19 +263,28 @@ export default function IssueSummaryToolbar({
             />
           </div>
         ) : (
-          <div className="h-8 flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 shadow-2xs max-w-[130px] sm:max-w-[160px]">
+          <div
+            className={`relative h-8 flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 shadow-2xs max-w-[140px] sm:max-w-[170px] transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+              isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+            }`}
+          >
             <div
               style={{ backgroundColor: currentAssignee?.color || "#9ca3af" }}
               className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[8px] font-bold shrink-0"
             >
               {getUserInitials(currentAssignee?.name)}
             </div>
+            <span className="text-xs font-medium text-slate-800 truncate min-w-0 flex-1">
+              {currentAssignee?.name || "未割当"}
+            </span>
+            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             <select
+              aria-label="担当者"
               value={activeIssue.assignee_id ? String(activeIssue.assignee_id) : ""}
               disabled={isProjectArchived}
               onChange={(e) => onQuickAssigneeChange(e.target.value)}
-              className={`compact-select bg-transparent text-xs font-medium text-slate-800 focus:outline-hidden truncate w-full ${
-                isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+              className={`compact-select absolute inset-0 w-full h-full opacity-0 ${
+                isProjectArchived ? "cursor-not-allowed" : "cursor-pointer"
               }`}
             >
               <option value="">未割当</option>
@@ -267,20 +298,31 @@ export default function IssueSummaryToolbar({
         )}
 
         {/* 優先度セレクター */}
-        <div className={`h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs`}>
+        <div
+          className={`relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+          }`}
+        >
           <span className="text-[10px] text-slate-500 font-bold shrink-0">優先度:</span>
-          <select
-            value={activeIssue.priority}
-            disabled={isProjectArchived}
-            onChange={(e) => onQuickPriorityChange(e.target.value as IssuePriority)}
-            className={`compact-select bg-transparent text-xs font-bold focus:outline-hidden ${
-              isProjectArchived ? "cursor-not-allowed opacity-70" : "cursor-pointer"
-            } ${
+          <span
+            className={`text-xs font-bold whitespace-nowrap ${
               activeIssue.priority === "high"
                 ? "text-rose-600"
                 : activeIssue.priority === "medium"
                 ? "text-amber-600"
                 : "text-slate-600"
+            }`}
+          >
+            {priorityLabels[activeIssue.priority]}
+          </span>
+          <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 ml-0.5" />
+          <select
+            aria-label="優先度"
+            value={activeIssue.priority}
+            disabled={isProjectArchived}
+            onChange={(e) => onQuickPriorityChange(e.target.value as IssuePriority)}
+            className={`compact-select absolute inset-0 w-full h-full opacity-0 ${
+              isProjectArchived ? "cursor-not-allowed" : "cursor-pointer"
             }`}
           >
             <option value="high">↑ 高</option>
