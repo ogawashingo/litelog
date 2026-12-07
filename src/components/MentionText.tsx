@@ -20,7 +20,8 @@ interface MentionTextProps {
 function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
     navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -88,7 +89,10 @@ function ImageNodeView({ url, alt }: { url: string; alt: string }) {
               alt={alt || "添付画像"}
               loading="lazy"
               onError={() => setHasError(true)}
-              onClick={() => setIsOpen(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(true);
+              }}
               className="max-h-80 max-w-full block object-contain bg-slate-50 hover:opacity-95 transition-opacity"
             />
             <span className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/70 text-white text-[10px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 pointer-events-none">
@@ -104,8 +108,12 @@ function ImageNodeView({ url, alt }: { url: string; alt: string }) {
       {/* 拡大ライトボックスモーダル */}
       {isOpen && (
         <div
+          data-lightbox="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 cursor-zoom-out animate-fadeIn"
-          onClick={() => setIsOpen(false)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsOpen(false);
+          }}
         >
           <div
             className="relative max-w-5xl max-h-[90vh] flex flex-col items-center cursor-default"
@@ -239,6 +247,7 @@ function renderInlineNode(
           href={node.url}
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
+          onClick={(e) => e.stopPropagation()}
           className="autolink-url inline-flex items-baseline gap-0.5 text-indigo-600 hover:text-indigo-800 underline decoration-indigo-300 underline-offset-2 hover:decoration-indigo-600 transition-colors"
         >
           <span>{node.text}</span>

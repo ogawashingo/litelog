@@ -6,6 +6,7 @@ import {
   History,
   PlusCircle,
   CheckCircle,
+  CheckCircle2,
   MessageSquare,
   Trash2,
   Edit3,
@@ -17,6 +18,7 @@ import { Activity, Issue, Project, CommentReaction } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
 import { useUser } from "./UserContext";
 import CommentReactionBar from "./CommentReactionBar";
+import MentionText from "./MentionText";
 import {
   formatActivityTimestamp,
   formatTimestamp,
@@ -32,12 +34,13 @@ interface ActivityListProps {
   targetHeight?: number | null;
 }
 
-// アクティビティ文言から課題キー・件名・変更差分バッジ（[ 状態: ... ] 等）を抽出するヘルパー
-function parseActivityDetails(act: Activity): {
+// アクティビティ文言から課題キー・件名・変更差分バッジ（[ 状態: ... ] 等）・完了遷移フラグを抽出するヘルパー
+export function parseActivityDetails(act: Activity): {
   issueKey: string | null;
   issueTitle: string | null;
   diffBadges: string[];
   cleanMessage: string;
+  isCompletedUpdate: boolean;
 } {
   let issueKey = act.issue_key || null;
   let issueTitle = act.issue_title || null;
@@ -58,11 +61,20 @@ function parseActivityDetails(act: Activity): {
   }
 
   const diffBadges: string[] = [];
+  let isCompletedUpdate = false;
 
   if (act.action_type === "status_changed") {
-    const stMatch = raw.match(/状態を「([^」]+)」から「([^」]+)」に変更/);
+    const stMatch = raw.match(/(?:状態|ステータス)を「([^」]+)」から「([^」]+)」に変更/);
     if (stMatch) {
       diffBadges.push(`[ 状態: ${stMatch[1]} → ${stMatch[2]} ]`);
+      if (stMatch[2] === "完了") {
+        isCompletedUpdate = true;
+        // 完了理由が括弧書きで含まれている場合はあわせて表示（例: （完了理由: 対応済み） / （対応しない））
+        const reasonMatch = raw.match(/（(?:完了理由:\s*)?([^）]+)）/);
+        if (reasonMatch) {
+          diffBadges.push(`[ 完了理由: ${reasonMatch[1].trim()} ]`);
+        }
+      }
     }
   } else if (act.action_type === "updated") {
     const assigneeMatch = raw.match(/担当者を「([^」]+)」に設定/);
@@ -90,6 +102,7 @@ function parseActivityDetails(act: Activity): {
     issueTitle,
     diffBadges,
     cleanMessage: raw,
+    isCompletedUpdate,
   };
 }
 
@@ -101,9 +114,10 @@ export default function ActivityList({
   onSelectIssue,
   targetHeight,
 }: ActivityListProps) {
-  const { settings, currentUser } = useUser();
+  const { settings, currentUser, users } = useUser();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [onlyCompleted, setOnlyCompleted] = useState(false);
   const [loadingIssueId, setLoadingIssueId] = useState<number | null>(null);
   const [localActivities, setLocalActivities] = useState<Activity[]>(activities);
 
@@ -125,7 +139,20 @@ export default function ActivityList({
   };
 
   // アクションタイプ別のアイコンと本家Backlog風アクションバッジ設定
-  const getActionMeta = (actionType: Activity["action_type"]) => {
+  const getActionMeta = (
+    actionType: Activity["action_type"],
+    isCompletedUpdate = false
+  ) => {
+    if (actionType === "status_changed" && isCompletedUpdate) {
+      return {
+        icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />,
+        particle: "課題を",
+        badgeLabel: "完了",
+        badgeClass:
+          "activity-completed-badge bg-emerald-100 text-emerald-800 border-emerald-300",
+      };
+    }
+
     switch (actionType) {
       case "created":
         return {
@@ -167,7 +194,7 @@ export default function ActivityList({
   };
 
   // ダッシュボード選択プロジェクトに応じたアクティビティの絞り込み（未選択時は全件表示）
-  const filteredActivities = useMemo(() => {
+  const projectFilteredActivities = useMemo(() => {
     if (!selectedProjectId) return localActivities;
 
     const targetProj = projects.find((p) => p.id === selectedProjectId);
@@ -184,30 +211,74 @@ export default function ActivityList({
     });
   }, [localActivities, selectedProjectId, projects]);
 
+  // 完了になったアクティビティ件数を集計
+  const completedCount = useMemo(() => {
+    return projectFilteredActivities.filter(
+      (act) => parseActivityDetails(act).isCompletedUpdate
+    ).length;
+  }, [projectFilteredActivities]);
+
+  // 「完了のみ」フィルタを適用した表示対象アクティビティ
+  const filteredActivities = useMemo(() => {
+    if (!onlyCompleted) return projectFilteredActivities;
+    return projectFilteredActivities.filter(
+      (act) => parseActivityDetails(act).isCompletedUpdate
+    );
+  }, [projectFilteredActivities, onlyCompleted]);
+
   // 日付（YYYY年M月D日(曜日)）ごとにアクティビティをグルーピング
   const groupedTimeline = useMemo(() => {
     const groups: {
       dateKey: string;
       dateLabel: string;
       items: Activity[];
+      completedInGroup: number;
     }[] = [];
 
     for (const act of filteredActivities) {
       const { dateKey, dateLabel } = getActivityDateGroup(act.created_at, settings);
+      const isCompleted = parseActivityDetails(act).isCompletedUpdate;
       const lastGroup = groups[groups.length - 1];
       if (!lastGroup || lastGroup.dateKey !== dateKey) {
         groups.push({
           dateKey,
           dateLabel,
           items: [act],
+          completedInGroup: isCompleted ? 1 : 0,
         });
       } else {
         lastGroup.items.push(act);
+        if (isCompleted) {
+          lastGroup.completedInGroup += 1;
+        }
       }
     }
 
     return groups;
   }, [filteredActivities, settings]);
+
+  // コメント内の課題キーリンククリック時に詳細モーダルを開く処理
+  const handleOpenIssueByKey = async (clickedKey: string) => {
+    if (!onSelectIssue || !clickedKey) return;
+
+    const localFound = issues.find((i) => i.issue_key === clickedKey);
+    if (localFound) {
+      onSelectIssue(localFound);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/issues/${encodeURIComponent(clickedKey)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.issue) {
+          onSelectIssue(data.issue);
+        }
+      }
+    } catch (err) {
+      console.error("コメント内リンクからの課題取得エラー:", err);
+    }
+  };
 
   // アクティビティ内の課題クリック時に詳細モーダルを開く処理
   const handleOpenIssue = async (act: Activity, fallbackKey: string | null) => {
@@ -278,6 +349,37 @@ export default function ActivityList({
             {filteredActivities.length}
           </span>
         </div>
+
+        {/* 完了になった更新のみを素早く確認できるトグルフィルタ */}
+        {(completedCount > 0 || onlyCompleted) && (
+          <button
+            type="button"
+            onClick={() => setOnlyCompleted((prev) => !prev)}
+            aria-pressed={onlyCompleted}
+            title={
+              onlyCompleted
+                ? "すべての更新を表示する"
+                : "完了になった更新だけを表示する"
+            }
+            className={`activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+              onlyCompleted
+                ? "is-active bg-emerald-600 text-white border-emerald-700 shadow-2xs hover:bg-emerald-700"
+                : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>完了のみ</span>
+            <span
+              className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+                onlyCompleted
+                  ? "bg-white/20 text-white"
+                  : "bg-emerald-100 text-emerald-800"
+              }`}
+            >
+              {completedCount}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* タイムライン本体 */}
@@ -289,7 +391,9 @@ export default function ActivityList({
         >
           {groupedTimeline.length === 0 ? (
             <p className="text-xs text-gray-400 text-center py-8">
-              該当する更新履歴がありません
+              {onlyCompleted
+                ? "完了になった更新履歴がありません"
+                : "該当する更新履歴がありません"}
             </p>
           ) : (
             groupedTimeline.map((group) => (
@@ -297,17 +401,30 @@ export default function ActivityList({
                 {/* 本家Backlog風の日付見出し (h3.timeline__date: YYYY年M月D日(曜日)) */}
                 <h4 className="timeline__date sticky top-0 z-10 bg-slate-100 border-y border-slate-200/90 px-4 py-1.5 text-sm font-bold text-slate-800 flex items-center justify-between shadow-2xs">
                   <span className="font-bold text-slate-900">{group.dateLabel}</span>
-                  <span className="text-xs font-semibold text-slate-500">
-                    {group.items.length} 件の更新
+                  <span className="flex items-center gap-2">
+                    {group.completedInGroup > 0 && !onlyCompleted && (
+                      <span className="activity-completed-date-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                        <span>完了 {group.completedInGroup}</span>
+                      </span>
+                    )}
+                    <span className="text-xs font-semibold text-slate-500">
+                      {group.items.length} 件の更新
+                    </span>
                   </span>
                 </h4>
 
                 {/* その日のアクティビティストリーム (ul.timeline__stream) */}
                 <ul className="timeline__stream divide-y divide-gray-100">
                   {group.items.map((act) => {
-                    const meta = getActionMeta(act.action_type);
-                    const { issueKey, issueTitle, diffBadges, cleanMessage } =
-                      parseActivityDetails(act);
+                    const {
+                      issueKey,
+                      issueTitle,
+                      diffBadges,
+                      cleanMessage,
+                      isCompletedUpdate,
+                    } = parseActivityDetails(act);
+                    const meta = getActionMeta(act.action_type, isCompletedUpdate);
 
                     // 課題が存在しクリック可能かどうかを判定
                     const isDeleted =
@@ -316,15 +433,19 @@ export default function ActivityList({
                         !issues.some((i) => issueKey && i.issue_key === issueKey));
                     const isClickable = Boolean(onSelectIssue && !isDeleted && (act.issue_id || issueKey));
                     const isLoadingThis = Boolean(act.issue_id && loadingIssueId === act.issue_id);
+                    const isCompletedHighlight = isCompletedUpdate && !isDeleted;
 
                     return (
                       <li
                         key={act.id}
                         data-testid={`activity-item-${act.id}`}
+                        data-completed={isCompletedHighlight ? "true" : undefined}
                         className={`timeline__stream-item px-4 py-3 text-sm transition-colors ${
                           isDeleted
                             ? "is_deleted bg-slate-50/50 text-slate-400"
-                            : "hover:bg-indigo-50/30"
+                            : isCompletedHighlight
+                              ? "activity-item-completed bg-emerald-50/45 hover:bg-emerald-50/80"
+                              : "hover:bg-indigo-50/30"
                         }`}
                       >
                         <div className="stream-update space-y-1.5">
@@ -378,15 +499,35 @@ export default function ActivityList({
                                   onClick={() => handleOpenIssue(act, issueKey)}
                                   disabled={isLoadingThis}
                                   title={`クリックして [${issueKey}] の課題詳細を開く`}
-                                  className="stream-update__summary group/link w-full text-left flex items-center gap-1.5 py-0.5 rounded hover:bg-indigo-50/70 transition-colors cursor-pointer"
+                                  className={`stream-update__summary group/link w-full text-left flex items-center gap-1.5 py-0.5 rounded transition-colors cursor-pointer ${
+                                    isCompletedHighlight
+                                      ? "hover:bg-emerald-100/70"
+                                      : "hover:bg-indigo-50/70"
+                                  }`}
                                 >
-                                  <span className="Key font-bold text-indigo-700 group-hover/link:text-indigo-900 group-hover/link:underline shrink-0">
+                                  <span
+                                    className={`Key font-bold group-hover/link:underline shrink-0 ${
+                                      isCompletedHighlight
+                                        ? "activity-completed-key text-emerald-700 group-hover/link:text-emerald-900"
+                                        : "text-indigo-700 group-hover/link:text-indigo-900"
+                                    }`}
+                                  >
                                     {issueKey}
                                   </span>
-                                  <span className="font-normal text-slate-800 group-hover/link:text-indigo-800 truncate">
+                                  <span
+                                    className={`truncate ${
+                                      isCompletedHighlight
+                                        ? "activity-completed-title font-medium text-slate-800 group-hover/link:text-emerald-900"
+                                        : "font-normal text-slate-800 group-hover/link:text-indigo-800"
+                                    }`}
+                                  >
                                     {issueTitle || "課題を開く"}
                                   </span>
-                                  <ExternalLink className="w-3 h-3 text-indigo-600 opacity-0 group-hover/link:opacity-100 transition-opacity shrink-0 ml-auto" />
+                                  <ExternalLink
+                                    className={`w-3 h-3 opacity-0 group-hover/link:opacity-100 transition-opacity shrink-0 ml-auto ${
+                                      isCompletedHighlight ? "text-emerald-600" : "text-indigo-600"
+                                    }`}
+                                  />
                                 </button>
                               ) : (
                                 <div className="stream-update__summary flex items-center gap-1.5 text-gray-400">
@@ -405,16 +546,34 @@ export default function ActivityList({
                             {act.action_type === "commented" ? (
                               <div className="space-y-1.5">
                                 <div
-                                  onClick={() => {
-                                    if (isClickable) handleOpenIssue(act, issueKey);
+                                  onClick={(e) => {
+                                    if (!isClickable) return;
+                                    // リンク・ボタン・画像・チェックボックス操作やテキスト選択時は課題モーダルを開かない
+                                    const target = e.target as HTMLElement | null;
+                                    if (target?.closest("a, button, img, input, [data-lightbox]")) {
+                                      return;
+                                    }
+                                    if (
+                                      typeof window !== "undefined" &&
+                                      window.getSelection()?.toString()
+                                    ) {
+                                      return;
+                                    }
+                                    handleOpenIssue(act, issueKey);
                                   }}
-                                  className={`stream-update__content-block bg-slate-50 border border-slate-200/90 rounded-md px-3 py-2 text-slate-800 whitespace-pre-wrap break-words leading-relaxed font-medium ${
+                                  className={`stream-update__content-block bg-slate-50 border border-slate-200/90 rounded-md px-3 py-2 text-slate-800 break-words leading-relaxed ${
                                     isClickable
                                       ? "hover:border-indigo-300 hover:bg-indigo-50/20 cursor-pointer transition-colors"
                                       : ""
                                   }`}
                                 >
-                                  {cleanMessage}
+                                  {/* タイムライン上でも見やすいよう見出し・余白・画像高さをコンパクトに調整してMarkdown描画 */}
+                                  <MentionText
+                                    text={cleanMessage}
+                                    users={users}
+                                    onIssueClick={onSelectIssue ? handleOpenIssueByKey : undefined}
+                                    className="activity-comment-markdown [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>h1]:text-base [&>h1]:pb-1 [&>h1]:mt-2 [&>h1]:mb-1.5 [&>h2]:text-sm [&>h2]:pb-1 [&>h2]:mt-2 [&>h2]:mb-1 [&>h3]:text-sm [&>h3]:mt-1.5 [&>h3]:mb-1 [&>p]:my-1 [&_img]:max-h-48"
+                                  />
                                 </div>
                                 {act.comment_id && act.issue_id && (
                                   <div onClick={(e) => e.stopPropagation()}>
@@ -438,7 +597,11 @@ export default function ActivityList({
                                 {diffBadges.map((badge, idx) => (
                                   <span
                                     key={idx}
-                                    className="update-value inline-block font-mono text-xs font-semibold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded"
+                                    className={`update-value inline-block font-mono text-xs font-semibold px-2 py-0.5 rounded border ${
+                                      isCompletedHighlight
+                                        ? "activity-completed-diff text-emerald-800 bg-emerald-50 border-emerald-200"
+                                        : "text-gray-600 bg-gray-100 border-gray-200"
+                                    }`}
                                   >
                                     {badge}
                                   </span>

@@ -571,12 +571,60 @@
   border-color: #2b2b3d !important;
   color: #f4f4f8 !important;
 }
-[data-theme="dark"] .timeline__date span:first-child {
+[data-theme="dark"] .timeline__date > span:first-child {
   color: #f4f4f8 !important;
   font-weight: 700;
 }
-[data-theme="dark"] .timeline__date span:last-child {
+[data-theme="dark"] .timeline__date > span:last-child {
   color: #94a3b8 !important;
+}
+
+/* ダッシュボード「最近の更新」完了アクティビティ強調表示のダークモード最適化 */
+[data-theme="dark"] .activity-item-completed {
+  background-color: rgba(16, 185, 129, 0.07) !important;
+}
+[data-theme="dark"] .activity-item-completed:hover {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+[data-theme="dark"] .activity-item-completed .stream-update__summary:hover {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+[data-theme="dark"] .activity-completed-badge {
+  background-color: rgba(6, 95, 70, 0.55) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-key {
+  color: #34d399 !important;
+}
+[data-theme="dark"] .activity-completed-title {
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .activity-completed-diff {
+  background-color: rgba(6, 95, 70, 0.35) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #a7f3d0 !important;
+}
+[data-theme="dark"] .activity-completed-date-pill {
+  background-color: rgba(6, 95, 70, 0.6) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-date-pill span {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-filter {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-filter:hover {
+  background-color: rgba(16, 185, 129, 0.26) !important;
+}
+[data-theme="dark"] .activity-completed-filter.is-active {
+  background-color: #059669 !important;
+  border-color: #34d399 !important;
+  color: #ffffff !important;
 }
 
 /* ダッシュボード: 「遅延・期限間近の課題」ヘッダーのダークモード最適化 */
