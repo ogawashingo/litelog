@@ -49,6 +49,7 @@
 }
 [data-theme="dark"] .bg-slate-200,
 [data-theme="dark"] .bg-slate-200\/70,
+[data-theme="dark"] .bg-slate-200\/80,
 [data-theme="dark"] .bg-gray-200 {
   background-color: #282838 !important;
 }
@@ -169,7 +170,8 @@
 /* ホバーインタラクションのダークモード対応 */
 [data-theme="dark"] .hover\:bg-slate-50:hover,
 [data-theme="dark"] .hover\:bg-gray-50:hover,
-[data-theme="dark"] .hover\:bg-slate-50\/70:hover {
+[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/90:hover {
   background-color: #1c1c28 !important;
 }
 [data-theme="dark"] .hover\:bg-slate-100:hover,
@@ -177,6 +179,8 @@
   background-color: #252536 !important;
 }
 [data-theme="dark"] .hover\:bg-slate-200:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/60:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/70:hover,
 [data-theme="dark"] .hover\:bg-gray-200:hover,
 [data-theme="dark"] .hover\:bg-gray-200\/70:hover {
   background-color: #2f2f44 !important;
@@ -489,6 +493,62 @@
 }
 [data-theme="dark"] .border-emerald-200 {
   border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ウォッチ機能等のティール（teal）系UIのダークモード最適化 */
+[data-theme="dark"] .bg-teal-50,
+[data-theme="dark"] .bg-teal-50\/50,
+[data-theme="dark"] .bg-teal-50\/70,
+[data-theme="dark"] .bg-teal-50\/80,
+[data-theme="dark"] .bg-teal-50\/90 {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+}
+[data-theme="dark"] .bg-teal-100,
+[data-theme="dark"] .bg-teal-100\/70,
+[data-theme="dark"] .bg-teal-100\/80,
+[data-theme="dark"] .bg-teal-100\/90,
+[data-theme="dark"] .bg-teal-200,
+[data-theme="dark"] .bg-teal-200\/80 {
+  background-color: rgba(20, 184, 166, 0.24) !important;
+}
+[data-theme="dark"] .hover\:bg-teal-50:hover,
+[data-theme="dark"] .hover\:bg-teal-50\/90:hover,
+[data-theme="dark"] .hover\:bg-teal-100:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/50:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/70:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/80:hover {
+  background-color: rgba(20, 184, 166, 0.24) !important;
+}
+[data-theme="dark"] .text-teal-500,
+[data-theme="dark"] .text-teal-600,
+[data-theme="dark"] .text-teal-700,
+[data-theme="dark"] .text-teal-800,
+[data-theme="dark"] .text-teal-900 {
+  color: #5eead4 !important;
+}
+[data-theme="dark"] .text-teal-700\/80 {
+  color: rgba(94, 234, 212, 0.85) !important;
+}
+[data-theme="dark"] .hover\:text-teal-700:hover,
+[data-theme="dark"] .hover\:text-teal-900:hover {
+  color: #99f6e4 !important;
+}
+[data-theme="dark"] .border-teal-200,
+[data-theme="dark"] .border-teal-200\/70,
+[data-theme="dark"] .border-teal-200\/80,
+[data-theme="dark"] .border-teal-300 {
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+[data-theme="dark"] .hover\:border-teal-300:hover {
+  border-color: rgba(45, 212, 191, 0.6) !important;
+}
+[data-theme="dark"] .rounded-full.bg-teal-100,
+[data-theme="dark"] .bg-teal-100.rounded-full,
+[data-theme="dark"] .rounded-full.bg-teal-100\/90,
+[data-theme="dark"] .rounded-full.bg-teal-200\/80 {
+  background-color: #115e59 !important;
+  color: #ccfbf1 !important;
+  border-color: rgba(45, 212, 191, 0.45) !important;
 }
 
 /* ガントチャート・カレンダーの土日・祝日および各要素の視認性最適化 */
