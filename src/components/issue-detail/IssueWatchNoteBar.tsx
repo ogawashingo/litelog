@@ -77,7 +77,7 @@ export default function IssueWatchNoteBar({
       </div>
 
       {isEditing ? (
-        <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full min-w-0">
           <input
             type="text"
             value={draftNote}
@@ -93,27 +93,29 @@ export default function IssueWatchNoteBar({
             placeholder="自分だけに見える備忘録メモを入力（例：来週リリース後に再確認）"
             maxLength={500}
             autoFocus
-            className="flex-1 text-xs bg-white border border-teal-300 rounded-md px-2.5 py-1 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-teal-400/50"
+            className="w-full sm:flex-1 min-w-0 text-xs bg-white border border-teal-300 rounded-md px-2.5 py-1 text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-teal-400/50"
           />
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 disabled:opacity-50 cursor-pointer shrink-0"
-          >
-            <Check className="w-3.5 h-3.5" />
-            <span>保存</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsEditing(false);
-              setDraftNote(watchNote || "");
-            }}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 text-slate-600 text-xs hover:bg-slate-50 cursor-pointer shrink-0"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>取消</span>
-          </button>
+          <div className="flex items-center justify-end gap-1.5 shrink-0">
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>保存</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditing(false);
+                setDraftNote(watchNote || "");
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-slate-300 text-slate-600 text-xs hover:bg-slate-50 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>取消</span>
+            </button>
+          </div>
         </form>
       ) : watchNote ? (
         <div className="flex items-start gap-1.5 text-xs text-teal-900 bg-white/80 border border-teal-200/70 rounded-md px-2.5 py-1.5">

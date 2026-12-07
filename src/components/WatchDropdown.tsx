@@ -422,7 +422,7 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
                       <form
                         onSubmit={(e) => handleSaveNote(e, item.issue_id)}
                         onClick={(e) => e.stopPropagation()}
-                        className="mt-2 flex items-center gap-1.5"
+                        className="mt-2 flex items-center gap-1.5 w-full min-w-0"
                       >
                         <input
                           type="text"
@@ -436,12 +436,12 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
                           placeholder="自分用のウォッチメモを入力..."
                           maxLength={500}
                           autoFocus
-                          className="flex-1 text-[11px] bg-white border border-teal-300 rounded-md px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-teal-400/50 text-slate-800"
+                          className="flex-1 min-w-0 w-full text-[11px] bg-white border border-teal-300 rounded-md px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-teal-400/50 text-slate-800"
                         />
                         <button
                           type="submit"
                           disabled={isSavingNote}
-                          className="p-1 rounded-md bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50 cursor-pointer"
+                          className="p-1.5 rounded-md bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50 cursor-pointer shrink-0"
                           title="メモを保存"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -452,7 +452,7 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
                             e.stopPropagation();
                             setEditingIssueId(null);
                           }}
-                          className="p-1 rounded-md bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer"
+                          className="p-1.5 rounded-md bg-slate-100 text-slate-500 hover:bg-slate-200 cursor-pointer shrink-0"
                           title="キャンセル"
                         >
                           <X className="w-3.5 h-3.5" />
