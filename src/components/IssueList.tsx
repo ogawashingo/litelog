@@ -7,7 +7,6 @@ import {
   IssueStatus,
   IssueType,
   IssuePriority,
-  IssueResolution,
   canManageIssues,
 } from "@/types";
 import { useUser } from "./UserContext";
@@ -34,7 +33,6 @@ interface IssueListProps {
   onUpdateStatus: (issueId: number, status: IssueStatus) => void;
   onUpdateAssignee?: (issueId: number, assigneeId: number | null) => void;
   onUpdatePriority?: (issueId: number, priority: IssuePriority) => void;
-  onUpdateResolution?: (issueId: number, resolution: IssueResolution | null) => void;
   onUpdateDueDate?: (issueId: number, dueDate: string | null) => void;
   onTogglePin?: (issueId: number, nextPinned: boolean) => void;
   isLoading?: boolean;
@@ -49,7 +47,6 @@ export default function IssueList({
   onUpdateStatus,
   onUpdateAssignee,
   onUpdatePriority,
-  onUpdateResolution,
   onUpdateDueDate,
   onTogglePin,
   isLoading = false,
@@ -61,7 +58,6 @@ export default function IssueList({
   const [quickView, setQuickView] = useState<QuickViewMode>("none");
   const [typeFilter, setTypeFilter] = useState<IssueType | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<IssuePriority | "all">("all");
-  const [resolutionFilter, setResolutionFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<IssueSortBy>("due");
   const [showClosed, setShowClosed] = useState(false);
   const [pageSize, setPageSize] = useState<number>(25);
@@ -77,7 +73,6 @@ export default function IssueList({
     quickView,
     typeFilter,
     priorityFilter,
-    resolutionFilter,
     sortBy,
     selectedStatus,
     showClosed,
@@ -168,7 +163,6 @@ export default function IssueList({
         assigneeFilter,
         typeFilter,
         priorityFilter,
-        resolutionFilter,
         searchQuery,
         currentUser,
         todayStr,
@@ -182,7 +176,6 @@ export default function IssueList({
       assigneeFilter,
       typeFilter,
       priorityFilter,
-      resolutionFilter,
       searchQuery,
       currentUser,
       todayStr,
@@ -244,8 +237,6 @@ export default function IssueList({
         onChangeTypeFilter={setTypeFilter}
         priorityFilter={priorityFilter}
         onChangePriorityFilter={setPriorityFilter}
-        resolutionFilter={resolutionFilter}
-        onChangeResolutionFilter={setResolutionFilter}
         sortBy={sortBy}
         onChangeSortBy={setSortBy}
         searchQuery={searchQuery}
@@ -287,7 +278,6 @@ export default function IssueList({
       {/* PC・タブレット用 課題一覧テーブル */}
       <IssueListTableView
         isLoading={isLoading}
-        isShowingClosed={isShowingClosed}
         quickView={quickView}
         totalDisplayedCount={displayedIssues.length}
         paginatedIssues={paginatedIssues}
@@ -300,7 +290,6 @@ export default function IssueList({
         onUpdateStatus={onUpdateStatus}
         onUpdateAssignee={onUpdateAssignee}
         onUpdatePriority={onUpdatePriority}
-        onUpdateResolution={onUpdateResolution}
         onUpdateDueDate={onUpdateDueDate}
         onTogglePin={onTogglePin}
       />

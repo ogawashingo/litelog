@@ -6,7 +6,6 @@ import { ChevronDown, FolderTree, Paperclip, Pin } from "lucide-react";
 import {
   Issue,
   IssuePriority,
-  IssueResolution,
   IssueStatus,
   IssueType,
   SystemSettings,
@@ -22,7 +21,6 @@ import IssueListEmptyState from "./IssueListEmptyState";
 
 interface IssueListTableViewProps {
   isLoading: boolean;
-  isShowingClosed: boolean;
   quickView: QuickViewMode;
   totalDisplayedCount: number;
   paginatedIssues: Issue[];
@@ -35,14 +33,12 @@ interface IssueListTableViewProps {
   onUpdateStatus: (issueId: number, status: IssueStatus) => void;
   onUpdateAssignee?: (issueId: number, assigneeId: number | null) => void;
   onUpdatePriority?: (issueId: number, priority: IssuePriority) => void;
-  onUpdateResolution?: (issueId: number, resolution: IssueResolution | null) => void;
   onUpdateDueDate?: (issueId: number, dueDate: string | null) => void;
   onTogglePin?: (issueId: number, nextPinned: boolean) => void;
 }
 
 export default function IssueListTableView({
   isLoading,
-  isShowingClosed,
   quickView,
   totalDisplayedCount,
   paginatedIssues,
@@ -55,31 +51,27 @@ export default function IssueListTableView({
   onUpdateStatus,
   onUpdateAssignee,
   onUpdatePriority,
-  onUpdateResolution,
   onUpdateDueDate,
   onTogglePin,
 }: IssueListTableViewProps) {
   return (
     <div className="hidden md:block overflow-x-auto">
-      <table className="w-full text-left text-sm border-collapse">
+      <table className="w-full table-fixed min-w-[1020px] text-left text-sm border-collapse">
         <thead>
           <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider">
             <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">種別</th>
-            <th className="py-2.5 px-3 min-w-[260px]">件名</th>
-            <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">コメント</th>
+            <th className="py-2.5 px-3">件名</th>
+            <th className="py-2.5 px-2 w-24 text-center whitespace-nowrap">コメント</th>
             <th className="py-2.5 px-2.5 w-36 whitespace-nowrap">担当者</th>
             <th className="py-2.5 px-2.5 w-32 whitespace-nowrap">状態</th>
-            {isShowingClosed && (
-              <th className="py-2.5 px-2.5 w-28 whitespace-nowrap">完了理由</th>
-            )}
             <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">優先度</th>
-            <th className="py-2.5 px-2.5 w-52 whitespace-nowrap">期限日</th>
+            <th className="py-2.5 px-2.5 w-[264px] whitespace-nowrap">期限日</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {isLoading ? (
             <tr>
-              <td colSpan={isShowingClosed ? 8 : 7} className="py-12 text-center text-slate-400">
+              <td colSpan={7} className="py-12 text-center text-slate-400">
                 <div className="flex flex-col items-center justify-center gap-2 animate-pulse">
                   <div className="w-8 h-8 rounded-full bg-slate-200" />
                   <div className="h-4 w-32 bg-slate-200 rounded" />
@@ -88,7 +80,7 @@ export default function IssueListTableView({
             </tr>
           ) : totalDisplayedCount === 0 ? (
             <tr>
-              <td colSpan={isShowingClosed ? 8 : 7} className="py-12 text-center text-slate-400">
+              <td colSpan={7} className="py-12 text-center text-slate-400">
                 <IssueListEmptyState quickView={quickView} />
               </td>
             </tr>
@@ -327,7 +319,7 @@ export default function IssueListTableView({
                           onUpdateAssignee?.(issue.id, nextId);
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-sm bg-transparent hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-slate-700 font-medium cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-indigo-500 max-w-[120px] truncate"
+                        className="text-sm bg-transparent hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-slate-700 font-medium cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-indigo-500 min-w-0 flex-1 truncate"
                       >
                         <option value="">未割当</option>
                         {users.map((u) => (
@@ -408,60 +400,6 @@ export default function IssueListTableView({
                       )}
                     </div>
                   </td>
-
-                  {/* 完了理由 */}
-                  {isShowingClosed && (
-                    <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap">
-                      {issue.status === "closed" ? (
-                        <select
-                          value={issue.resolution || ""}
-                          onChange={async (e) => {
-                            const nextVal = e.target.value
-                              ? (e.target.value as IssueResolution)
-                              : null;
-                            if (onUpdateResolution) {
-                              onUpdateResolution(issue.id, nextVal);
-                            } else {
-                              await fetch(`/api/issues/${issue.id}`, {
-                                method: "PATCH",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ resolution: nextVal }),
-                              });
-                            }
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                          className={`text-xs font-medium rounded px-2 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-emerald-500 ${
-                            issue.resolution === "fixed"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                              : issue.resolution === "wont_fix"
-                              ? "bg-stone-50 text-stone-600 border-stone-300"
-                              : issue.resolution === "invalid"
-                              ? "bg-zinc-100 text-zinc-600 border-zinc-300"
-                              : issue.resolution === "duplicated"
-                              ? "bg-indigo-50 text-indigo-700 border-indigo-300"
-                              : issue.resolution === "cannot_reproduce"
-                              ? "bg-amber-50 text-amber-700 border-amber-300"
-                              : "bg-slate-50 text-slate-400 border-slate-200"
-                          }`}
-                          title={`完了理由: ${issue.resolution || "未設定"}`}
-                        >
-                          <option value="">--</option>
-                          <option value="fixed">対応済み</option>
-                          <option value="wont_fix">対応しない</option>
-                          <option value="invalid">無効</option>
-                          <option value="duplicated">重複</option>
-                          <option value="cannot_reproduce">再現しない</option>
-                        </select>
-                      ) : (
-                        <span
-                          className="text-xs text-slate-300 px-2 py-0.5 select-none"
-                          title="未完了の課題には完了理由はありません"
-                        >
-                          --
-                        </span>
-                      )}
-                    </td>
-                  )}
 
                   {/* 優先度 */}
                   <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-center">

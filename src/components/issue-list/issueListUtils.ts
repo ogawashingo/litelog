@@ -86,7 +86,6 @@ export interface FilterIssuesOptions {
   assigneeFilter: string;
   typeFilter: IssueType | "all";
   priorityFilter: IssuePriority | "all";
-  resolutionFilter: string;
   searchQuery: string;
   currentUser: User | null;
   todayStr: string;
@@ -102,7 +101,6 @@ export function filterIssues(issues: Issue[], options: FilterIssuesOptions): Iss
     assigneeFilter,
     typeFilter,
     priorityFilter,
-    resolutionFilter,
     searchQuery,
     currentUser,
     todayStr,
@@ -149,13 +147,6 @@ export function filterIssues(issues: Issue[], options: FilterIssuesOptions): Iss
     }
     if (priorityFilter !== "all" && issue.priority !== priorityFilter) {
       return false;
-    }
-    if (isShowingClosed && resolutionFilter !== "all") {
-      if (resolutionFilter === "unspecified") {
-        if (issue.resolution) return false;
-      } else if (issue.resolution !== resolutionFilter) {
-        return false;
-      }
     }
     if (trimmedQuery) {
       const matchKey = issue.issue_key.toLowerCase().includes(trimmedQuery);

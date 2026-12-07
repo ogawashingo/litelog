@@ -33,8 +33,6 @@ interface IssueListHeaderProps {
   onChangeTypeFilter: (val: IssueType | "all") => void;
   priorityFilter: IssuePriority | "all";
   onChangePriorityFilter: (val: IssuePriority | "all") => void;
-  resolutionFilter: string;
-  onChangeResolutionFilter: (val: string) => void;
   sortBy: IssueSortBy;
   onChangeSortBy: (val: IssueSortBy) => void;
   searchQuery: string;
@@ -68,8 +66,6 @@ export default function IssueListHeader({
   onChangeTypeFilter,
   priorityFilter,
   onChangePriorityFilter,
-  resolutionFilter,
-  onChangeResolutionFilter,
   sortBy,
   onChangeSortBy,
   searchQuery,
@@ -332,23 +328,6 @@ export default function IssueListHeader({
           <option value="medium">優先度: 中</option>
           <option value="low">優先度: 低</option>
         </select>
-
-        {/* 完了理由フィルター（完了課題が表示されている時のみ表示） */}
-        {isShowingClosed && (
-          <select
-            value={resolutionFilter}
-            onChange={(e) => onChangeResolutionFilter(e.target.value)}
-            className="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 animate-fadeIn"
-          >
-            <option value="all">完了理由: すべて</option>
-            <option value="unspecified">完了理由: 未設定</option>
-            <option value="fixed">完了理由: 対応済み</option>
-            <option value="wont_fix">完了理由: 対応しない</option>
-            <option value="invalid">完了理由: 無効</option>
-            <option value="duplicated">完了理由: 重複</option>
-            <option value="cannot_reproduce">完了理由: 再現しない</option>
-          </select>
-        )}
 
         {/* ソート順 */}
         <select

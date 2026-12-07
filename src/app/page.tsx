@@ -351,27 +351,6 @@ function DashboardContent() {
     }
   };
 
-  // 課題の完了理由即時変更
-  const handleUpdateResolution = async (issueId: number, newResolution: IssueResolution | null) => {
-    try {
-      // 楽観的UI更新
-      setIssues((prev) =>
-        prev.map((i) => (i.id === issueId ? { ...i, resolution: newResolution } : i))
-      );
-      const res = await fetch(`/api/issues/${issueId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resolution: newResolution, actorId: currentUser?.id || null }),
-      });
-      if (res.ok) {
-        await refreshAll();
-      }
-    } catch (err) {
-      console.error("完了理由変更エラー:", err);
-      fetchIssues();
-    }
-  };
-
   // 課題の期限日更新API実行
   const executeUpdateDueDate = async (
     issueId: number,
@@ -503,7 +482,6 @@ function DashboardContent() {
             onUpdateStatus={handleUpdateStatus}
             onUpdateAssignee={handleUpdateAssignee}
             onUpdatePriority={handleUpdatePriority}
-            onUpdateResolution={handleUpdateResolution}
             onUpdateDueDate={handleUpdateDueDate}
             onTogglePin={handleTogglePin}
             isLoading={isLoadingIssues}
