@@ -22,6 +22,7 @@ export async function GET() {
     }
 
     const db = getDb();
+    const isAdminViewer = sessionUser.is_admin === 1 || sessionUser.role_type === "admin";
     const accessibleProjectIds = getUserAccessibleProjectIds(
       db,
       sessionUser.id,
@@ -29,6 +30,19 @@ export async function GET() {
       sessionUser.is_admin
     );
     const accessibleSet = accessibleProjectIds === null ? null : new Set(accessibleProjectIds);
+
+    // 閲覧可能なプロジェクトに属する課題のみをカウント（非参加・個人案件の担当件数露出を防止）
+    let issueJoinFilter = "";
+    const issueFilterParams: number[] = [];
+    if (accessibleProjectIds !== null) {
+      if (accessibleProjectIds.length === 0) {
+        issueJoinFilter = " AND 1 = 0";
+      } else {
+        const placeholders = accessibleProjectIds.map(() => "?").join(",");
+        issueJoinFilter = ` AND i.project_id IN (${placeholders})`;
+        issueFilterParams.push(...accessibleProjectIds);
+      }
+    }
 
     const rawUsers = db.prepare(`
       SELECT 
@@ -46,10 +60,10 @@ export async function GET() {
         COUNT(i.id) AS issue_count,
         SUM(CASE WHEN i.id IS NOT NULL AND i.status != 'closed' THEN 1 ELSE 0 END) AS open_issue_count
       FROM users u
-      LEFT JOIN issues i ON u.id = i.assignee_id
+      LEFT JOIN issues i ON u.id = i.assignee_id${issueJoinFilter}
       GROUP BY u.id
       ORDER BY u.id ASC
-    `).all() as ({ id: number } & Record<string, unknown>)[];
+    `).all(...issueFilterParams) as ({ id: number; totp_enabled?: number } & Record<string, unknown>)[];
 
     // 各ユーザーの所属プロジェクト一覧を取得してマッピング（Admin以外は自身が閲覧可能なプロジェクトのみ公開）
     const userProjectsStmt = db.prepare(`
@@ -66,11 +80,16 @@ export async function GET() {
         accessibleSet === null
           ? allUserProjects
           : allUserProjects.filter((p) => accessibleSet.has(Number(p.id)));
-      return {
+      const result: Record<string, unknown> = {
         ...u,
         projects: visibleProjects,
         project_count: visibleProjects.length,
       };
+      // 他ユーザーの2FA設定有無（未設定アカウントの特定材料）は本人およびAdmin以外には非公開
+      if (!isAdminViewer && Number(u.id) !== sessionUser.id) {
+        delete result.totp_enabled;
+      }
+      return result;
     });
 
     return NextResponse.json(users);

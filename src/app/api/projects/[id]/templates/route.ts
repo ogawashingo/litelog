@@ -135,6 +135,19 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (!project) {
       return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
+
+    // プロジェクト参加権限チェック（Adminは全件、PMOは参加しているプロジェクトのみ作成可能）
+    const canAccess = canUserAccessProject(
+      db,
+      sessionUser.id,
+      projectId,
+      sessionUser.role_type,
+      sessionUser.is_admin
+    );
+    if (!canAccess) {
+      return apiError({ status: 403, detail: "参加していないプロジェクトのテンプレートを作成する権限がありません" });
+    }
+
     if (isArchivedProject(project)) {
       return apiError({ status: 400, detail: "アーカイブ済みプロジェクトは編集できません" });
     }

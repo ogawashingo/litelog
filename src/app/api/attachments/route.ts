@@ -237,6 +237,10 @@ export async function POST(request: Request) {
       if (issueId && Number(commentRow.issue_id) !== issueId) {
         return apiError({ status: 400, detail: "コメントと課題の指定が一致しません" });
       }
+      if (!issueId) {
+        // commentId のみ指定された場合も対象課題IDを確実に紐付け、一覧フィルタリング整合性を維持
+        issueId = Number(commentRow.issue_id);
+      }
       if (
         !canUserAccessProject(
           db,

@@ -4051,11 +4051,13 @@ async function runTests() {
   const { runIssueExportTests } = await import("./tests/issue-export.test.mjs");
   const { runIssueLinksTests } = await import("./tests/issue-links.test.mjs");
   const { runIssueWatchesTests } = await import("./tests/issue-watches.test.mjs");
+  const { runSecurityAuditFixTests } = await import("./tests/security-audit-fixes.test.mjs");
 
   await runIssueDuplicateTests(setupSchemaAndSeed);
   await runIssueExportTests();
   await runIssueLinksTests();
   await runIssueWatchesTests();
+  await runSecurityAuditFixTests();
 
 
   console.log("=== すべての動作テストに合格しました！ ===");

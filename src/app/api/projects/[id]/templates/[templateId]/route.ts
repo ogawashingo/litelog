@@ -1,7 +1,7 @@
 // プロジェクト別課題テンプレート更新・削除API
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
-import { getDb } from "@/lib/db";
+import { getDb, canUserAccessProject } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { canManageIssues, isArchivedProject } from "@/types";
 
@@ -35,6 +35,19 @@ export async function PUT(request: Request, { params }: RouteParams) {
     if (!project) {
       return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
+
+    // プロジェクト参加権限チェック（Adminは全件、PMOは参加しているプロジェクトのみ更新可能）
+    const canAccess = canUserAccessProject(
+      db,
+      sessionUser.id,
+      projectId,
+      sessionUser.role_type,
+      sessionUser.is_admin
+    );
+    if (!canAccess) {
+      return apiError({ status: 403, detail: "参加していないプロジェクトのテンプレートを編集する権限がありません" });
+    }
+
     if (isArchivedProject(project)) {
       return apiError({ status: 400, detail: "アーカイブ済みプロジェクトは編集できません" });
     }
@@ -100,6 +113,19 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     if (!project) {
       return apiError({ status: 404, detail: "対象のプロジェクトが見つかりません" });
     }
+
+    // プロジェクト参加権限チェック（Adminは全件、PMOは参加しているプロジェクトのみ削除可能）
+    const canAccess = canUserAccessProject(
+      db,
+      sessionUser.id,
+      projectId,
+      sessionUser.role_type,
+      sessionUser.is_admin
+    );
+    if (!canAccess) {
+      return apiError({ status: 403, detail: "参加していないプロジェクトのテンプレートを削除する権限がありません" });
+    }
+
     if (isArchivedProject(project)) {
       return apiError({ status: 400, detail: "アーカイブ済みプロジェクトは編集できません" });
     }
