@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { X, Check, Crown, ClipboardCheck, AlertCircle, Search } from "lucide-react";
-import { Project, User, canManageIssues } from "@/types";
+import { Project, User, canManageIssues, isAdminUser } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
 import { getUserInitials } from "@/lib/userUtils";
@@ -27,8 +27,10 @@ export default function ProjectMembersModal({
 }: ProjectMembersModalProps) {
   const { currentUser } = useUser();
   const canManage = canManageIssues(currentUser); // AdminまたはPMOが編集可能
+  const isCurrentUserAdmin = isAdminUser(currentUser);
 
   const [allUsers, setAllUsers] = useState<ProjectMemberUser[]>([]);
+  const [initialMemberIds, setInitialMemberIds] = useState<Set<number>>(new Set());
   const [selectedUserIds, setSelectedUserIds] = useState<Set<number>>(new Set());
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,6 +59,7 @@ export default function ProjectMembersModal({
           memberIds.add(u.id);
         }
       }
+      setInitialMemberIds(new Set(memberIds));
       setSelectedUserIds(memberIds);
     } catch (err: unknown) {
       setErrorMsg(getSafeErrorMessage(err, "読み込みエラーが発生しました"));
@@ -98,15 +101,21 @@ export default function ProjectMembersModal({
     setSelectedUserIds(allIds);
   };
 
-  const clearNonAdmins = () => {
+  const clearSelectableMembers = () => {
     if (!canManage) return;
-    const requiredOnly = new Set<number>();
+    if (isCurrentUserAdmin) {
+      // Admin自身は他Adminや自分の参加・脱退も自由に調整可能（管理画面からは常に全案件を管理できる）
+      setSelectedUserIds(new Set());
+      return;
+    }
+    // PMO操作時は既に参加中のAdminのみ締め出し防止のため保持
+    const lockedAdmins = new Set<number>();
     for (const u of allUsers) {
-      if (u.is_admin || u.role_type === "admin") {
-        requiredOnly.add(u.id);
+      if ((u.is_admin === 1 || u.role_type === "admin") && initialMemberIds.has(u.id)) {
+        lockedAdmins.add(u.id);
       }
     }
-    setSelectedUserIds(requiredOnly);
+    setSelectedUserIds(lockedAdmins);
   };
 
   // 保存処理
@@ -221,7 +230,7 @@ export default function ProjectMembersModal({
               )}
             </div>
             <p className="text-[11px] text-slate-500">
-              ※一般メンバーおよびPMOは参加しているプロジェクトのみアクセス・閲覧できます。管理者（Admin）は全プロジェクトに常時参加します。
+              ※参加しているプロジェクトの課題のみが通常のダッシュボード・一覧に表示されます。管理者（Admin）は未参加の案件でも管理画面から閲覧・編集でき、自身の参加・脱退も自由に切り替えられます。
             </p>
           </div>
 
@@ -248,10 +257,10 @@ export default function ProjectMembersModal({
                 </button>
                 <button
                   type="button"
-                  onClick={clearNonAdmins}
+                  onClick={clearSelectableMembers}
                   className="text-[11px] px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded transition-colors cursor-pointer"
                 >
-                  一般・PMO解除
+                  {isCurrentUserAdmin ? "全員解除" : "一般・PMO解除"}
                 </button>
               </div>
             )}
@@ -264,16 +273,16 @@ export default function ProjectMembersModal({
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white max-h-80 overflow-y-auto">
               {filteredUsers.map((user) => {
                 const isSelected = selectedUserIds.has(user.id);
-                const isPermanent = Boolean(
-                  user.is_admin || user.role_type === "admin"
-                );
+                // PMOによる編集時のみ、既に参加中のAdminの強制脱退（締め出し）をロック
+                const isTargetAdmin = user.is_admin === 1 || user.role_type === "admin";
+                const isLockedByPmo =
+                  !isCurrentUserAdmin && isTargetAdmin && initialMemberIds.has(user.id);
 
                 return (
                   <label
                     key={user.id}
-                    onClick={() => toggleUser(user.id, isPermanent)}
                     className={`flex items-center justify-between p-3 transition-colors ${
-                      canManage && !isPermanent ? "cursor-pointer hover:bg-slate-50" : ""
+                      canManage && !isLockedByPmo ? "cursor-pointer hover:bg-slate-50" : ""
                     } ${isSelected ? "bg-indigo-50/40" : "bg-white"}`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -313,16 +322,19 @@ export default function ProjectMembersModal({
                     </div>
 
                     <div className="shrink-0 pl-2">
-                      {isPermanent ? (
-                        <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">
-                          常時参加
+                      {isLockedByPmo ? (
+                        <span
+                          className="text-[10px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded"
+                          title="PMO権限では参加中の管理者を脱退させることはできません"
+                        >
+                          管理者保護
                         </span>
                       ) : (
                         <input
                           type="checkbox"
                           checked={isSelected}
                           disabled={!canManage}
-                          onChange={() => {}} // onClickでトグル
+                          onChange={() => toggleUser(user.id, isLockedByPmo)}
                           className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer disabled:cursor-not-allowed"
                         />
                       )}

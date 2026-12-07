@@ -39,13 +39,13 @@ export default function CreateProjectModal({
   // モーダルが新規に開かれた瞬間のみ初期化するための直前ステートRef
   const prevIsOpenRef = useRef(false);
 
-  // モーダルオープン時に全ユーザーをデフォルト選択（入力中の再描画による選択リセットを防止）
+  // モーダルオープン時は作成者本人のみをデフォルト選択（他のAdminや無関係なメンバーの自動巻き込みを防止）
   useEffect(() => {
     if (isOpen && !prevIsOpenRef.current) {
-      setSelectedUserIds(users.map((u) => u.id));
+      setSelectedUserIds(currentUser ? [currentUser.id] : []);
     }
     prevIsOpenRef.current = isOpen;
-  }, [isOpen, users]);
+  }, [isOpen, currentUser]);
 
   if (!isOpen) return null;
 
@@ -178,30 +178,19 @@ export default function CreateProjectModal({
                 <button
                   type="button"
                   onClick={() =>
-                    setSelectedUserIds(
-                      users
-                        .filter(
-                          (u) =>
-                            u.is_admin === 1 ||
-                            u.role_type === "admin" ||
-                            u.id === currentUser?.id
-                        )
-                        .map((u) => u.id)
-                    )
+                    setSelectedUserIds(currentUser ? [currentUser.id] : [])
                   }
                   className="text-[10px] text-slate-500 hover:underline cursor-pointer"
                 >
-                  管理者・自分のみ
+                  自分のみ
                 </button>
               </div>
             </div>
             <div className="border border-slate-200 rounded-lg p-2 max-h-36 overflow-y-auto divide-y divide-slate-100 bg-slate-50/50">
               {users.map((u) => {
                 const isSelected = selectedUserIds.includes(u.id);
-                const isPermanent =
-                  u.is_admin === 1 ||
-                  u.role_type === "admin" ||
-                  u.id === currentUser?.id;
+                // 作成者本人のみ必須参加（他のAdminも必要に応じて自由に選択・除外可能）
+                const isPermanent = u.id === currentUser?.id;
 
                 return (
                   <label
@@ -239,7 +228,7 @@ export default function CreateProjectModal({
               })}
             </div>
             <p className="text-[10px] text-slate-400 mt-1">
-              ※管理者（Admin）と作成者は自動的に参加します。作成後もいつでも変更できます。
+              ※作成者本人のみ自動参加します。他の管理者を含む参加メンバーは自由に選択・後から変更できます。
             </p>
           </div>
 

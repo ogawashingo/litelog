@@ -176,17 +176,10 @@ export async function POST(request: Request) {
     const result = insert.run(normalizedKey, cleanName, cleanColor);
     const newProjectId = Number(result.lastInsertRowid);
 
-    // プロジェクト作成時にAdminおよび指定メンバーを project_members に登録
+    // プロジェクト作成時は作成者本人および明示指定されたメンバーのみを project_members に登録
+    // （他のAdminは自動参加させないことで、不要な案件の課題にダッシュボードが埋もれるのを防ぐ。管理画面からは引き続き全案件を管理可能）
     const targetUserIds = new Set<number>();
     targetUserIds.add(sessionUser.id);
-
-    // Admin（管理者）は自動的に追加
-    const admins = db
-      .prepare("SELECT id FROM users WHERE is_admin = 1 OR role_type = 'admin'")
-      .all() as { id: number }[];
-    for (const adm of admins) {
-      targetUserIds.add(adm.id);
-    }
 
     // 指定メンバーがあれば追加
     if (Array.isArray(memberIds)) {
