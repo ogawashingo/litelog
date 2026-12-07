@@ -250,6 +250,7 @@ export default function IssueDetailPage() {
                   onQuickResolutionChange={ctrl.handleQuickResolutionChange}
                   onQuickAssigneeChange={ctrl.handleQuickAssigneeChange}
                   onQuickPriorityChange={ctrl.handleQuickPriorityChange}
+                  onQuickDueDateChange={ctrl.handleQuickDueDateChange}
                 />
               )}
             </div>
@@ -316,11 +317,8 @@ export default function IssueDetailPage() {
         settings={settings}
         parentDueWarning={ctrl.parentDueWarning}
         isSaving={ctrl.isSaving}
-        onConfirmParentDue={async (extendParentDueDate) => {
-          ctrl.setParentDueWarning(null);
-          await ctrl.executeSaveEdit(extendParentDueDate);
-        }}
-        onCancelParentDue={() => ctrl.setParentDueWarning(null)}
+        onConfirmParentDue={ctrl.handleConfirmParentDue}
+        onCancelParentDue={ctrl.handleCancelParentDue}
       />
 
       {/* 課題完了時の完了理由選択モーダル */}

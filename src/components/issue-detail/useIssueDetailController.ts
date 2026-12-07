@@ -77,6 +77,10 @@ export function useIssueDetailController({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [parentDueWarning, setParentDueWarning] = useState<ParentDueDateWarningInfo | null>(null);
+  // 即時期限日変更で親課題期限超過確認待ちの期限日（undefined は保留なし）
+  const [pendingQuickDueDate, setPendingQuickDueDate] = useState<string | null | undefined>(
+    undefined
+  );
 
   // 編集モード・フォームState
   const [isEditing, setIsEditing] = useState(false);
@@ -395,11 +399,57 @@ export function useIssueDetailController({
     setEditType,
     setEditPriority,
     setEditAssigneeId,
+    setEditDueDate,
     setAttachments,
     reloadIssueData,
     refreshUsers,
     onUpdated,
   });
+
+  // ツールバーからの期限日即時変更（親課題の期限日を超過する場合は確認モーダルを表示）
+  const handleQuickDueDateChange = async (nextDueDate: string | null) => {
+    if (!activeIssue) return;
+    if ((nextDueDate || null) === (activeIssue.due_date || null)) return;
+
+    if (activeIssue.parent_id && nextDueDate) {
+      const parentInfo = getSelectedEditParentInfo(
+        String(activeIssue.parent_id),
+        availableParents,
+        activeIssue
+      );
+      if (parentInfo?.dueDate && isExceedingParentDueDate(parentInfo.dueDate, nextDueDate)) {
+        setPendingQuickDueDate(nextDueDate);
+        setParentDueWarning({
+          parentIssueKey: parentInfo.issueKey,
+          parentTitle: parentInfo.title,
+          parentDueDate: parentInfo.dueDate,
+          newChildDueDate: nextDueDate,
+          childIssueKey: activeIssue.issue_key,
+        });
+        return;
+      }
+    }
+
+    await quickMutations.executeQuickDueDateChange(nextDueDate, false);
+  };
+
+  // 親課題期限延長確認モーダルで確定された際の実行処理（編集保存 / 即時期限日変更の両対応）
+  const handleConfirmParentDue = async (extendParentDueDate: boolean) => {
+    setParentDueWarning(null);
+    if (pendingQuickDueDate !== undefined) {
+      const targetDueDate = pendingQuickDueDate;
+      setPendingQuickDueDate(undefined);
+      await quickMutations.executeQuickDueDateChange(targetDueDate, extendParentDueDate);
+      return;
+    }
+    await executeSaveEdit(extendParentDueDate);
+  };
+
+  // 親課題期限延長確認モーダルのキャンセル処理
+  const handleCancelParentDue = () => {
+    setParentDueWarning(null);
+    setPendingQuickDueDate(undefined);
+  };
 
   // ピン留め・ウォッチ・関連課題操作サブフック
   const socialActions = useIssueSocialActions({
@@ -494,6 +544,9 @@ export function useIssueDetailController({
     // 編集保存アクション
     executeSaveEdit,
     handleSaveEdit,
+    handleQuickDueDateChange,
+    handleConfirmParentDue,
+    handleCancelParentDue,
     // 即時属性変更・完了・添付ファイルアクション
     ...quickMutations,
     // ピン留め・ウォッチ・関連課題アクション

@@ -17,6 +17,7 @@ import { getUserInitials } from "@/lib/userUtils";
 import { formatTimestamp, formatDueDateDisplay } from "@/lib/dateUtils";
 import ResolutionSelect from "@/components/ResolutionSelect";
 import UserSelect from "@/components/UserSelect";
+import { DatePicker } from "@/components/DatePicker";
 import { IssueHistoryTab } from "./IssueDetailModalsBundle";
 
 interface IssueSummaryToolbarProps {
@@ -39,6 +40,7 @@ interface IssueSummaryToolbarProps {
   onQuickResolutionChange: (nextRes: IssueResolution | null) => void;
   onQuickAssigneeChange: (nextAssigneeIdStr: string) => void;
   onQuickPriorityChange: (nextPriority: IssuePriority) => void;
+  onQuickDueDateChange: (nextDueDate: string | null) => void;
 }
 
 export default function IssueSummaryToolbar({
@@ -61,6 +63,7 @@ export default function IssueSummaryToolbar({
   onQuickResolutionChange,
   onQuickAssigneeChange,
   onQuickPriorityChange,
+  onQuickDueDateChange,
 }: IssueSummaryToolbarProps) {
   const isModal = variant === "modal";
   const pillBg = isModal ? "bg-white" : "bg-slate-50";
@@ -331,27 +334,46 @@ export default function IssueSummaryToolbar({
           </select>
         </div>
 
-        {/* 期限日（または期間） */}
-        <div className={`h-8 flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 shadow-2xs`}>
-          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className="text-[10px] text-slate-500 font-medium">期限日:</span>
-          <span
-            className={`font-semibold ${
-              activeIssue.due_date &&
-              new Date(activeIssue.due_date) < new Date() &&
-              activeIssue.status !== "closed"
-                ? "text-rose-600 font-bold"
-                : "text-slate-800"
-            }`}
-            title={
-              activeIssue.start_date
-                ? `開始: ${formatDueDateDisplay(activeIssue.start_date)} 〜 期限: ${formatDueDateDisplay(activeIssue.due_date) || "指定なし"}`
-                : undefined
+        {/* 期限日（または期間）：クリックでカレンダーポップアップを表示して即時変更 */}
+        <div
+          className={`h-8 flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+          }`}
+        >
+          <DatePicker
+            value={activeIssue.due_date}
+            onChange={(nextDate) => onQuickDueDateChange(nextDate)}
+            disabled={isProjectArchived}
+            ariaLabel="期限日を変更"
+            triggerTitle={
+              isProjectArchived
+                ? "アーカイブ済みプロジェクトのため変更できません"
+                : activeIssue.start_date
+                ? `開始: ${formatDueDateDisplay(activeIssue.start_date)} 〜 期限: ${formatDueDateDisplay(activeIssue.due_date) || "指定なし"}（クリックで期限日を変更）`
+                : "クリックして期限日を変更"
             }
-          >
-            {activeIssue.start_date ? `${formatDueDateDisplay(activeIssue.start_date)} 〜 ` : ""}
-            {formatDueDateDisplay(activeIssue.due_date) || "指定なし"}
-          </span>
+            triggerClassName={`flex items-center gap-1.5 h-full text-left focus:outline-none ${
+              isProjectArchived ? "cursor-not-allowed" : "cursor-pointer"
+            }`}
+            triggerContent={
+              <>
+                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-[10px] text-slate-500 font-medium">期限日:</span>
+                <span
+                  className={`font-semibold ${
+                    activeIssue.due_date &&
+                    new Date(activeIssue.due_date) < new Date() &&
+                    activeIssue.status !== "closed"
+                      ? "text-rose-600 font-bold"
+                      : "text-slate-800"
+                  }`}
+                >
+                  {activeIssue.start_date ? `${formatDueDateDisplay(activeIssue.start_date)} 〜 ` : ""}
+                  {formatDueDateDisplay(activeIssue.due_date) || "指定なし"}
+                </span>
+              </>
+            }
+          />
           {Boolean(
             (activeIssue.due_date_history_count && activeIssue.due_date_history_count > 0) ||
               (activeIssue.start_date_history_count && activeIssue.start_date_history_count > 0)

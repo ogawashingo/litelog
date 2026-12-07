@@ -31,6 +31,12 @@ export interface DatePickerProps {
   allowClear?: boolean;
   ariaLabel?: string;
   fullWidth?: boolean;
+  /** カスタムトリガーの中身（指定時はデフォルトのトリガー枠の代わりにボタンとして描画） */
+  triggerContent?: React.ReactNode;
+  /** カスタムトリガーボタンのクラス名 */
+  triggerClassName?: string;
+  /** カスタムトリガーボタンの title 属性 */
+  triggerTitle?: string;
 }
 
 export function DatePicker({
@@ -44,6 +50,9 @@ export function DatePicker({
   allowClear = true,
   ariaLabel,
   fullWidth = false,
+  triggerContent,
+  triggerClassName = "",
+  triggerTitle,
 }: DatePickerProps) {
   const {
     settings,
@@ -96,6 +105,16 @@ export function DatePicker({
     }
     updatePopupPosition();
     setIsOpen(true);
+  };
+
+  // トリガークリック時の開閉トグル
+  const handleToggle = () => {
+    if (disabled) return;
+    if (isOpen) {
+      setIsOpen(false);
+    } else {
+      handleOpen();
+    }
   };
 
   // トリガー要素の位置からポップアップ位置を計算
@@ -252,35 +271,58 @@ export function DatePicker({
       } items-center gap-1.5 ${className}`}
     >
       {/* 日付入力トリガーボタン */}
-      <div
-        ref={triggerRef}
-        onClick={handleOpen}
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-label={ariaLabel || placeholder}
-        className={`flex items-center gap-1.5 text-sm py-1.5 px-3 border rounded-lg cursor-pointer transition-colors select-none ${
-          fullWidth ? "w-full justify-between" : ""
-        } ${getTriggerStyle()} ${
-          disabled ? "opacity-60 cursor-not-allowed" : ""
-        }`}
-      >
-        <div className="flex items-center gap-1.5 min-w-0">
-          <CalendarIcon className="w-3.5 h-3.5 shrink-0 opacity-70" />
-          <span className="font-mono truncate">{value ? formatDueDateDisplay(value) : placeholder}</span>
-        </div>
-
-        {/* クリアボタン（値が設定されており、disabledでない場合） */}
-        {value && allowClear && !disabled && (
+      {triggerContent ? (
+        <div ref={triggerRef} className={fullWidth ? "w-full" : "inline-flex items-center"}>
           <button
             type="button"
-            onClick={handleClear}
-            title="日付を解除"
-            className="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-slate-200/60 transition-colors ml-1 cursor-pointer shrink-0"
+            onClick={handleToggle}
+            disabled={disabled}
+            aria-label={ariaLabel || placeholder}
+            aria-expanded={isOpen}
+            title={triggerTitle}
+            className={triggerClassName}
           >
-            <X className="w-3.5 h-3.5" />
+            {triggerContent}
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div
+          ref={triggerRef}
+          onClick={handleToggle}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleToggle();
+            }
+          }}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-label={ariaLabel || placeholder}
+          aria-expanded={isOpen}
+          className={`flex items-center gap-1.5 text-sm py-1.5 px-3 border rounded-lg cursor-pointer transition-colors select-none ${
+            fullWidth ? "w-full justify-between" : ""
+          } ${getTriggerStyle()} ${
+            disabled ? "opacity-60 cursor-not-allowed" : ""
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
+            <CalendarIcon className="w-3.5 h-3.5 shrink-0 opacity-70" />
+            <span className="font-mono truncate">{value ? formatDueDateDisplay(value) : placeholder}</span>
+          </div>
+
+          {/* クリアボタン（値が設定されており、disabledでない場合） */}
+          {value && allowClear && !disabled && (
+            <button
+              type="button"
+              onClick={handleClear}
+              title="日付を解除"
+              className="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-slate-200/60 transition-colors ml-1 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 外部バッジ（残日数・超過日数など） */}
       {badge}

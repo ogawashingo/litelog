@@ -29,6 +29,7 @@ interface UseIssueQuickMutationsOptions {
   setEditType: React.Dispatch<React.SetStateAction<IssueType>>;
   setEditPriority: React.Dispatch<React.SetStateAction<IssuePriority>>;
   setEditAssigneeId: React.Dispatch<React.SetStateAction<string>>;
+  setEditDueDate: React.Dispatch<React.SetStateAction<string>>;
   setAttachments: React.Dispatch<React.SetStateAction<Attachment[]>>;
   reloadIssueData: () => Promise<void>;
   refreshUsers: () => Promise<void>;
@@ -48,6 +49,7 @@ export function useIssueQuickMutations({
   setEditType,
   setEditPriority,
   setEditAssigneeId,
+  setEditDueDate,
   setAttachments,
   reloadIssueData,
   refreshUsers,
@@ -457,6 +459,45 @@ export function useIssueQuickMutations({
     }
   };
 
+  // 期限日即時変更のAPI送信処理
+  const executeQuickDueDateChange = async (
+    newDueDate: string | null,
+    extendParentDueDate = false
+  ) => {
+    if (!activeIssue) return;
+    const previousDueDate = activeIssue.due_date || null;
+    if ((newDueDate || null) === previousDueDate && !extendParentDueDate) return;
+
+    try {
+      setActiveIssue((prev) => (prev ? { ...prev, due_date: newDueDate } : null));
+      setEditDueDate(newDueDate || "");
+      const res = await fetch(`/api/issues/${activeIssue.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dueDate: newDueDate,
+          extendParentDueDate,
+          actorId: currentUser?.id || null,
+        }),
+      });
+      if (res.ok) {
+        await reloadIssueData();
+        notifyNotificationsUpdated();
+        await refreshUsers();
+        onUpdated?.();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "期限日の変更に失敗しました");
+        setActiveIssue((prev) => (prev ? { ...prev, due_date: previousDueDate } : null));
+        setEditDueDate(previousDueDate || "");
+      }
+    } catch (err) {
+      console.error("期限日変更エラー:", err);
+      setActiveIssue((prev) => (prev ? { ...prev, due_date: previousDueDate } : null));
+      setEditDueDate(previousDueDate || "");
+    }
+  };
+
   return {
     executeCloseWithResolution,
     handleQuickStatusChange,
@@ -467,5 +508,6 @@ export function useIssueQuickMutations({
     handleQuickTypeChange,
     handleQuickPriorityChange,
     handleQuickAssigneeChange,
+    executeQuickDueDateChange,
   };
 }
