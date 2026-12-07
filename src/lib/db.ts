@@ -21,6 +21,7 @@ export {
 export {
   canUserAccessProject,
   getUserAccessibleProjectIds,
+  getUserVisibleProjectIds,
   getProjectMemberUsers,
   setProjectMembers,
   setUserProjects,

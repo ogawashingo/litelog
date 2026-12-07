@@ -332,6 +332,7 @@ function setupSchemaAndSeed(db, isProdDb = false) {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       is_pinned INTEGER NOT NULL DEFAULT 0,
       pinned_at DATETIME,
+      is_muted INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (project_id, user_id)
     );
@@ -344,6 +345,9 @@ function setupSchemaAndSeed(db, isProdDb = false) {
   }
   if (!pmCols.some((col) => col.name === "pinned_at")) {
     db.exec("ALTER TABLE project_members ADD COLUMN pinned_at DATETIME;");
+  }
+  if (!pmCols.some((col) => col.name === "is_muted")) {
+    db.exec("ALTER TABLE project_members ADD COLUMN is_muted INTEGER NOT NULL DEFAULT 0;");
   }
   // 招待トークンテーブル
   db.exec(`
@@ -3037,6 +3041,78 @@ async function runTests() {
     db.prepare("DELETE FROM users WHERE id IN (?, ?)").run(pinUserA, pinUserB);
 
     console.log("✓ プロジェクトの個人別ピン留め・独立ソート・メンバー同期保持テスト成功");
+  }
+
+  // =========================================================================
+  // プロジェクトの個人別視界ミュート（is_muted）・独立性・横断一覧除外テスト
+  // =========================================================================
+  {
+    const { getUserVisibleProjectIds, setProjectMembers } = await import(
+      "./src/lib/db-helpers/projectAccess.ts"
+    );
+    const muteAdmin = Number(
+      db.prepare("INSERT INTO users (login_id, password, name, role, is_admin, role_type) VALUES ('mute_admin', 'dummy', 'ミュート検証Admin', '管理者', 1, 'admin')").run().lastInsertRowid
+    );
+    const muteMember = Number(
+      db.prepare("INSERT INTO users (login_id, password, name, role, is_admin, role_type) VALUES ('mute_member', 'dummy', 'ミュート検証一般', 'メンバー', 0, 'member')").run().lastInsertRowid
+    );
+
+    const pPersonal = Number(
+      db.prepare("INSERT INTO projects (key, name, color) VALUES ('MUTE_P', '個人備忘メモPJ', '#64748b')").run().lastInsertRowid
+    );
+    const pTeam = Number(
+      db.prepare("INSERT INTO projects (key, name, color) VALUES ('MUTE_T', 'チーム稼働PJ', '#4f46e5')").run().lastInsertRowid
+    );
+    const pOther = Number(
+      db.prepare("INSERT INTO projects (key, name, color) VALUES ('MUTE_O', 'Admin未参加PJ', '#10b981')").run().lastInsertRowid
+    );
+
+    // Adminは pPersonal と pTeam にのみ参加（pOtherは未参加）。一般は pTeam と pOther に参加
+    db.prepare("INSERT INTO project_members (project_id, user_id) VALUES (?, ?), (?, ?), (?, ?), (?, ?)").run(
+      pPersonal, muteAdmin,
+      pTeam, muteAdmin,
+      pTeam, muteMember,
+      pOther, muteMember
+    );
+
+    // Adminが個人メモPJのみミュートに設定
+    db.prepare("UPDATE project_members SET is_muted = 1 WHERE project_id = ? AND user_id = ?").run(pPersonal, muteAdmin);
+
+    // デフォルト横断視界: Adminは参加かつ非ミュートの pTeam のみ（未参加 pOther とミュート済 pPersonal を除外）
+    const adminVisibleDefault = getUserVisibleProjectIds(db, muteAdmin);
+    if (adminVisibleDefault.length !== 1 || adminVisibleDefault[0] !== pTeam) {
+      throw new Error(`Adminのデフォルト横断視界が不正です: ${JSON.stringify(adminVisibleDefault)}`);
+    }
+
+    // includeMuted=true 時はミュート中の pPersonal も含む（ただし未参加 pOther は引き続き除外）
+    const adminVisibleWithMuted = getUserVisibleProjectIds(db, muteAdmin, { includeMuted: true });
+    if (
+      adminVisibleWithMuted.length !== 2 ||
+      !adminVisibleWithMuted.includes(pPersonal) ||
+      !adminVisibleWithMuted.includes(pTeam) ||
+      adminVisibleWithMuted.includes(pOther)
+    ) {
+      throw new Error(`Adminのミュート含む横断視界が不正です: ${JSON.stringify(adminVisibleWithMuted)}`);
+    }
+
+    // 他ユーザー（一般メンバー）の視界には影響しないことを確認
+    const memberVisible = getUserVisibleProjectIds(db, muteMember);
+    if (memberVisible.length !== 2 || !memberVisible.includes(pTeam) || !memberVisible.includes(pOther)) {
+      throw new Error(`一般メンバーの横断視界が他ユーザーのミュート影響を受けています: ${JSON.stringify(memberVisible)}`);
+    }
+
+    // setProjectMembers でメンバー同期しても継続メンバーの is_muted 状態が保持されることを確認
+    setProjectMembers(db, pPersonal, [muteAdmin, muteMember]);
+    const keptMute = db.prepare("SELECT is_muted FROM project_members WHERE project_id = ? AND user_id = ?").get(pPersonal, muteAdmin);
+    if (!keptMute || keptMute.is_muted !== 1) {
+      throw new Error("メンバー同期後に継続メンバーの視界ミュート状態が消失しました");
+    }
+
+    // 後始末
+    db.prepare("DELETE FROM projects WHERE id IN (?, ?, ?)").run(pPersonal, pTeam, pOther);
+    db.prepare("DELETE FROM users WHERE id IN (?, ?)").run(muteAdmin, muteMember);
+
+    console.log("✓ プロジェクトの個人別視界ミュート・独立性・横断一覧除外・メンバー同期保持テスト成功");
   }
 
   // =========================================================================

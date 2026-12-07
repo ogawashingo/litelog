@@ -40,6 +40,7 @@ export async function GET(request: Request) {
         COALESCE(p.is_archived, 0) AS is_archived,
         ${currentUserId !== null ? "MAX(COALESCE(my_pm.is_pinned, 0))" : "0"} AS is_pinned,
         ${currentUserId !== null ? "MAX(my_pm.pinned_at)" : "NULL"} AS pinned_at,
+        ${currentUserId !== null ? "MAX(COALESCE(my_pm.is_muted, 0))" : "0"} AS is_muted,
         p.created_at,
         COUNT(DISTINCT i.id) AS total_issues,
         -- project_membersとの結合による重複カウントを防ぐため、DISTINCTでユニーク課題IDを集計
@@ -80,6 +81,7 @@ export async function GET(request: Request) {
       is_archived: number;
       is_pinned: number;
       pinned_at: string | null;
+      is_muted: number;
       created_at: string;
       total_issues: number;
       active_issues: number;

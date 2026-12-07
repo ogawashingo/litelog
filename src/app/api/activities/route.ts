@@ -1,7 +1,7 @@
 // 最近のアクティビティ取得API
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
-import { getDb, canUserAccessProject, getUserAccessibleProjectIds } from "@/lib/db";
+import { getDb, canUserAccessProject, getUserVisibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     const db = getDb();
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId");
+    const includeMuted =
+      searchParams.get("includeMuted") === "1" || searchParams.get("includeMuted") === "true";
 
     // プロジェクト指定がある場合はアクセス権を厳密にチェック
     if (projectId) {
@@ -73,20 +75,14 @@ export async function GET(request: Request) {
         params.push(pid);
       }
     } else if (sessionUser) {
-      const accessibleIds = getUserAccessibleProjectIds(
-        db,
-        sessionUser.id,
-        sessionUser.role_type,
-        sessionUser.is_admin
-      );
-      if (accessibleIds !== null) {
-        if (accessibleIds.length === 0) {
-          return NextResponse.json([]);
-        }
-        const placeholders = accessibleIds.map(() => "?").join(",");
-        sql += ` AND i.project_id IN (${placeholders})`;
-        params.push(...accessibleIds);
+      // 横断「最近の更新」は自分が参加中かつ視界ミュートしていないプロジェクトのみを対象とする
+      const visibleIds = getUserVisibleProjectIds(db, sessionUser.id, { includeMuted });
+      if (visibleIds.length === 0) {
+        return NextResponse.json([]);
       }
+      const placeholders = visibleIds.map(() => "?").join(",");
+      sql += ` AND i.project_id IN (${placeholders})`;
+      params.push(...visibleIds);
     }
 
     sql += " ORDER BY a.created_at DESC, a.id DESC LIMIT 50";

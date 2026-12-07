@@ -36,6 +36,12 @@ interface IssueListProps {
   onUpdateDueDate?: (issueId: number, dueDate: string | null) => void;
   onTogglePin?: (issueId: number, nextPinned: boolean) => void;
   isLoading?: boolean;
+  /** 「すべてのプロジェクト」表示時に視界ミュート中となっているプロジェクトキー一覧 */
+  mutedProjectKeys?: string[];
+  /** ミュート中プロジェクトの課題を一時的に含めて表示中か */
+  includeMutedProjects?: boolean;
+  /** ミュート中プロジェクトの一時表示トグル */
+  onToggleIncludeMutedProjects?: () => void;
 }
 
 export default function IssueList({
@@ -50,6 +56,9 @@ export default function IssueList({
   onUpdateDueDate,
   onTogglePin,
   isLoading = false,
+  mutedProjectKeys = [],
+  includeMutedProjects = false,
+  onToggleIncludeMutedProjects,
 }: IssueListProps) {
   const { users, currentUser, settings } = useUser();
 
@@ -260,6 +269,9 @@ export default function IssueList({
         watchedIssuesCount={watchedIssuesCount}
         assigneeCounts={assigneeCounts}
         exportIssues={displayedIssues}
+        mutedProjectKeys={mutedProjectKeys}
+        includeMutedProjects={includeMutedProjects}
+        onToggleIncludeMutedProjects={onToggleIncludeMutedProjects}
       />
 
       {/* スマホ・iPhone用 課題一覧リスト */}

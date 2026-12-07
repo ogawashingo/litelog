@@ -172,6 +172,7 @@ export function ensureBaseSchema(db: DatabaseSync): void {
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       is_pinned INTEGER NOT NULL DEFAULT 0,
       pinned_at DATETIME,
+      is_muted INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (project_id, user_id)
     );
@@ -433,7 +434,7 @@ export function runColumnMigrations(db: DatabaseSync): void {
     console.error("activities テーブルのカラムマイグレーション確認エラー:", migErr);
   }
 
-  // project_members テーブルのマイグレーション（個人別ピン留めカラム追加）
+  // project_members テーブルのマイグレーション（個人別ピン留め・視界ミュートカラム追加）
   try {
     const pmCols = db.prepare("PRAGMA table_info(project_members)").all() as { name: string }[];
     if (!pmCols.some((col) => col.name === "is_pinned")) {
@@ -441,6 +442,9 @@ export function runColumnMigrations(db: DatabaseSync): void {
     }
     if (!pmCols.some((col) => col.name === "pinned_at")) {
       db.exec("ALTER TABLE project_members ADD COLUMN pinned_at DATETIME;");
+    }
+    if (!pmCols.some((col) => col.name === "is_muted")) {
+      db.exec("ALTER TABLE project_members ADD COLUMN is_muted INTEGER NOT NULL DEFAULT 0;");
     }
   } catch (pmMigErr) {
     console.error("project_members テーブルのマイグレーション確認エラー:", pmMigErr);

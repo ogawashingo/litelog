@@ -1,5 +1,10 @@
 // 課題一覧取得および新規課題作成API
-import { getDb, canUserAccessProject, getUserAccessibleProjectIds } from "@/lib/db";
+import {
+  getDb,
+  canUserAccessProject,
+  getUserAccessibleProjectIds,
+  getUserVisibleProjectIds,
+} from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createIssueCreatedNotifications } from "@/lib/notificationUtils";
 import { attachRelatedIssueSummaries } from "@/lib/issueLinks";
@@ -38,7 +43,10 @@ export async function GET(request: Request) {
     const assigneeId = searchParams.get("assigneeId");
     const resolution = searchParams.get("resolution");
     const watchedOnly = searchParams.get("watched") === "true";
+    const includeMuted =
+      searchParams.get("includeMuted") === "1" || searchParams.get("includeMuted") === "true";
     const querySearch = searchParams.get("q");
+    const trimmedSearch = querySearch ? querySearch.trim().slice(0, 200) : "";
 
     // ページネーションパラメータ
     const hasPagination = searchParams.has("page") || searchParams.has("limit");
@@ -69,7 +77,8 @@ export async function GET(request: Request) {
     if (projectId) {
       whereClause += " AND i.project_id = ?";
       params.push(Number(projectId));
-    } else if (sessionUser) {
+    } else if (trimmedSearch) {
+      // キーワード全体検索時はミュート中プロジェクトやAdmin閲覧可能プロジェクトも含めて横断検索する
       const accessibleIds = getUserAccessibleProjectIds(
         db,
         sessionUser.id,
@@ -87,6 +96,19 @@ export async function GET(request: Request) {
         whereClause += ` AND i.project_id IN (${placeholders})`;
         params.push(...accessibleIds);
       }
+    } else {
+      // 通常の「すべての課題」横断表示では、自分が参加しており視界ミュートしていないプロジェクトのみを対象とする
+      // （includeMuted=1 指定時はミュート中の参加プロジェクトも一時的に含める）
+      const visibleIds = getUserVisibleProjectIds(db, sessionUser.id, { includeMuted });
+      if (visibleIds.length === 0) {
+        if (hasPagination) {
+          return apiSuccess({ items: [], totalCount: 0, page, limit, totalPages: 0 }, undefined, request);
+        }
+        return apiSuccess([], undefined, request);
+      }
+      const placeholders = visibleIds.map(() => "?").join(",");
+      whereClause += ` AND i.project_id IN (${placeholders})`;
+      params.push(...visibleIds);
     }
 
     if (status && status !== "all") {
@@ -127,7 +149,6 @@ export async function GET(request: Request) {
       params.push(sessionUser.id);
     }
 
-    const trimmedSearch = querySearch ? querySearch.trim().slice(0, 200) : "";
     if (trimmedSearch) {
       whereClause += ` AND (
         i.title LIKE ? 

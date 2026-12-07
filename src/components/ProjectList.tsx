@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { FolderPlus, Folder, Kanban, ChartGantt, Edit2, Trash2, Check, X, AlertTriangle, Archive, Pin } from "lucide-react";
+import { FolderPlus, Folder, Kanban, ChartGantt, Edit2, Trash2, Check, X, AlertTriangle, Archive, Pin, Eye, EyeOff } from "lucide-react";
 import { Project, isArchivedProject, canManageIssues } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
@@ -44,8 +44,9 @@ export default function ProjectList({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  // ピン留め切り替え中のプロジェクトID（連打防止）
+  // ピン留め・視界ミュート切り替え中のプロジェクトID（連打防止）
   const [pinningProjectId, setPinningProjectId] = useState<number | null>(null);
+  const [mutingProjectId, setMutingProjectId] = useState<number | null>(null);
 
   // アーカイブ済みプロジェクトの表示トグル
   const [showArchived, setShowArchived] = useState(false);
@@ -161,6 +162,32 @@ export default function ProjectList({
     }
   };
 
+  // プロジェクトの個人別視界ミュート（「すべての課題」からの除外）トグル
+  const toggleMuteProject = async (e: React.MouseEvent, proj: ExtendedProject) => {
+    e.stopPropagation();
+    if (!currentUser || mutingProjectId !== null) return;
+
+    const nextMuted = !Boolean(proj.is_muted);
+    try {
+      setMutingProjectId(proj.id);
+      const res = await fetch(`/api/projects/${proj.id}/mute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_muted: nextMuted }),
+      });
+
+      if (!res.ok) {
+        throw await createApiError(res, "視界ミュートの更新に失敗しました");
+      }
+
+      onUpdated?.();
+    } catch (err: unknown) {
+      alert(getSafeErrorMessage(err, "視界ミュートの更新に失敗しました"));
+    } finally {
+      setMutingProjectId(null);
+    }
+  };
+
   // プロジェクトの個人別ピン留めトグル
   const togglePinProject = async (e: React.MouseEvent, proj: ExtendedProject) => {
     e.stopPropagation();
@@ -248,6 +275,8 @@ export default function ProjectList({
           const isArchived = isArchivedProject(proj);
           const isPinned = Boolean(proj.is_pinned);
           const isPinningThis = pinningProjectId === proj.id;
+          const isMuted = Boolean(proj.is_muted);
+          const isMutingThis = mutingProjectId === proj.id;
 
           return (
             <div
@@ -263,6 +292,8 @@ export default function ProjectList({
                   ? "bg-indigo-50/70 border-indigo-400 ring-1 ring-indigo-300 shadow-2xs"
                   : isArchived
                   ? "bg-slate-50/60 border-slate-200 hover:border-slate-300 opacity-80"
+                  : isMuted
+                  ? "bg-slate-50/70 border-slate-200/90 hover:border-slate-300"
                   : isPinned
                   ? "bg-amber-50/35 border-amber-200/90 hover:border-amber-300 hover:bg-amber-50/60"
                   : "border-slate-200 hover:border-indigo-200 hover:bg-slate-50/70"
@@ -328,6 +359,15 @@ export default function ProjectList({
                         <span>アーカイブ</span>
                       </span>
                     )}
+                    {isMuted && (
+                      <span
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/80 text-slate-600 shrink-0"
+                        title="「すべての課題」や「最近の更新」から除外中です（クリックして直接開くことはできます）"
+                      >
+                        <EyeOff className="w-2.5 h-2.5" />
+                        <span>全一覧から除外</span>
+                      </span>
+                    )}
                     {/* 管理者（Admin権限）のみプロジェクト名変更・削除ボタンを表示 */}
                     {isAdmin && (
                       <div className="flex items-center gap-0.5 shrink-0">
@@ -358,7 +398,36 @@ export default function ProjectList({
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
+                    {currentUser && (
+                      <button
+                        type="button"
+                        onClick={(e) => toggleMuteProject(e, proj)}
+                        disabled={mutingProjectId !== null}
+                        title={
+                          isMuted
+                            ? "ミュートを解除（「すべての課題」に再表示）"
+                            : "「すべての課題」と「最近の更新」から隠す（視界ミュート）"
+                        }
+                        aria-label={
+                          isMuted
+                            ? `${proj.name}の視界ミュートを解除`
+                            : `${proj.name}を「すべての課題」から隠す`
+                        }
+                        aria-pressed={isMuted}
+                        className={`p-1 rounded-md transition-all cursor-pointer disabled:opacity-50 ${
+                          isMuted
+                            ? "text-slate-700 bg-slate-200/80 hover:bg-slate-300/80"
+                            : "text-slate-300 hover:text-slate-600 hover:bg-slate-100"
+                        } ${isMutingThis ? "animate-pulse" : ""}`}
+                      >
+                        {isMuted ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    )}
                     {(!isArchived || isPinned) && currentUser && (
                       <button
                         type="button"

@@ -34,6 +34,26 @@ export function getUserAccessibleProjectIds(
   return rows.map((r) => r.project_id);
 }
 
+// 横断一覧（「すべての課題」「最近の更新」等）に表示すべきプロジェクトID一覧を取得
+// Adminであっても自分が参加しているプロジェクトのみを対象とし、デフォルトでは視界ミュート中のプロジェクトを除外する
+export function getUserVisibleProjectIds(
+  db: DatabaseSync,
+  userId: number,
+  options?: { includeMuted?: boolean }
+): number[] {
+  const includeMuted = Boolean(options?.includeMuted);
+  const rows = includeMuted
+    ? (db
+        .prepare("SELECT project_id FROM project_members WHERE user_id = ?")
+        .all(userId) as { project_id: number }[])
+    : (db
+        .prepare(
+          "SELECT project_id FROM project_members WHERE user_id = ? AND COALESCE(is_muted, 0) = 0"
+        )
+        .all(userId) as { project_id: number }[]);
+  return rows.map((r) => r.project_id);
+}
+
 // プロジェクトに参加しているユーザー一覧を取得
 export function getProjectMemberUsers(db: DatabaseSync, projectId: number) {
   return db

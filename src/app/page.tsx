@@ -40,6 +40,8 @@ function DashboardContent() {
   const activityReqIdRef = useRef(0);
   const [selectedStatus, setSelectedStatus] = useState<IssueStatus | "all">("all");
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
+  // 「すべてのプロジェクト」表示時に視界ミュート中のプロジェクトを一時的に含めるか
+  const [includeMutedProjects, setIncludeMutedProjects] = useState(false);
 
   // モーダル開閉ステート
   const [isCreateIssueOpen, setIsCreateIssueOpen] = useState(false);
@@ -95,10 +97,16 @@ function DashboardContent() {
   }, []);
 
   // 課題一覧取得（projectId引数が指定されていればそれを優先、なければselectedProjectIdを使用）
-  const fetchIssues = useCallback(async (targetProjectId?: number | null) => {
+  const fetchIssues = useCallback(async (targetProjectId?: number | null, overrideIncludeMuted?: boolean) => {
     try {
       const pid = targetProjectId !== undefined ? targetProjectId : selectedProjectId;
-      const url = pid ? `/api/issues?projectId=${pid}` : "/api/issues";
+      const shouldIncludeMuted =
+        overrideIncludeMuted !== undefined ? overrideIncludeMuted : includeMutedProjects;
+      const url = pid
+        ? `/api/issues?projectId=${pid}`
+        : shouldIncludeMuted
+        ? "/api/issues?includeMuted=1"
+        : "/api/issues";
       const res = await fetch(url);
       if (res.ok) {
         const data: Issue[] = await res.json();
@@ -115,14 +123,20 @@ function DashboardContent() {
     } finally {
       setIsLoadingIssues(false);
     }
-  }, [selectedProjectId]);
+  }, [selectedProjectId, includeMutedProjects]);
 
   // アクティビティ履歴取得（projectId引数が指定されていればそれを優先、なければselectedProjectIdを使用）
-  const fetchActivities = useCallback(async (targetProjectId?: number | null) => {
+  const fetchActivities = useCallback(async (targetProjectId?: number | null, overrideIncludeMuted?: boolean) => {
     const reqId = ++activityReqIdRef.current;
     try {
       const pid = targetProjectId !== undefined ? targetProjectId : selectedProjectId;
-      const url = pid ? `/api/activities?projectId=${pid}` : "/api/activities";
+      const shouldIncludeMuted =
+        overrideIncludeMuted !== undefined ? overrideIncludeMuted : includeMutedProjects;
+      const url = pid
+        ? `/api/activities?projectId=${pid}`
+        : shouldIncludeMuted
+        ? "/api/activities?includeMuted=1"
+        : "/api/activities";
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -134,7 +148,7 @@ function DashboardContent() {
     } catch (err) {
       console.error("アクティビティ取得失敗:", err);
     }
-  }, [selectedProjectId]);
+  }, [selectedProjectId, includeMutedProjects]);
 
   // 全体データのリロード
   const refreshAll = useCallback(async () => {
@@ -435,6 +449,12 @@ function DashboardContent() {
     }
   };
 
+  // 視界ミュート中のプロジェクト一覧（「すべてのプロジェクト」選択時のヘッダー表示用）
+  const mutedProjectKeys = useMemo(
+    () => projects.filter((p) => Boolean(p.is_muted)).map((p) => p.key),
+    [projects]
+  );
+
   // 選択中プロジェクトによる厳密なフィルタリング（万が一のデータ不整合や混ざりを防止）
   const filteredIssues = useMemo(() => {
     if (!selectedProjectId) return issues;
@@ -485,6 +505,9 @@ function DashboardContent() {
             onUpdateDueDate={handleUpdateDueDate}
             onTogglePin={handleTogglePin}
             isLoading={isLoadingIssues}
+            mutedProjectKeys={selectedProjectId === null ? mutedProjectKeys : []}
+            includeMutedProjects={includeMutedProjects}
+            onToggleIncludeMutedProjects={() => setIncludeMutedProjects((prev) => !prev)}
           />
         </div>
 

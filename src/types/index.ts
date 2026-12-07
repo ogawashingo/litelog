@@ -89,6 +89,7 @@ export interface Project {
   is_archived?: number; // アーカイブ状態（1: アーカイブ済み・読み取り専用, 0: アクティブ）
   is_pinned?: number;   // ログインユーザーのピン留め状態（1: ピン留め, 0: 通常）
   pinned_at?: string | null; // ピン留め日時
+  is_muted?: number;    // ログインユーザーの視界ミュート状態（1: 「すべての課題」等から除外, 0: 通常表示）
   created_at: string;
   members?: User[];  // 参加メンバー一覧
   member_count?: number; // 参加メンバー総数
