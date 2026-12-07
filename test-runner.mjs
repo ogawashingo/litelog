@@ -4077,12 +4077,14 @@ async function runTests() {
   const { runIssueLinksTests } = await import("./tests/issue-links.test.mjs");
   const { runIssueWatchesTests } = await import("./tests/issue-watches.test.mjs");
   const { runSecurityAuditFixTests } = await import("./tests/security-audit-fixes.test.mjs");
+  const { runIssueDecompositionTests } = await import("./tests/issue-decomposition.test.mjs");
 
   await runIssueDuplicateTests(setupSchemaAndSeed);
   await runIssueExportTests();
   await runIssueLinksTests();
   await runIssueWatchesTests();
   await runSecurityAuditFixTests();
+  await runIssueDecompositionTests();
 
 
   console.log("=== すべての動作テストに合格しました！ ===");

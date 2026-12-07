@@ -1,13 +1,15 @@
 // 課題詳細（モーダル・パーマリンクページ）共通のコンテンツ本体セクション群
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
+import { Lightbulb, Plus } from "lucide-react";
 import { Issue, SystemSettings, User } from "@/types";
 import MentionText from "@/components/MentionText";
 import MentionTextarea from "@/components/MentionTextarea";
 import IssueTemplateSelector from "@/components/IssueTemplateSelector";
 import NotifyUserSelector from "@/components/NotifyUserSelector";
 import DraftIndicator from "@/components/DraftIndicator";
+import { getLongDurationSplitHint } from "@/lib/issueDecomposition";
 import { useIssueDetailController } from "./useIssueDetailController";
 import IssueEditFormSection from "./IssueEditFormSection";
 import IssueWatchNoteBar from "./IssueWatchNoteBar";
@@ -46,6 +48,59 @@ export default function IssueDetailBodySections({
   onOpenDetailedChildCreate,
 }: IssueDetailBodySectionsProps) {
   const isModal = variant === "modal";
+  const childSectionRef = useRef<HTMLDivElement | null>(null);
+
+  // 長期課題（14日以上・未完了・子課題0件）のやさしい分割ヒント判定
+  const longDurationSplitHint =
+    !isProjectArchived && !ctrl.isEditing && !ctrl.isAddingChild
+      ? getLongDurationSplitHint(issue, ctrl.childrenIssues.length, { settings })
+      : null;
+
+  // 分割ヒントの「子課題を追加」ボタン押下時：子課題クイック追加フォームを開いてスクロール
+  const handleStartSplitChild = () => {
+    ctrl.setIsAddingChild(true);
+    ctrl.setChildError("");
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        childSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  };
+
+  // 長期課題（14日以上）のやさしい分割ヒント（1行ナッジ）
+  const longDurationHintElement = longDurationSplitHint ? (
+    <div
+      data-testid="long-duration-split-hint"
+      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-indigo-50/70 border border-indigo-200 text-indigo-800 text-xs"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <Lightbulb className="w-4 h-4 text-indigo-500 shrink-0" />
+        <span className="leading-snug">
+          {longDurationSplitHint.basis === "due_only" ? (
+            <>
+              期限まで長めです（
+              <strong className="font-semibold">あと{longDurationSplitHint.durationDays}日</strong>
+              ）。作業を進めやすくするため子課題に分割しますか？
+            </>
+          ) : (
+            <>
+              期間が長めです（
+              <strong className="font-semibold">{longDurationSplitHint.durationDays}日間</strong>
+              ）。作業を進めやすくするため子課題に分割しますか？
+            </>
+          )}
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={handleStartSplitChild}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-indigo-100/80 text-indigo-700 font-medium border border-indigo-200 shadow-2xs transition-colors cursor-pointer shrink-0"
+      >
+        <Plus className="w-3.5 h-3.5" />
+        <span>子課題を追加</span>
+      </button>
+    </div>
+  ) : null;
 
   // 編集フォームの共通レンダリング
   const editFormElement = (
@@ -119,33 +174,35 @@ export default function IssueDetailBodySections({
 
   // 子課題セクション
   const childSectionElement = (
-    <IssueChildSection
-      variant={variant}
-      childrenIssues={ctrl.childrenIssues}
-      isProjectArchived={isProjectArchived}
-      isAddingChild={ctrl.isAddingChild}
-      onStartAddChild={() => {
-        ctrl.setIsAddingChild(true);
-        ctrl.setChildError("");
-      }}
-      onCancelAddChild={() => {
-        ctrl.setIsAddingChild(false);
-        ctrl.setChildTitle("");
-        ctrl.setChildError("");
-      }}
-      childTitle={ctrl.childTitle}
-      onChangeChildTitle={ctrl.setChildTitle}
-      childType={ctrl.childType}
-      onChangeChildType={ctrl.setChildType}
-      childAssigneeId={ctrl.childAssigneeId}
-      onChangeChildAssigneeId={ctrl.setChildAssigneeId}
-      isSubmittingChild={ctrl.isSubmittingChild}
-      childError={ctrl.childError}
-      onSubmitAddChild={ctrl.handleAddChildIssue}
-      assigneeCandidateUsers={ctrl.candidateUsers}
-      onSwitchIssue={onSwitchIssue}
-      onOpenDetailedChildCreate={onOpenDetailedChildCreate}
-    />
+    <div ref={childSectionRef}>
+      <IssueChildSection
+        variant={variant}
+        childrenIssues={ctrl.childrenIssues}
+        isProjectArchived={isProjectArchived}
+        isAddingChild={ctrl.isAddingChild}
+        onStartAddChild={() => {
+          ctrl.setIsAddingChild(true);
+          ctrl.setChildError("");
+        }}
+        onCancelAddChild={() => {
+          ctrl.setIsAddingChild(false);
+          ctrl.setChildTitle("");
+          ctrl.setChildError("");
+        }}
+        childTitle={ctrl.childTitle}
+        onChangeChildTitle={ctrl.setChildTitle}
+        childType={ctrl.childType}
+        onChangeChildType={ctrl.setChildType}
+        childAssigneeId={ctrl.childAssigneeId}
+        onChangeChildAssigneeId={ctrl.setChildAssigneeId}
+        isSubmittingChild={ctrl.isSubmittingChild}
+        childError={ctrl.childError}
+        onSubmitAddChild={ctrl.handleAddChildIssue}
+        assigneeCandidateUsers={ctrl.candidateUsers}
+        onSwitchIssue={onSwitchIssue}
+        onOpenDetailedChildCreate={onOpenDetailedChildCreate}
+      />
+    </div>
   );
 
   // 関連課題セクション（プロジェクト横断対応）
@@ -208,6 +265,7 @@ export default function IssueDetailBodySections({
         ) : (
           <>
             {watchNoteBarElement}
+            {longDurationHintElement}
 
             {/* 詳細・メモ内容 */}
             <div className={!issue.description ? "hidden sm:block" : ""}>
@@ -237,6 +295,8 @@ export default function IssueDetailBodySections({
                     text={issue.description}
                     users={users}
                     onIssueClick={onSwitchByIssueKey}
+                    onPromoteTaskItem={!isProjectArchived ? ctrl.handlePromoteChecklistItem : undefined}
+                    promotingLineIndex={ctrl.promotingChecklistLineIndex}
                   />
                 ) : (
                   <span className="text-gray-400 italic">詳細はありません</span>
@@ -260,6 +320,7 @@ export default function IssueDetailBodySections({
     <>
       {ctrl.isEditing && editFormElement}
       {!ctrl.isEditing && watchNoteBarElement}
+      {!ctrl.isEditing && longDurationHintElement}
 
       {/* 詳細説明 */}
       <div className={!ctrl.isEditing && !issue.description ? "hidden sm:block" : ""}>
@@ -328,7 +389,12 @@ export default function IssueDetailBodySections({
         ) : (
           <div className="bg-slate-50/70 px-3.5 py-2.5 rounded-xl border border-slate-200/70 text-sm text-slate-800 leading-relaxed min-h-[56px]">
             {issue.description ? (
-              <MentionText text={issue.description} users={users} />
+              <MentionText
+                text={issue.description}
+                users={users}
+                onPromoteTaskItem={!isProjectArchived ? ctrl.handlePromoteChecklistItem : undefined}
+                promotingLineIndex={ctrl.promotingChecklistLineIndex}
+              />
             ) : (
               <span className="text-slate-400 italic">詳細はありません。</span>
             )}

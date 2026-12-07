@@ -20,6 +20,10 @@ import {
   setDraft,
   removeDraft,
 } from "@/lib/draftStorage";
+import {
+  extractChecklistChildTitle,
+  rewriteChecklistLineWithIssueKey,
+} from "@/lib/issueDecomposition";
 
 interface UseIssueDetailActionsOptions {
   /** 現在操作対象の課題（未ロード時は null） */
@@ -34,6 +38,8 @@ interface UseIssueDetailActionsOptions {
   setRelatedIssues?: React.Dispatch<React.SetStateAction<RelatedIssue[]>>;
   /** コメント投稿等で課題自体（status / resolution）が更新された際の同期コールバック */
   onIssueSyncedFromComment: (updatedIssue: Issue) => void;
+  /** チェックリスト昇格等で詳細説明が更新された際の編集フォーム同期コールバック */
+  onDescriptionUpdated?: (nextDescription: string) => void;
   /** 子課題追加後などの課題データ再取得コールバック */
   onReloadIssueData: () => Promise<void>;
   /** ユーザー一覧再取得コールバック */
@@ -53,6 +59,7 @@ export function useIssueDetailActions({
   setComments,
   setRelatedIssues,
   onIssueSyncedFromComment,
+  onDescriptionUpdated,
   onReloadIssueData,
   refreshUsers,
   onUpdated,
@@ -149,6 +156,9 @@ export function useIssueDetailActions({
   const [childAssigneeId, setChildAssigneeId] = useState<string>("");
   const [isSubmittingChild, setIsSubmittingChild] = useState(false);
   const [childError, setChildError] = useState("");
+
+  // チェックリスト行からの子課題昇格中行インデックス
+  const [promotingChecklistLineIndex, setPromotingChecklistLineIndex] = useState<number | null>(null);
 
   // 課題URLをクリップボードにコピー（HTTPSおよびiOS SafariのHTTP環境両対応）
   const handleCopyLink = async () => {
@@ -356,6 +366,101 @@ export function useIssueDetailActions({
     }
   };
 
+  // 詳細説明のチェックリスト行から1クリックで子課題を作成し、元の行を課題キーリンク付きへ書き換える
+  const handlePromoteChecklistItem = async ({
+    lineIndex,
+    rawTaskText,
+  }: {
+    lineIndex: number;
+    rawTaskText: string;
+  }) => {
+    if (!activeIssue || promotingChecklistLineIndex !== null) return;
+
+    const childTitleText = extractChecklistChildTitle(rawTaskText);
+    if (!childTitleText) return;
+
+    try {
+      setPromotingChecklistLineIndex(lineIndex);
+
+      // 1. 子課題を新規作成
+      const createRes = await fetch("/api/issues", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: activeIssue.project_id,
+          parentId: activeIssue.id,
+          title: childTitleText,
+          issueType: "task" as IssueType,
+          assigneeId: null,
+          actorId: currentUser?.id || null,
+          status: "open" as IssueStatus,
+          priority: "medium",
+        }),
+      });
+
+      if (!createRes.ok) {
+        throw await createApiError(createRes, "チェックリストからの子課題作成に失敗しました");
+      }
+
+      const createdChild = (await createRes.json()) as Issue;
+      const createdKey = createdChild?.issue_key;
+
+      // 2. 親課題の説明欄の該当行を `[KEY-XX]` リンク付き表記へ書き換え
+      let descriptionUpdated = false;
+      if (createdKey) {
+        const currentDescription = activeIssue.description || "";
+        const nextDescription = rewriteChecklistLineWithIssueKey(
+          currentDescription,
+          lineIndex,
+          createdKey
+        );
+
+        if (nextDescription !== currentDescription) {
+          const patchRes = await fetch(`/api/issues/${activeIssue.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              description: nextDescription,
+              actorId: currentUser?.id || null,
+            }),
+          });
+          descriptionUpdated = patchRes.ok;
+          if (descriptionUpdated) {
+            onDescriptionUpdated?.(nextDescription);
+          }
+        }
+      }
+
+      notifyNotificationsUpdated();
+      await onReloadIssueData();
+      await refreshUsers();
+      onUpdated?.();
+
+      if (createdKey) {
+        if (descriptionUpdated) {
+          showToast({
+            message: `子課題 [${createdKey}] を作成し、説明欄にリンクを追加しました`,
+            type: "success",
+          });
+        } else {
+          showToast({
+            message: `子課題 [${createdKey}] を作成しました`,
+            subMessage: "説明欄の自動書き換えはスキップされました",
+            type: "info",
+          });
+        }
+      }
+    } catch (err: unknown) {
+      console.error("チェックリスト子課題昇格エラー:", err);
+      showToast({
+        message: getSafeErrorMessage(err, "子課題の作成に失敗しました"),
+        type: "error",
+      });
+    } finally {
+      setPromotingChecklistLineIndex(null);
+    }
+  };
+
   return {
     isCopiedUrl,
     isPostingSuccess,
@@ -388,6 +493,8 @@ export function useIssueDetailActions({
     childError,
     setChildError,
     handleAddChildIssue,
+    promotingChecklistLineIndex,
+    handlePromoteChecklistItem,
   };
 }
 

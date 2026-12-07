@@ -265,6 +265,9 @@ export function useIssueDetailController({
       setEditStatus(updatedIssue.status);
       setEditResolution(updatedIssue.resolution || null);
     },
+    onDescriptionUpdated: (nextDescription) => {
+      setEditDescription(nextDescription);
+    },
     onReloadIssueData: reloadIssueData,
     refreshUsers,
     onUpdated,

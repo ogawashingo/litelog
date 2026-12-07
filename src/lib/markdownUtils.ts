@@ -16,6 +16,10 @@ export type InlineNode =
 export interface ListItem {
   checked?: boolean; // undefinedなら通常リスト、true/falseならタスクリスト
   children: InlineNode[];
+  /** タスクリスト項目の元Markdownテキストにおける0始まり行番号 */
+  lineIndex?: number;
+  /** タスクリスト項目のチェックボックス以降の生テキスト */
+  rawTaskText?: string;
 }
 
 export type BlockNode =
@@ -304,6 +308,8 @@ export function parseMarkdown(text: string, users: User[] = []): BlockNode[] {
           items.push({
             checked: taskMatch[1].toLowerCase() === "x",
             children: parseInline(taskMatch[2], users),
+            lineIndex: i,
+            rawTaskText: taskMatch[2],
           });
           i++;
         } else if (!ordered && unordMatch) {

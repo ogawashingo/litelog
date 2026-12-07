@@ -5,13 +5,23 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { User } from "@/types";
 import { parseMarkdown, BlockNode, InlineNode, ListItem, isSafeUrl } from "@/lib/markdownUtils";
-import { Check, Copy, ExternalLink, X, ZoomIn, Download, Tag } from "lucide-react";
+import { extractChecklistChildTitle, hasIssueKeyReference } from "@/lib/issueDecomposition";
+import { ArrowUpRight, Check, Copy, ExternalLink, Loader2, X, ZoomIn, Download, Tag } from "lucide-react";
+
+export interface PromoteTaskItemPayload {
+  lineIndex: number;
+  rawTaskText: string;
+}
 
 interface MentionTextProps {
   text: string;
   users?: User[];
   className?: string;
   onIssueClick?: (issueKey: string) => void;
+  /** 詳細説明の未完了チェックリスト行を1クリックで子課題へ昇格するコールバック */
+  onPromoteTaskItem?: (item: PromoteTaskItemPayload) => void;
+  /** 現在子課題へ昇格処理中の行インデックス（重複実行防止・ローディング表示用） */
+  promotingLineIndex?: number | null;
 }
 
 /**
@@ -293,7 +303,9 @@ function renderInlineNode(
 function renderBlockNode(
   block: BlockNode,
   index: number,
-  onIssueClick?: (issueKey: string) => void
+  onIssueClick?: (issueKey: string) => void,
+  onPromoteTaskItem?: (item: PromoteTaskItemPayload) => void,
+  promotingLineIndex?: number | null
 ): React.ReactNode {
   switch (block.type) {
     case "heading": {
@@ -364,17 +376,55 @@ function renderBlockNode(
           {block.items.map((item: ListItem, itemIdx: number) => {
             // タスクリストの場合
             if (typeof item.checked === "boolean") {
+              const rawTaskText = item.rawTaskText ?? "";
+              const lineIndex = item.lineIndex;
+              const canPromote =
+                Boolean(onPromoteTaskItem) &&
+                !item.checked &&
+                typeof lineIndex === "number" &&
+                Boolean(extractChecklistChildTitle(rawTaskText)) &&
+                !hasIssueKeyReference(rawTaskText);
+              const isPromotingThis = canPromote && promotingLineIndex === lineIndex;
+              const isAnyPromoting =
+                promotingLineIndex !== null && promotingLineIndex !== undefined;
+
               return (
-                <li key={itemIdx} className="flex items-start gap-2 list-none my-0.5">
+                <li key={itemIdx} className="group/task flex items-start gap-2 list-none my-0.5">
                   <input
                     type="checkbox"
                     readOnly
                     checked={item.checked}
-                    className="mt-1 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-default"
+                    className="mt-1 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-default shrink-0"
                   />
-                  <span className={item.checked ? "line-through text-slate-400" : "text-slate-800"}>
+                  <span
+                    className={`min-w-0 flex-1 ${item.checked ? "line-through text-slate-400" : "text-slate-800"}`}
+                  >
                     {item.children.map((c, i) => renderInlineNode(c, i, onIssueClick))}
                   </span>
+                  {canPromote && typeof lineIndex === "number" && (
+                    <button
+                      type="button"
+                      disabled={isAnyPromoting}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onPromoteTaskItem?.({ lineIndex, rawTaskText });
+                      }}
+                      className="promote-checklist-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-500 bg-slate-100/80 border border-slate-200/80 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-200 focus:opacity-100 sm:opacity-75 sm:group-hover/task:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0 mt-0.5"
+                      title="このチェック項目を1クリックで子課題として作成し、説明欄に課題リンクを挿入します"
+                    >
+                      {isPromotingThis ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />
+                          <span className="text-indigo-700">作成中...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ArrowUpRight className="w-3 h-3" />
+                          <span>子課題化</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </li>
               );
             }
@@ -456,6 +506,8 @@ export default function MentionText({
   users = [],
   className = "",
   onIssueClick,
+  onPromoteTaskItem,
+  promotingLineIndex = null,
 }: MentionTextProps) {
   if (!text) return null;
 
@@ -463,7 +515,9 @@ export default function MentionText({
 
   return (
     <div className={`rich-text-content break-words leading-relaxed text-sm ${className}`}>
-      {blocks.map((block, idx) => renderBlockNode(block, idx, onIssueClick))}
+      {blocks.map((block, idx) =>
+        renderBlockNode(block, idx, onIssueClick, onPromoteTaskItem, promotingLineIndex)
+      )}
     </div>
   );
 }
