@@ -12,7 +12,7 @@ import {
   createCommentNotifications,
 } from "./src/lib/notificationUtils.ts";
 import { AVATAR_COLORS, AVATAR_COLOR_VALUES, getAvatarColorLabel } from "./src/lib/avatarColors.ts";
-import { parseMarkdown, parseInline, isSafeUrl } from "./src/lib/markdownUtils.ts";
+import { parseMarkdown, parseInline, isSafeUrl, markdownToPlainText } from "./src/lib/markdownUtils.ts";
 import { extendAncestorDueDatesIfNeeded } from "./src/lib/parentDueDate.ts";
 import {
   checkRateLimit,
@@ -1815,6 +1815,31 @@ async function runTests() {
     throw new Error("テーブルのパース失敗");
   }
   console.log("✓ ブロックMarkdown（見出し・引用・コードブロック・タスクリスト・番号リスト・水平線・テーブル）パース成功");
+
+  // 8-3. タイムライン向けMarkdownプレーンテキスト変換の検証
+  const plainFromMd = markdownToPlainText(
+    [
+      "# 重要なお知らせ",
+      "**全部強調**と`コード`と[参考リンク](https://example.com)と![画面スクショ](/api/attachments/1)",
+      "- [x] 完了タスク",
+      "- 通常項目",
+      "![](/api/attachments/2)",
+    ].join("\n")
+  );
+  if (
+    plainFromMd.includes("# ") ||
+    plainFromMd.includes("**") ||
+    plainFromMd.includes("`") ||
+    plainFromMd.includes("/api/attachments/") ||
+    !plainFromMd.includes("重要なお知らせ") ||
+    !plainFromMd.includes("全部強調とコードと参考リンクと[画像: 画面スクショ]") ||
+    !plainFromMd.includes("[x] 完了タスク") ||
+    !plainFromMd.includes("・通常項目") ||
+    !plainFromMd.includes("[画像]")
+  ) {
+    throw new Error(`markdownToPlainText の変換結果が不正です: ${plainFromMd}`);
+  }
+  console.log("✓ タイムライン向けMarkdownプレーンテキスト変換検証成功");
 
   // 9. 添付ファイル（attachments）テーブル操作＆結合・カスケード削除テスト
   const testIssueId = db.prepare("SELECT id FROM issues LIMIT 1").get().id;

@@ -18,7 +18,7 @@ import { Activity, Issue, Project, CommentReaction } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
 import { useUser } from "./UserContext";
 import CommentReactionBar from "./CommentReactionBar";
-import MentionText from "./MentionText";
+import { markdownToPlainText } from "@/lib/markdownUtils";
 import {
   formatActivityTimestamp,
   formatTimestamp,
@@ -114,7 +114,7 @@ export default function ActivityList({
   onSelectIssue,
   targetHeight,
 }: ActivityListProps) {
-  const { settings, currentUser, users } = useUser();
+  const { settings, currentUser } = useUser();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [onlyCompleted, setOnlyCompleted] = useState(false);
@@ -256,29 +256,6 @@ export default function ActivityList({
 
     return groups;
   }, [filteredActivities, settings]);
-
-  // コメント内の課題キーリンククリック時に詳細モーダルを開く処理
-  const handleOpenIssueByKey = async (clickedKey: string) => {
-    if (!onSelectIssue || !clickedKey) return;
-
-    const localFound = issues.find((i) => i.issue_key === clickedKey);
-    if (localFound) {
-      onSelectIssue(localFound);
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/issues/${encodeURIComponent(clickedKey)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.issue) {
-          onSelectIssue(data.issue);
-        }
-      }
-    } catch (err) {
-      console.error("コメント内リンクからの課題取得エラー:", err);
-    }
-  };
 
   // アクティビティ内の課題クリック時に詳細モーダルを開く処理
   const handleOpenIssue = async (act: Activity, fallbackKey: string | null) => {
@@ -546,13 +523,8 @@ export default function ActivityList({
                             {act.action_type === "commented" ? (
                               <div className="space-y-1.5">
                                 <div
-                                  onClick={(e) => {
+                                  onClick={() => {
                                     if (!isClickable) return;
-                                    // リンク・ボタン・画像・チェックボックス操作やテキスト選択時は課題モーダルを開かない
-                                    const target = e.target as HTMLElement | null;
-                                    if (target?.closest("a, button, img, input, [data-lightbox]")) {
-                                      return;
-                                    }
                                     if (
                                       typeof window !== "undefined" &&
                                       window.getSelection()?.toString()
@@ -567,13 +539,10 @@ export default function ActivityList({
                                       : ""
                                   }`}
                                 >
-                                  {/* タイムライン上でも見やすいよう見出し・余白・画像高さをコンパクトに調整してMarkdown描画 */}
-                                  <MentionText
-                                    text={cleanMessage}
-                                    users={users}
-                                    onIssueClick={onSelectIssue ? handleOpenIssueByKey : undefined}
-                                    className="activity-comment-markdown [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&>h1]:text-base [&>h1]:pb-1 [&>h1]:mt-2 [&>h1]:mb-1.5 [&>h2]:text-sm [&>h2]:pb-1 [&>h2]:mt-2 [&>h2]:mb-1 [&>h3]:text-sm [&>h3]:mt-1.5 [&>h3]:mb-1 [&>p]:my-1 [&_img]:max-h-48"
-                                  />
+                                  {/* タイムラインの一覧性を保つためMD記号を除去したプレーンテキストで最大4行まで表示 */}
+                                  <p className="whitespace-pre-line line-clamp-4 text-sm text-slate-700">
+                                    {markdownToPlainText(cleanMessage) || cleanMessage}
+                                  </p>
                                 </div>
                                 {act.comment_id && act.issue_id && (
                                   <div onClick={(e) => e.stopPropagation()}>

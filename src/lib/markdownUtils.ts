@@ -396,3 +396,113 @@ export function isSafeUrl(url: string, allowDataImage = false): boolean {
     return false;
   }
 }
+
+/**
+ * インラインノード配列をプレーンテキストへ変換する内部ヘルパー
+ */
+function inlineNodesToPlainText(nodes: InlineNode[]): string {
+  return nodes
+    .map((node) => {
+      switch (node.type) {
+        case "text":
+          return node.value;
+        case "mention":
+          return node.raw;
+        case "issue_key":
+          return node.raw;
+        case "bold":
+        case "italic":
+        case "strike":
+          return inlineNodesToPlainText(node.children);
+        case "code":
+          return node.value;
+        case "link":
+          return node.text;
+        case "image": {
+          const alt = node.alt.trim();
+          if (!alt) return "[画像]";
+          const shortAlt = alt.length > 30 ? `${alt.slice(0, 30)}…` : alt;
+          return `[画像: ${shortAlt}]`;
+        }
+        case "br":
+          return "\n";
+        default:
+          return "";
+      }
+    })
+    .join("");
+}
+
+/**
+ * Markdownテキストから装飾記号を除去し、タイムライン等のプレビュー向けプレーンテキストを生成する
+ * - 見出し(#)・太字(**)・斜体(*)・取り消し線(~~)・インラインコード(`)・リンクURL・引用(>)を除去
+ * - 画像は `[画像]` または `[画像: alt]` に置換し、一覧性を維持
+ */
+export function markdownToPlainText(text: string): string {
+  if (!text) return "";
+
+  const blocks = parseMarkdown(text);
+  const parts: string[] = [];
+
+  for (const block of blocks) {
+    switch (block.type) {
+      case "heading": {
+        const line = inlineNodesToPlainText(block.children).trim();
+        if (line) parts.push(line);
+        break;
+      }
+      case "paragraph":
+      case "blockquote": {
+        const lines = block.lines
+          .map((line) => inlineNodesToPlainText(line).trimEnd())
+          .filter((line) => line.length > 0);
+        if (lines.length > 0) parts.push(lines.join("\n"));
+        break;
+      }
+      case "list": {
+        const lines = block.items
+          .map((item, idx) => {
+            const content = inlineNodesToPlainText(item.children).trim();
+            if (!content) return "";
+            if (typeof item.checked === "boolean") {
+              return `${item.checked ? "[x]" : "[ ]"} ${content}`;
+            }
+            if (block.ordered) {
+              return `${idx + 1}. ${content}`;
+            }
+            return `・${content}`;
+          })
+          .filter(Boolean);
+        if (lines.length > 0) parts.push(lines.join("\n"));
+        break;
+      }
+      case "codeblock": {
+        const trimmedCode = block.code.trim();
+        parts.push(trimmedCode || "[コード]");
+        break;
+      }
+      case "table": {
+        const rows: string[] = [];
+        const headerLine = block.headers
+          .map((cell) => inlineNodesToPlainText(cell).trim())
+          .join(" | ");
+        if (headerLine.trim()) rows.push(headerLine);
+        for (const row of block.rows) {
+          const rowLine = row
+            .map((cell) => inlineNodesToPlainText(cell).trim())
+            .join(" | ");
+          if (rowLine.trim()) rows.push(rowLine);
+        }
+        if (rows.length > 0) parts.push(rows.join("\n"));
+        break;
+      }
+      case "hr":
+        // 水平線はプレビューでは省略
+        break;
+      default:
+        break;
+    }
+  }
+
+  return parts.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
