@@ -43,9 +43,6 @@ interface IssueListHeaderProps {
   onToggleShowClosed: () => void;
   pageSize: number;
   onChangePageSize: (val: number) => void;
-  totalItems: number;
-  startIndex: number;
-  endIndex: number;
   myIssuesCount: number;
   todayMyIssuesCount: number;
   reviewIssuesCount: number;
@@ -81,9 +78,6 @@ export default function IssueListHeader({
   onToggleShowClosed,
   pageSize,
   onChangePageSize,
-  totalItems,
-  startIndex,
-  endIndex,
   myIssuesCount,
   todayMyIssuesCount,
   reviewIssuesCount,
@@ -117,7 +111,7 @@ export default function IssueListHeader({
             }`}
           >
             <Users className="w-3 h-3 md:w-3.5 md:h-3.5" />
-            <span>全員</span>
+            <span>全員 ({assigneeCounts.totalCount})</span>
           </button>
           <button
             type="button"
@@ -260,13 +254,6 @@ export default function IssueListHeader({
             </>
           )}
         </div>
-
-        {/* 件数バッジ（ピルの右側に配置することで、1件でも24件でもピルの位置には一切影響しない） */}
-        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 shrink-0 tabular-nums">
-          {pageSize === 0 || totalItems <= pageSize
-            ? `${totalItems} 件`
-            : `${startIndex} - ${endIndex} / ${totalItems} 件`}
-        </span>
       </div>
 
       {/* 検索・絞り込みフォーム（スマートフォン幅では非表示） */}

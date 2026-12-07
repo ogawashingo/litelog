@@ -261,9 +261,6 @@ export default function IssueList({
         }}
         pageSize={pageSize}
         onChangePageSize={setPageSize}
-        totalItems={totalItems}
-        startIndex={startIndex}
-        endIndex={endIndex}
         myIssuesCount={myIssuesCount}
         todayMyIssuesCount={todayMyIssuesCount}
         reviewIssuesCount={reviewIssuesCount}
@@ -308,13 +305,11 @@ export default function IssueList({
         onTogglePin={onTogglePin}
       />
 
-      {/* ページネーションフッターバー */}
+      {/* ページネーションフッターバー（複数ページ時のみ表示） */}
       <IssueListPagination
         totalItems={totalItems}
         startIndex={startIndex}
         endIndex={endIndex}
-        pageSize={pageSize}
-        onChangePageSize={setPageSize}
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={handlePageChange}

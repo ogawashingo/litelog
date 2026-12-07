@@ -64,7 +64,7 @@ export default function IssueListTableView({
       <table className="w-full text-left text-sm border-collapse">
         <thead>
           <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider">
-            <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">種別 / キー</th>
+            <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">種別</th>
             <th className="py-2.5 px-3 min-w-[260px]">件名</th>
             <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">コメント</th>
             <th className="py-2.5 px-2.5 w-36 whitespace-nowrap">担当者</th>
@@ -74,13 +74,12 @@ export default function IssueListTableView({
             )}
             <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">優先度</th>
             <th className="py-2.5 px-2.5 w-52 whitespace-nowrap">期限日</th>
-            <th className="py-2.5 px-2 w-11 text-center"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {isLoading ? (
             <tr>
-              <td colSpan={isShowingClosed ? 9 : 8} className="py-12 text-center text-slate-400">
+              <td colSpan={isShowingClosed ? 8 : 7} className="py-12 text-center text-slate-400">
                 <div className="flex flex-col items-center justify-center gap-2 animate-pulse">
                   <div className="w-8 h-8 rounded-full bg-slate-200" />
                   <div className="h-4 w-32 bg-slate-200 rounded" />
@@ -89,7 +88,7 @@ export default function IssueListTableView({
             </tr>
           ) : totalDisplayedCount === 0 ? (
             <tr>
-              <td colSpan={isShowingClosed ? 9 : 8} className="py-12 text-center text-slate-400">
+              <td colSpan={isShowingClosed ? 8 : 7} className="py-12 text-center text-slate-400">
                 <IssueListEmptyState quickView={quickView} />
               </td>
             </tr>
@@ -134,82 +133,59 @@ export default function IssueListTableView({
                   key={issue.id}
                   className={`transition-colors group ${rowBgClass}`}
                 >
-                  {/* 種別 ＆ 課題キー（上下の幅と中央揃えを統一し、状態列と同じ2段スタイルでバランスを最適化） */}
+                  {/* 種別（1行のシンプルなバッジ表示・クリックで直接変更可能） */}
                   <td className="py-2 px-2.5 whitespace-nowrap">
-                    <div className="inline-flex flex-col items-stretch gap-1 min-w-[78px]">
-                      <div className="relative flex items-center w-full">
-                        <select
-                          value={issue.issue_type}
-                          aria-label="課題の種別"
-                          onChange={(e) => {
-                            onUpdateType?.(issue.id, e.target.value as IssueType);
-                          }}
-                          onClick={(e) => e.stopPropagation()}
-                          className={`appearance-none w-full h-6 text-xs leading-none font-semibold rounded-md pl-4 pr-4 text-center [text-align-last:center] border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
-                            issue.issue_type === "task"
-                              ? "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100"
-                              : issue.issue_type === "bug"
-                              ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
-                              : issue.issue_type === "request"
-                              ? "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100"
-                              : "bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100"
-                          }`}
-                          title={`種別: ${
-                            issue.issue_type === "task"
-                              ? "タスク"
-                              : issue.issue_type === "bug"
-                              ? "バグ"
-                              : issue.issue_type === "request"
-                              ? "要望"
-                              : "その他"
-                          }`}
-                        >
-                          <option value="task" className="text-slate-900 bg-white">
-                            タスク
-                          </option>
-                          <option value="bug" className="text-slate-900 bg-white">
-                            バグ
-                          </option>
-                          <option value="request" className="text-slate-900 bg-white">
-                            要望
-                          </option>
-                          <option value="other" className="text-slate-900 bg-white">
-                            その他
-                          </option>
-                        </select>
-                        <ChevronDown
-                          className={`w-3 h-3 right-1.5 absolute shrink-0 pointer-events-none opacity-70 ${
-                            issue.issue_type === "task"
-                              ? "text-indigo-700"
-                              : issue.issue_type === "bug"
-                              ? "text-rose-700"
-                              : issue.issue_type === "request"
-                              ? "text-amber-700"
-                              : "text-violet-700"
-                          }`}
-                        />
-                      </div>
-                      <a
-                        href={`/issues/${issue.issue_key}`}
-                        onClick={(e) => {
-                          if (!e.metaKey && !e.ctrlKey) {
-                            e.preventDefault();
-                            onSelectIssue(issue);
-                          }
+                    <div className="group/type relative inline-flex items-center w-[76px]">
+                      <select
+                        value={issue.issue_type}
+                        aria-label="課題の種別"
+                        onChange={(e) => {
+                          onUpdateType?.(issue.id, e.target.value as IssueType);
                         }}
-                        title={
-                          parentIssue
-                            ? `親課題: [${parentIssue.issue_key}] ${parentIssue.title}`
-                            : issue.issue_key
-                        }
-                        className={`w-full text-center px-1.5 py-0.5 rounded-md border text-[11px] leading-tight font-mono font-semibold cursor-pointer transition-colors ${
-                          isClosed
-                            ? "bg-slate-100/70 text-slate-400 border-slate-200/70 hover:text-slate-600 hover:bg-slate-100"
-                            : "bg-slate-50/90 text-indigo-600 border-slate-200/80 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200"
+                        onClick={(e) => e.stopPropagation()}
+                        className={`appearance-none w-full h-6 text-xs leading-none font-semibold rounded-md px-3.5 text-center [text-align-last:center] border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                          issue.issue_type === "task"
+                            ? "bg-indigo-50/90 text-indigo-700 border-indigo-200/70 hover:bg-indigo-100 hover:border-indigo-300"
+                            : issue.issue_type === "bug"
+                            ? "bg-rose-50/90 text-rose-700 border-rose-200/70 hover:bg-rose-100 hover:border-rose-300"
+                            : issue.issue_type === "request"
+                            ? "bg-amber-50/90 text-amber-700 border-amber-200/70 hover:bg-amber-100 hover:border-amber-300"
+                            : "bg-violet-50/90 text-violet-700 border-violet-200/70 hover:bg-violet-100 hover:border-violet-300"
+                        }`}
+                        title={`種別: ${
+                          issue.issue_type === "task"
+                            ? "タスク"
+                            : issue.issue_type === "bug"
+                            ? "バグ"
+                            : issue.issue_type === "request"
+                            ? "要望"
+                            : "その他"
                         }`}
                       >
-                        {issue.issue_key}
-                      </a>
+                        <option value="task" className="text-slate-900 bg-white">
+                          タスク
+                        </option>
+                        <option value="bug" className="text-slate-900 bg-white">
+                          バグ
+                        </option>
+                        <option value="request" className="text-slate-900 bg-white">
+                          要望
+                        </option>
+                        <option value="other" className="text-slate-900 bg-white">
+                          その他
+                        </option>
+                      </select>
+                      <ChevronDown
+                        className={`w-3 h-3 right-1.5 absolute shrink-0 pointer-events-none opacity-0 group-hover/type:opacity-75 group-focus-within/type:opacity-75 transition-opacity ${
+                          issue.issue_type === "task"
+                            ? "text-indigo-700"
+                            : issue.issue_type === "bug"
+                            ? "text-rose-700"
+                            : issue.issue_type === "request"
+                            ? "text-amber-700"
+                            : "text-violet-700"
+                        }`}
+                      />
                     </div>
                   </td>
 
@@ -224,7 +200,11 @@ export default function IssueListTableView({
                             onSelectIssue(issue);
                           }
                         }}
-                        title={`[${issue.issue_key}] ${issue.title}`}
+                        title={
+                          parentIssue
+                            ? `[${issue.issue_key}] ${issue.title}\n親課題: [${parentIssue.issue_key}] ${parentIssue.title}`
+                            : `[${issue.issue_key}] ${issue.title}`
+                        }
                         className={`text-left font-normal hover:text-indigo-700 transition-colors min-w-0 flex-1 cursor-pointer text-sm ${
                           isClosed ? "text-slate-500" : "text-slate-800"
                         }`}
@@ -259,6 +239,39 @@ export default function IssueListTableView({
                             </span>
                           </span>
                         </div>
+                      )}
+
+                      {/* ピン留めボタン（ピン済みは常時表示、未ピンは行ホバー時のみ表示） */}
+                      {!isClosed && onTogglePin && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePin(issue.id, !isPinned);
+                          }}
+                          title={
+                            isPinned
+                              ? "ピン留め（上部固定）を解除"
+                              : "一覧の最上部に固定（通知なし・完了で自動解除）"
+                          }
+                          aria-label={
+                            isPinned
+                              ? `${issue.issue_key}のピン留めを解除`
+                              : `${issue.issue_key}を上部にピン留め`
+                          }
+                          aria-pressed={isPinned}
+                          className={`p-1 rounded-md shrink-0 transition-all cursor-pointer spring-bounce hover:scale-115 active:scale-90 focus-visible:opacity-100 ${
+                            isPinned
+                              ? "text-amber-500 hover:text-amber-600 hover:bg-amber-100/70 opacity-100"
+                              : "text-slate-400 opacity-0 group-hover:opacity-100 hover:text-amber-500 hover:bg-amber-50"
+                          }`}
+                        >
+                          <Pin
+                            className={`w-3.5 h-3.5 transition-transform ${
+                              isPinned ? "fill-amber-400 rotate-[-15deg] scale-110" : ""
+                            }`}
+                          />
+                        </button>
                       )}
                     </div>
                   </td>
@@ -517,43 +530,6 @@ export default function IssueListTableView({
                           ) : null
                         }
                       />
-                    </div>
-                  </td>
-
-                  {/* 操作（ピン留め） */}
-                  <td className="hidden md:table-cell py-2 px-2 text-center whitespace-nowrap">
-                    <div className="inline-flex items-center justify-center">
-                      {!isClosed && onTogglePin && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onTogglePin(issue.id, !isPinned);
-                          }}
-                          title={
-                            isPinned
-                              ? "ピン留め（上部固定）を解除"
-                              : "一覧の最上部に固定（通知なし・完了で自動解除）"
-                          }
-                          aria-label={
-                            isPinned
-                              ? `${issue.issue_key}のピン留めを解除`
-                              : `${issue.issue_key}を上部にピン留め`
-                          }
-                          aria-pressed={isPinned}
-                          className={`p-1 rounded-md transition-all cursor-pointer spring-bounce hover:scale-115 active:scale-90 ${
-                            isPinned
-                              ? "text-amber-500 hover:text-amber-600 hover:bg-amber-100/70"
-                              : "text-slate-400 opacity-70 group-hover:opacity-100 hover:text-amber-500 hover:bg-amber-50"
-                          }`}
-                        >
-                          <Pin
-                            className={`w-4 h-4 transition-transform ${
-                              isPinned ? "fill-amber-400 rotate-[-15deg] scale-110" : ""
-                            }`}
-                          />
-                        </button>
-                      )}
                     </div>
                   </td>
                 </tr>
