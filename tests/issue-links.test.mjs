@@ -7,6 +7,7 @@ import {
   createIssueLink,
   deleteIssueLink,
   autoLinkIssuesFromComment,
+  attachRelatedIssueSummaries,
 } from "../src/lib/issueLinks.ts";
 
 export async function runIssueLinksTests() {
@@ -173,6 +174,39 @@ export async function runIssueLinksTests() {
     });
     if (autoForOnlyA.length !== 1 || autoForOnlyA[0] !== "PRJA-2") {
       throw new Error(`コメント自動関連登録の権限境界チェックに失敗: ${JSON.stringify(autoForOnlyA)}`);
+    }
+
+    // 7.5 一覧用関連課題件数・キー一括集計（attachRelatedIssueSummaries）の双方向＆権限境界検証
+    // この時点で 101(PRJA-1) は 201(PRJB-1) と 102(PRJA-2) の2件とリンク済み
+    const listInput = [{ id: 101 }, { id: 102 }, { id: 201 }];
+    const summariesBoth = attachRelatedIssueSummaries(linkDb, listInput, bothUser);
+    const summariesOnlyA = attachRelatedIssueSummaries(linkDb, listInput, onlyAUser);
+    const summariesAdmin = attachRelatedIssueSummaries(linkDb, listInput, adminUser);
+
+    const s101Both = summariesBoth.find((s) => s.id === 101);
+    const s101OnlyA = summariesOnlyA.find((s) => s.id === 101);
+    const s101Admin = summariesAdmin.find((s) => s.id === 101);
+    const s201Both = summariesBoth.find((s) => s.id === 201);
+
+    if (
+      !s101Both ||
+      s101Both.related_count !== 2 ||
+      !s101Both.related_issue_keys.includes("PRJA-2") ||
+      !s101Both.related_issue_keys.includes("PRJB-1") ||
+      !s101OnlyA ||
+      // 非参加プロジェクトPRJB-1は件数にもキー一覧にも絶対に含まれないこと
+      s101OnlyA.related_count !== 1 ||
+      s101OnlyA.related_issue_keys.includes("PRJB-1") ||
+      !s101OnlyA.related_issue_keys.includes("PRJA-2") ||
+      !s101Admin ||
+      s101Admin.related_count !== 2 ||
+      !s201Both ||
+      s201Both.related_count !== 1 ||
+      !s201Both.related_issue_keys.includes("PRJA-1")
+    ) {
+      throw new Error(
+        `一覧用関連課題サマリー集計の権限境界検証に失敗: both=${JSON.stringify(s101Both)}, onlyA=${JSON.stringify(s101OnlyA)}`
+      );
     }
 
     // 8. 両方参加ユーザーによるリンク解除＋課題削除時のカスケード削除

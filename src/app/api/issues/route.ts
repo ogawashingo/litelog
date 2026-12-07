@@ -2,6 +2,7 @@
 import { getDb, canUserAccessProject, getUserAccessibleProjectIds } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { createIssueCreatedNotifications } from "@/lib/notificationUtils";
+import { attachRelatedIssueSummaries } from "@/lib/issueLinks";
 import { extendAncestorDueDatesIfNeeded } from "@/lib/parentDueDate";
 import {
   MAX_LENGTHS,
@@ -212,7 +213,13 @@ export async function GET(request: Request) {
       queryParams.push(limit, offset);
     }
 
-    const issues = db.prepare(sql).all(...queryParams);
+    const rawIssues = db.prepare(sql).all(...queryParams) as { id: number }[];
+    // 各課題にログインユーザーが閲覧可能な関連課題の件数・キー一覧を付与（権限境界を厳格維持）
+    const issues = attachRelatedIssueSummaries(db, rawIssues, {
+      id: sessionUser.id,
+      role_type: sessionUser.role_type,
+      is_admin: sessionUser.is_admin,
+    });
 
     if (hasPagination) {
       return apiSuccess(

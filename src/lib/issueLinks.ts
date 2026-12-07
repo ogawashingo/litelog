@@ -366,3 +366,111 @@ export function autoLinkIssuesFromComment(
 
   return addedKeys;
 }
+
+/**
+ * 課題一覧に対して、ログインユーザーが閲覧権限を持つ関連課題の件数（related_count）と
+ * 課題キー一覧（related_issue_keys）を1回のクエリ（大量時はチャンク分割）で一括付与する。
+ * 非参加プロジェクトの関連課題は件数にもキー一覧にも含めない（権限境界・存在漏洩防止）。
+ */
+export function attachRelatedIssueSummaries<T extends { id: number }>(
+  db: DatabaseSync,
+  issues: T[],
+  actor: LinkActor
+): Array<T & { related_count: number; related_issue_keys: string[] }> {
+  if (issues.length === 0) {
+    return [];
+  }
+
+  const isAdmin = actor.is_admin === 1 || actor.role_type === "admin";
+  const issueIdSet = new Set<number>(issues.map((item) => Number(item.id)));
+  const allIds = Array.from(issueIdSet);
+
+  // issue_id -> 閲覧可能な関連課題キーの重複なし配列
+  const keysMap = new Map<number, string[]>();
+  const keySeenMap = new Map<number, Set<string>>();
+
+  const addKey = (ownerId: number, otherKey: string) => {
+    let seen = keySeenMap.get(ownerId);
+    if (!seen) {
+      seen = new Set<string>();
+      keySeenMap.set(ownerId, seen);
+      keysMap.set(ownerId, []);
+    }
+    if (!seen.has(otherKey)) {
+      seen.add(otherKey);
+      keysMap.get(ownerId)!.push(otherKey);
+    }
+  };
+
+  // SQLite バインド変数上限を安全に回避するためチャンク分割
+  const CHUNK_SIZE = 300;
+  for (let start = 0; start < allIds.length; start += CHUNK_SIZE) {
+    const chunk = allIds.slice(start, start + CHUNK_SIZE);
+    const placeholders = chunk.map(() => "?").join(", ");
+
+    // source -> target 方向 および target -> source 方向の両方を取得し、相手側プロジェクトの閲覧権限を厳格チェック
+    const sql = isAdmin
+      ? `
+        SELECT
+          il.source_issue_id AS owner_id,
+          ti.issue_key AS other_key
+        FROM issue_links il
+        JOIN issues ti ON ti.id = il.target_issue_id
+        WHERE il.source_issue_id IN (${placeholders})
+        UNION ALL
+        SELECT
+          il.target_issue_id AS owner_id,
+          si.issue_key AS other_key
+        FROM issue_links il
+        JOIN issues si ON si.id = il.source_issue_id
+        WHERE il.target_issue_id IN (${placeholders})
+      `
+      : `
+        SELECT
+          il.source_issue_id AS owner_id,
+          ti.issue_key AS other_key
+        FROM issue_links il
+        JOIN issues ti ON ti.id = il.target_issue_id
+        WHERE il.source_issue_id IN (${placeholders})
+          AND EXISTS (
+            SELECT 1 FROM project_members pm
+            WHERE pm.project_id = ti.project_id AND pm.user_id = ?
+          )
+        UNION ALL
+        SELECT
+          il.target_issue_id AS owner_id,
+          si.issue_key AS other_key
+        FROM issue_links il
+        JOIN issues si ON si.id = il.source_issue_id
+        WHERE il.target_issue_id IN (${placeholders})
+          AND EXISTS (
+            SELECT 1 FROM project_members pm
+            WHERE pm.project_id = si.project_id AND pm.user_id = ?
+          )
+      `;
+
+    const queryParams = isAdmin
+      ? [...chunk, ...chunk]
+      : [...chunk, actor.id, ...chunk, actor.id];
+
+    const rows = db.prepare(sql).all(...queryParams) as {
+      owner_id: number;
+      other_key: string;
+    }[];
+
+    for (const row of rows) {
+      if (issueIdSet.has(row.owner_id) && row.other_key) {
+        addKey(row.owner_id, row.other_key);
+      }
+    }
+  }
+
+  return issues.map((item) => {
+    const keys = keysMap.get(Number(item.id)) || [];
+    return {
+      ...item,
+      related_count: keys.length,
+      related_issue_keys: keys,
+    };
+  });
+}

@@ -15,6 +15,7 @@ import { ISSUE_STATUS_CONFIG } from "@/components/IssueBadge";
 import { getUserInitials } from "@/lib/userUtils";
 import { DatePicker } from "@/components/DatePicker";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
+import RelatedIssuesBadge from "@/components/RelatedIssuesBadge";
 import IssueAlertBadge from "@/components/IssueAlertBadge";
 import { buildIssueRowMeta, QuickViewMode } from "./issueListUtils";
 import IssueListEmptyState from "./IssueListEmptyState";
@@ -268,9 +269,10 @@ export default function IssueListTableView({
                     </div>
                   </td>
 
-                  {/* コメント・添付（独立列として縦ラインを揃え、停滞バッジとの干渉を解消） */}
+                  {/* コメント・関連課題・添付（独立列として縦ラインを揃え、停滞バッジとの干渉を解消） */}
                   <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-center">
                     {(Boolean(issue.comment_count && issue.comment_count > 0) ||
+                      Boolean(issue.related_count && issue.related_count > 0) ||
                       Boolean(issue.attachment_count && issue.attachment_count > 0)) && (
                       <div className="inline-flex items-center justify-center gap-1">
                         {Boolean(issue.comment_count && issue.comment_count > 0) && (
@@ -281,6 +283,18 @@ export default function IssueListTableView({
                             latestCommentCreatedAt={issue.latest_comment_created_at}
                             latestCommentUserName={issue.latest_comment_user_name}
                             latestCommentUserColor={issue.latest_comment_user_color}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onSelectIssue(issue);
+                            }}
+                            placement={index < 2 ? "bottom" : "top"}
+                          />
+                        )}
+                        {Boolean(issue.related_count && issue.related_count > 0) && (
+                          <RelatedIssuesBadge
+                            relatedCount={issue.related_count}
+                            relatedKeys={issue.related_issue_keys}
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();

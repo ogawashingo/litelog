@@ -15,6 +15,7 @@ import {
 import { Issue, User } from "@/types";
 import { PriorityBadge, ResolutionBadge, TypeBadge } from "@/components/IssueBadge";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
+import RelatedIssuesBadge from "@/components/RelatedIssuesBadge";
 import { getUserInitials } from "@/lib/userUtils";
 import { getBoardDueInfo } from "./boardUtils";
 
@@ -238,6 +239,21 @@ export default function BoardCard({
                 onSelectIssue(issue);
               }}
               placement="top"
+            />
+          )}
+
+          {/* 関連課題件数バッジ */}
+          {Boolean(issue.related_count && issue.related_count > 0) && (
+            <RelatedIssuesBadge
+              relatedCount={issue.related_count}
+              relatedKeys={issue.related_issue_keys}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onSelectIssue(issue);
+              }}
+              placement="top"
+              compact
             />
           )}
 

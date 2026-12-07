@@ -6,6 +6,7 @@ import { ArrowUp, FolderTree, Paperclip, Pin } from "lucide-react";
 import { Issue, SystemSettings } from "@/types";
 import { TypeBadge } from "@/components/IssueBadge";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
+import RelatedIssuesBadge from "@/components/RelatedIssuesBadge";
 import IssueAlertBadge from "@/components/IssueAlertBadge";
 import { formatDueDateDisplay } from "@/lib/dateUtils";
 import { buildIssueRowMeta, QuickViewMode } from "./issueListUtils";
@@ -206,7 +207,7 @@ export default function IssueListMobileView({
                     {issue.assignee_name || "未割当"}
                   </strong>
                 </span>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {Boolean(issue.comment_count && issue.comment_count > 0) && (
                     <CommentPreviewBadge
                       issueId={issue.id}
@@ -215,6 +216,18 @@ export default function IssueListMobileView({
                       latestCommentCreatedAt={issue.latest_comment_created_at}
                       latestCommentUserName={issue.latest_comment_user_name}
                       latestCommentUserColor={issue.latest_comment_user_color}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onSelectIssue(issue);
+                      }}
+                      placement={index < 2 ? "bottom" : "top"}
+                    />
+                  )}
+                  {Boolean(issue.related_count && issue.related_count > 0) && (
+                    <RelatedIssuesBadge
+                      relatedCount={issue.related_count}
+                      relatedKeys={issue.related_issue_keys}
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
