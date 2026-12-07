@@ -140,7 +140,7 @@ export default function IssueSummaryToolbar({
       {/* 下段: 全属性スリムツールバー（状態・完了理由・担当者・優先度・期間・登録日時） */}
       <div className="flex items-center gap-2 flex-wrap text-xs pt-0.5">
         {/* 状態セレクター */}
-        <div className={`flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 py-1 shadow-2xs`}>
+        <div className={`h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs`}>
           <span className="text-[10px] text-slate-500 font-bold shrink-0">状態:</span>
           <select
             value={activeIssue.status}
@@ -198,7 +198,7 @@ export default function IssueSummaryToolbar({
 
         {/* 完了理由セレクター（完了時のみ活性、アーカイブ時は非活性） */}
         <div
-          className={`flex items-center gap-1 rounded-lg px-1.5 py-0.5 transition-colors ${
+          className={`h-8 flex items-center gap-1 rounded-lg px-1.5 transition-colors ${
             activeIssue.status === "closed" && !isProjectArchived
               ? `${pillBg} border border-slate-300 shadow-2xs`
               : "opacity-50"
@@ -237,11 +237,11 @@ export default function IssueSummaryToolbar({
               currentUserId={currentUser?.id}
               placeholder="未割当"
               size="sm"
-              className="w-full"
+              className="w-full [&>button]:h-8 [&>button]:py-0"
             />
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 shadow-2xs max-w-[130px] sm:max-w-[160px]">
+          <div className="h-8 flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 shadow-2xs max-w-[130px] sm:max-w-[160px]">
             <div
               style={{ backgroundColor: currentAssignee?.color || "#9ca3af" }}
               className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[8px] font-bold shrink-0"
@@ -267,7 +267,7 @@ export default function IssueSummaryToolbar({
         )}
 
         {/* 優先度セレクター */}
-        <div className={`flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 py-1 shadow-2xs`}>
+        <div className={`h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs`}>
           <span className="text-[10px] text-slate-500 font-bold shrink-0">優先度:</span>
           <select
             value={activeIssue.priority}
@@ -290,7 +290,7 @@ export default function IssueSummaryToolbar({
         </div>
 
         {/* 期限日（または期間） */}
-        <div className={`flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 py-1 shadow-2xs`}>
+        <div className={`h-8 flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 shadow-2xs`}>
           <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span className="text-[10px] text-slate-500 font-medium">期限日:</span>
           <span
