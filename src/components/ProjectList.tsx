@@ -21,6 +21,8 @@ interface ProjectListProps {
   onSelectProject: (id: number | null) => void;
   onOpenCreateProject: () => void;
   onUpdated?: () => void;
+  /** アコーディオン等の外枠内に埋め込む際のフラット表示フラグ */
+  embedded?: boolean;
 }
 
 export default function ProjectList({
@@ -29,6 +31,7 @@ export default function ProjectList({
   onSelectProject,
   onOpenCreateProject,
   onUpdated,
+  embedded = false,
 }: ProjectListProps) {
   const { currentUser } = useUser();
   const isAdmin = Boolean(currentUser?.is_admin);
@@ -215,13 +218,25 @@ export default function ProjectList({
   };
 
   return (
-    <div className="bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 p-4">
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+    <div
+      className={
+        embedded
+          ? "px-3.5 pb-3.5 pt-2.5 border-t border-slate-100"
+          : "bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 p-4"
+      }
+    >
+      <div
+        className={`flex items-center justify-between ${
+          embedded ? "pb-2.5 mb-2.5" : "pb-3 mb-3 border-b border-slate-100"
+        }`}
+      >
         <div className="flex items-center gap-2">
-          <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
-            <Folder className="w-4.5 h-4.5 text-indigo-600" />
-            <span>プロジェクト一覧</span>
-          </h3>
+          {!embedded && (
+            <h3 className="font-bold text-slate-800 text-base flex items-center gap-2">
+              <Folder className="w-4.5 h-4.5 text-indigo-600" />
+              <span>プロジェクト一覧</span>
+            </h3>
+          )}
           {archivedCount > 0 && (
             <button
               type="button"

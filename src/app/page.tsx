@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { ChevronDown, Folder, EyeOff } from "lucide-react";
 import Header from "@/components/Header";
 import IssueList from "@/components/IssueList";
 import ProjectList from "@/components/ProjectList";
@@ -17,7 +18,7 @@ import ParentDueDateConfirmModal, {
   isExceedingParentDueDate,
 } from "@/components/ParentDueDateConfirmModal";
 import { useUser } from "@/components/UserContext";
-import { Project, Issue, Activity, IssueStatus, IssuePriority, IssueType, IssueResolution, canManageIssues } from "@/types";
+import { Project, Issue, Activity, IssueStatus, IssuePriority, IssueType, IssueResolution, canManageIssues, isArchivedProject } from "@/types";
 import { getStoredProjectId, setStoredProjectId } from "@/lib/projectStorage";
 import { notifyNotificationsUpdated } from "@/lib/clientEvents";
 
@@ -449,9 +450,15 @@ function DashboardContent() {
     }
   };
 
-  // 視界ミュート中のプロジェクト一覧（「すべてのプロジェクト」選択時のヘッダー表示用）
+  // 視界ミュート中のプロジェクト一覧（「すべてのプロジェクト」選択時のヘッダー表示・モバイル折りたたみバッジ用）
   const mutedProjectKeys = useMemo(
     () => projects.filter((p) => Boolean(p.is_muted)).map((p) => p.key),
+    [projects]
+  );
+
+  // アクティブ（未アーカイブ）プロジェクト件数（モバイル折りたたみヘッダー用）
+  const activeProjectCount = useMemo(
+    () => projects.filter((p) => !isArchivedProject(p)).length,
     [projects]
   );
 
@@ -511,8 +518,40 @@ function DashboardContent() {
           />
         </div>
 
-        {/* サブエリア: プロジェクト一覧 ＆ 最近の更新を2カラムで配置（スマホ・iPhone画面ではプロジェクト一覧を非表示にして縦長化を抑制） */}
+        {/* サブエリア: プロジェクト一覧 ＆ 最近の更新を2カラムで配置（スマホ画面ではプロジェクト一覧を折りたたみアコーディオンで提供し、縦長化を抑えつつミュート・ピン留め操作を可能にする） */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* スマホ・iPhone幅（md未満）: デフォルト閉じ状態の折りたたみアコーディオン */}
+          <details className="md:hidden app-disclosure bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 overflow-hidden">
+            <summary className="flex items-center justify-between gap-2 px-3.5 py-3 cursor-pointer select-none hover:bg-slate-50/70 transition-colors">
+              <span className="flex items-center gap-2 min-w-0">
+                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 app-disclosure-chevron" />
+                <Folder className="w-4 h-4 text-indigo-600 shrink-0" />
+                <span className="font-bold text-slate-800 text-sm truncate">プロジェクト一覧</span>
+                <span className="text-xs font-medium text-slate-500 shrink-0">
+                  ({activeProjectCount})
+                </span>
+              </span>
+              {mutedProjectKeys.length > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0"
+                  title={`視界ミュート中: ${mutedProjectKeys.join(", ")}`}
+                >
+                  <EyeOff className="w-3 h-3" />
+                  <span>ミュート {mutedProjectKeys.length}</span>
+                </span>
+              )}
+            </summary>
+            <ProjectList
+              projects={projects}
+              selectedProjectId={selectedProjectId}
+              onSelectProject={handleSelectProject}
+              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+              onUpdated={refreshAll}
+              embedded
+            />
+          </details>
+
+          {/* PC・タブレット幅（md以上）: 常時展開表示（高さ監視して最近の更新と同期） */}
           <div ref={projectListRef} className="hidden md:block">
             <ProjectList
               projects={projects}
