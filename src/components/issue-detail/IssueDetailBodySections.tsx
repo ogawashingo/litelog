@@ -295,7 +295,11 @@ export default function IssueDetailBodySections({
                     text={issue.description}
                     users={users}
                     onIssueClick={onSwitchByIssueKey}
-                    onPromoteTaskItem={!isProjectArchived ? ctrl.handlePromoteChecklistItem : undefined}
+                    onPromoteTaskItem={
+                      !isProjectArchived && issue.status !== "closed"
+                        ? ctrl.handlePromoteChecklistItem
+                        : undefined
+                    }
                     promotingLineIndex={ctrl.promotingChecklistLineIndex}
                   />
                 ) : (
@@ -392,7 +396,11 @@ export default function IssueDetailBodySections({
               <MentionText
                 text={issue.description}
                 users={users}
-                onPromoteTaskItem={!isProjectArchived ? ctrl.handlePromoteChecklistItem : undefined}
+                onPromoteTaskItem={
+                  !isProjectArchived && issue.status !== "closed"
+                    ? ctrl.handlePromoteChecklistItem
+                    : undefined
+                }
                 promotingLineIndex={ctrl.promotingChecklistLineIndex}
               />
             ) : (

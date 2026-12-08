@@ -134,8 +134,14 @@ export async function runIssueDecompositionTests() {
   if (hasIssueKeyReference("通常のタスク項目")) {
     throw new Error("課題キーを含まない通常テキストが誤検知されました");
   }
-  if (hasIssueKeyReference("`IDEA-16` の仕様調査")) {
-    throw new Error("インラインコード内の課題キー文字列が誤検知されました");
+  if (!hasIssueKeyReference("`IDEA-16` の仕様調査") || !hasIssueKeyReference("`EC_NEW-40`（新規EC）: 更新中")) {
+    throw new Error("バッククォート囲みの課題キー参照の検知に失敗しました");
+  }
+  if (
+    hasIssueKeyReference("`CVE-2026-9104` の脆弱性対応") ||
+    hasIssueKeyReference("文字コードを `UTF-8` に統一")
+  ) {
+    throw new Error("CVE番号や規格名などの非課題キーコード片が誤検知されました");
   }
 
   // 3. チェックリスト行から子課題件名抽出の検証

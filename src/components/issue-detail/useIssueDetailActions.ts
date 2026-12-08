@@ -374,7 +374,9 @@ export function useIssueDetailActions({
     lineIndex: number;
     rawTaskText: string;
   }) => {
-    if (!activeIssue || promotingChecklistLineIndex !== null) return;
+    if (!activeIssue || activeIssue.status === "closed" || promotingChecklistLineIndex !== null) {
+      return;
+    }
 
     const childTitleText = extractChecklistChildTitle(rawTaskText);
     if (!childTitleText) return;

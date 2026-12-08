@@ -409,7 +409,11 @@ function renderBlockNode(
                         e.stopPropagation();
                         onPromoteTaskItem?.({ lineIndex, rawTaskText });
                       }}
-                      className="promote-checklist-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-500 bg-slate-100/80 border border-slate-200/80 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-200 focus:opacity-100 sm:opacity-75 sm:group-hover/task:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shrink-0 mt-0.5"
+                      className={`promote-checklist-btn inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-500 bg-slate-100/80 border border-slate-200/80 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-200 focus-visible:opacity-100 focus-visible:pointer-events-auto disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer shrink-0 mt-0.5 ${
+                        isPromotingThis
+                          ? "opacity-100 pointer-events-auto"
+                          : "opacity-0 pointer-events-none group-hover/task:opacity-100 group-hover/task:pointer-events-auto [@media(hover:none)]:opacity-70 [@media(hover:none)]:pointer-events-auto"
+                      }`}
                       title="このチェック項目を1クリックで子課題として作成し、説明欄に課題リンクを挿入します"
                     >
                       {isPromotingThis ? (

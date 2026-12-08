@@ -76,9 +76,25 @@ export function getLongDurationSplitHint(
   return { durationDays: daysUntilDue, basis: "due_only" };
 }
 
+// インラインコード内に単独で書かれた課題キー（例: `EC_NEW-40`, `[IDEA-16]`）を判定する正規表現
+const INLINE_CODE_ISSUE_KEY_REGEX = /^\[?[A-Z][A-Z0-9_]{1,14}-\d+\]?$/;
+// 一般的な技術規格表記を課題キーと誤認しないための除外リスト
+const NON_ISSUE_KEY_CODE_LITERALS = new Set([
+  "UTF-8",
+  "UTF-16",
+  "UTF-32",
+  "SHA-1",
+  "SHA-256",
+  "SHA-512",
+  "MD-5",
+  "ISO-8601",
+  "HTTP-2",
+  "HTTP-3",
+  "ES-6",
+]);
+
 /**
- * チェックリスト行のテキスト内に既に課題キー参照（[KEY-123] や KEY-123）が含まれているかを判定します。
- * インラインコード内の文字列は誤検知しないよう parseInline を利用します。
+ * チェックリスト行のテキスト内に既に課題キー参照（[KEY-123] や KEY-123、およびバッククォート囲みの `KEY-123`）が含まれているかを判定します。
  */
 export function hasIssueKeyReference(rawTaskText: string): boolean {
   if (!rawTaskText || !rawTaskText.trim()) return false;
@@ -87,6 +103,16 @@ export function hasIssueKeyReference(rawTaskText: string): boolean {
   const containsIssueKey = (items: typeof nodes): boolean => {
     for (const node of items) {
       if (node.type === "issue_key") return true;
+      if (node.type === "code") {
+        const trimmed = node.value.trim();
+        const normalized = trimmed.replace(/^\[|\]$/g, "");
+        if (
+          INLINE_CODE_ISSUE_KEY_REGEX.test(trimmed) &&
+          !NON_ISSUE_KEY_CODE_LITERALS.has(normalized)
+        ) {
+          return true;
+        }
+      }
       if (
         (node.type === "bold" || node.type === "italic" || node.type === "strike") &&
         containsIssueKey(node.children)
