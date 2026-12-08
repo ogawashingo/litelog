@@ -3,35 +3,11 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { User, Attachment } from "@/types";
-import {
-  ATTACHMENT_ACCEPT_ATTR,
-  ATTACHMENT_POLICY_HINT,
-  isInlineImageMimeType,
-  validateAttachmentBatchMeta,
-} from "@/lib/attachmentPolicy";
 import MentionText from "./MentionText";
-import MarkdownHelpPopover from "./mention/MarkdownHelpPopover";
 import MentionSuggestPopup from "./mention/MentionSuggestPopup";
-import {
-  Bold,
-  Italic,
-  Strikethrough,
-  Heading,
-  List,
-  ListOrdered,
-  CheckSquare,
-  Quote,
-  Code,
-  FileCode,
-  Link as LinkIcon,
-  AtSign,
-  Eye,
-  Edit3,
-  HelpCircle,
-  X,
-  Paperclip,
-  Loader2,
-} from "lucide-react";
+import MentionEditorToolbar from "./mention/MentionEditorToolbar";
+import { useAttachmentUpload } from "./mention/useAttachmentUpload";
+import { X, Paperclip, Loader2 } from "lucide-react";
 
 interface MentionTextareaProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> {
@@ -64,10 +40,25 @@ export default function MentionTextarea({
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ファイルアップロード状態
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState("");
-  const [isDragging, setIsDragging] = useState(false);
+  // ファイル添付（選択・ペースト・D&D）フック
+  const {
+    isUploading,
+    uploadError,
+    setUploadError,
+    isDragging,
+    uploadFiles,
+    handlePaste,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+  } = useAttachmentUpload({
+    value,
+    onChange,
+    textareaRef,
+    containerRef,
+    issueId,
+    onAttachmentUploaded,
+  });
 
   // 表示モード（編集 vs プレビュー）
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit");
@@ -321,146 +312,6 @@ export default function MentionTextarea({
     }, 50);
   };
 
-  // ファイルアップロード共通処理
-  const uploadFiles = async (files: File[]) => {
-    if (!files || files.length === 0) return;
-
-    // 送信前にクライアント側で件数・サイズ・拡張子・MIMEタイプを検証
-    const preCheck = validateAttachmentBatchMeta(
-      files.map((file) => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      }))
-    );
-    if (!preCheck.ok) {
-      setUploadError(preCheck.error);
-      return;
-    }
-
-    setIsUploading(true);
-    setUploadError("");
-
-    try {
-      const formData = new FormData();
-      if (issueId) {
-        formData.append("issueId", String(issueId));
-      }
-      for (const file of files) {
-        formData.append("file", file);
-      }
-
-      const res = await fetch("/api/attachments", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        setUploadError(err.error || "ファイルのアップロードに失敗しました");
-        return;
-      }
-
-      const data = await res.json();
-      const attachmentsList: Attachment[] = data.attachments || [data];
-
-      // Markdown テキストをカーソル位置または末尾に挿入
-      const markdownToInsert = attachmentsList
-        .map((att) => {
-          const isImg = isInlineImageMimeType(att.mime_type);
-          return isImg
-            ? `\n![${att.file_name}](${att.url})\n`
-            : `\n[${att.file_name}](${att.url})\n`;
-        })
-        .join("");
-
-      if (textareaRef.current) {
-        const ta = textareaRef.current;
-        const start = ta.selectionStart || 0;
-        const end = ta.selectionEnd || 0;
-        const before = value.slice(0, start);
-        const after = value.slice(end);
-        const nextVal = before + markdownToInsert + after;
-        onChange(nextVal);
-        setTimeout(() => {
-          ta.focus();
-          const newPos = start + markdownToInsert.length;
-          ta.setSelectionRange(newPos, newPos);
-        }, 50);
-      } else {
-        onChange(value + (value ? "\n" : "") + markdownToInsert);
-      }
-
-      if (onAttachmentUploaded) {
-        for (const att of attachmentsList) {
-          onAttachmentUploaded(att);
-        }
-      }
-    } catch (err) {
-      console.error("アップロードエラー:", err);
-      setUploadError("通信エラーによりアップロードに失敗しました");
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  // クリップボードからの画像ペースト検知 (Cmd/Ctrl + V)
-  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-
-    const filesToUpload: File[] = [];
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      if (item.kind === "file") {
-        const file = item.getAsFile();
-        if (file) {
-          if (isInlineImageMimeType(file.type) && (!file.name || file.name === "image.png")) {
-            const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-            const extByMime: Record<string, string> = {
-              "image/png": "png",
-              "image/jpeg": "jpg",
-              "image/gif": "gif",
-              "image/webp": "webp",
-            };
-            const ext = extByMime[file.type.toLowerCase()] || "png";
-            const namedFile = new File([file], `screenshot_${timestamp}.${ext}`, { type: file.type });
-            filesToUpload.push(namedFile);
-          } else {
-            filesToUpload.push(file);
-          }
-        }
-      }
-    }
-
-    if (filesToUpload.length > 0) {
-      e.preventDefault();
-      uploadFiles(filesToUpload);
-    }
-  };
-
-  // ドラッグ＆ドロップ検知
-  const handleDragOver = (e: React.DragEvent) => {
-    if (e.dataTransfer?.types?.includes("Files")) {
-      e.preventDefault();
-      setIsDragging(true);
-    }
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    if (!containerRef.current?.contains(e.relatedTarget as Node)) {
-      setIsDragging(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
-      e.preventDefault();
-      setIsDragging(false);
-      uploadFiles(Array.from(e.dataTransfer.files));
-    }
-  };
-
   // キーボード操作（上下移動、決定、Escキャンセル、ショートカットキー）
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // ショートカットキー対応 (Cmd/Ctrl + B, I, K)
@@ -526,202 +377,29 @@ export default function MentionTextarea({
     <div ref={containerRef} className="mention-editor-shell relative w-full flex flex-col rounded-lg border border-slate-300 transition-all bg-white shadow-2xs">
       {/* ツールバー＆タブヘッダー */}
       {showToolbar && (
-        <div className="flex flex-wrap items-center justify-between gap-1 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200 rounded-t-lg select-none">
-          {/* 左側: 書式ツールバー（編集モード時のみ有効） */}
-          <div className="flex flex-wrap items-center gap-0.5">
-            {activeTab === "edit" ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleBold}
-                  title="太字 (Cmd/Ctrl+B)"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Bold className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleItalic}
-                  title="斜体 (Cmd/Ctrl+I)"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Italic className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleStrike}
-                  title="取り消し線"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Strikethrough className="w-3.5 h-3.5" />
-                </button>
-                <div className="w-[1px] h-3.5 bg-slate-300 mx-1 self-center" />
-                <button
-                  type="button"
-                  onClick={handleHeading}
-                  title="見出し"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Heading className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUnorderedList}
-                  title="箇条書きリスト"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <List className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOrderedList}
-                  title="番号付きリスト"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <ListOrdered className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleTaskList}
-                  title="タスク・チェックリスト"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <CheckSquare className="w-3.5 h-3.5" />
-                </button>
-                <div className="w-[1px] h-3.5 bg-slate-300 mx-1 self-center" />
-                <button
-                  type="button"
-                  onClick={handleQuote}
-                  title="引用"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Quote className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleInlineCode}
-                  title="インラインコード"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <Code className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCodeBlock}
-                  title="コードブロック"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <FileCode className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLink}
-                  title="リンク挿入 (Cmd/Ctrl+K)"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors"
-                >
-                  <LinkIcon className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleTriggerMention}
-                  title="メンバーをメンション (@)"
-                  disabled={disabled}
-                  className="p-1 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
-                >
-                  <AtSign className="w-3.5 h-3.5" />
-                </button>
-                <div className="w-[1px] h-3.5 bg-slate-300 mx-1 self-center" />
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  className="hidden"
-                  accept={ATTACHMENT_ACCEPT_ATTR}
-                  multiple
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files.length > 0) {
-                      uploadFiles(Array.from(e.target.files));
-                      e.target.value = "";
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title={`ファイル・画像を添付（ドラッグ＆ドロップ、Cmd+V貼り付け対応 / ${ATTACHMENT_POLICY_HINT}）`}
-                  disabled={disabled || isUploading}
-                  className="flex items-center gap-1 px-1.5 py-0.5 text-xs text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
-                >
-                  {isUploading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                  ) : (
-                    <Paperclip className="w-3.5 h-3.5" />
-                  )}
-                  <span className="text-[11px] font-medium hidden sm:inline">添付</span>
-                </button>
-              </>
-            ) : (
-              <span className="text-[11px] font-medium text-slate-500 py-0.5 px-1">
-                プレビュー表示中（Markdownがレンダリングされています）
-              </span>
-            )}
-          </div>
-
-          {/* 右側: 編集 / プレビュー切替タブ & ヘルプ */}
-          <div className="flex items-center gap-1 ml-auto">
-            <div className="flex items-center bg-slate-200/70 p-0.5 rounded-md text-xs">
-              <button
-                type="button"
-                onClick={() => setActiveTab("edit")}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                  activeTab === "edit"
-                    ? "bg-white text-indigo-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Edit3 className="w-3 h-3" />
-                <span>編集</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("preview")}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                  activeTab === "preview"
-                    ? "bg-white text-indigo-700 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Eye className="w-3 h-3" />
-                <span>プレビュー</span>
-              </button>
-            </div>
-
-            {/* 書式ヘルプボタン */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowHelp((prev) => !prev)}
-                title="Markdown書式ガイド"
-                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 rounded transition-colors"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-              </button>
-
-              {/* ヘルプポップオーバー */}
-              {showHelp && <MarkdownHelpPopover onClose={() => setShowHelp(false)} />}
-            </div>
-          </div>
-        </div>
+        <MentionEditorToolbar
+          activeTab={activeTab}
+          onChangeTab={setActiveTab}
+          showHelp={showHelp}
+          onToggleHelp={() => setShowHelp((prev) => !prev)}
+          onCloseHelp={() => setShowHelp(false)}
+          disabled={disabled}
+          isUploading={isUploading}
+          fileInputRef={fileInputRef}
+          onUploadFiles={uploadFiles}
+          onBold={handleBold}
+          onItalic={handleItalic}
+          onStrike={handleStrike}
+          onHeading={handleHeading}
+          onUnorderedList={handleUnorderedList}
+          onOrderedList={handleOrderedList}
+          onTaskList={handleTaskList}
+          onQuote={handleQuote}
+          onInlineCode={handleInlineCode}
+          onCodeBlock={handleCodeBlock}
+          onLink={handleLink}
+          onTriggerMention={handleTriggerMention}
+        />
       )}
 
       {/* エディタ本体（編集 vs プレビュー） */}

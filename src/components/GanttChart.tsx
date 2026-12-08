@@ -2,9 +2,8 @@
 // URLクエリパラメータ（span, scale, startDate, withParentRelation）との双方向同期および親子課題ツリー表示対応
 "use client";
 
-import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams, usePathname } from "next/navigation";
 import { Archive, LayoutDashboard, Kanban } from "lucide-react";
 import {
   Project,
@@ -13,20 +12,14 @@ import {
   IssueType,
   IssuePriority,
   isArchivedProject,
-  canManageIssues,
 } from "@/types";
 import IssueDetailModal from "./IssueDetailModal";
 import CreateIssueModal from "./CreateIssueModal";
 import ReviewRequestModal from "./ReviewRequestModal";
-import ParentDueDateConfirmModal, {
-  ParentDueDateWarningInfo,
-  isExceedingParentDueDate,
-} from "./ParentDueDateConfirmModal";
+import ParentDueDateConfirmModal from "./ParentDueDateConfirmModal";
 import { useUser } from "./UserContext";
 import {
-  parseDateString,
   formatDateString,
-  formatSlashDateString,
   addDays,
   addMonths,
   diffInDays,
@@ -34,22 +27,16 @@ import {
 } from "@/lib/dateUtils";
 import { notifyNotificationsUpdated } from "@/lib/clientEvents";
 import {
-  ViewScale,
   SCALE_CELL_WIDTH,
-  DEFAULT_LEFT_PANE_WIDTH,
-  MIN_LEFT_PANE_WIDTH,
-  MAX_LEFT_PANE_WIDTH,
   DisplayRow,
-  DragState,
-  normalizeSpan,
-  isScaleAllowedForSpan,
-  normalizeScaleForSpan,
   filterGanttIssues,
   buildDisplayRows,
   buildMonthGroups,
   buildWeekGroups,
-  calculateDraggedDates,
 } from "./gantt/ganttUtils";
+import { useGanttUrlSync } from "./gantt/useGanttUrlSync";
+import { useGanttSplitter } from "./gantt/useGanttSplitter";
+import { useGanttDateActions } from "./gantt/useGanttDateActions";
 import GanttToolbar from "./gantt/GanttToolbar";
 import GanttLeftTable from "./gantt/GanttLeftTable";
 import GanttTimeline from "./gantt/GanttTimeline";
@@ -69,9 +56,6 @@ export default function GanttChart({
   issues,
   onRefresh,
 }: GanttChartProps) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-
   // 今日の日付（ローカル日付）
   const today = useMemo(() => {
     const now = new Date();
@@ -79,175 +63,28 @@ export default function GanttChart({
   }, []);
   const todayStr = useMemo(() => formatDateString(today), [today]);
 
-  // URLクエリパラメータから初期値を取得
-  const initialSpan = useMemo(() => {
-    const raw = Number(searchParams?.get("span"));
-    return normalizeSpan(raw);
-  }, [searchParams]);
+  // URLクエリパラメータ同期フック
+  const {
+    span,
+    scale,
+    startDate,
+    withParentRelation,
+    changeStartDate,
+    changeSpan,
+    changeScale,
+    changeWithParentRelation,
+  } = useGanttUrlSync(today);
 
-  const initialScale = useMemo<ViewScale>(() => {
-    const raw = searchParams?.get("scale");
-    const parsed: ViewScale =
-      raw === "days" || raw === "weeks" || raw === "months" ? raw : "days";
-    return normalizeScaleForSpan(initialSpan, parsed);
-  }, [searchParams, initialSpan]);
-
-  const initialStartDate = useMemo<Date>(() => {
-    const raw = searchParams?.get("startDate");
-    if (raw) {
-      return parseDateString(raw);
-    }
-    // デフォルトは今日の7日前
-    return addDays(today, -7);
-  }, [searchParams, today]);
-
-  const initialWithParentRelation = useMemo<boolean>(() => {
-    const raw = searchParams?.get("withParentRelation");
-    if (raw === "false") return false;
-    return true; // デフォルトはON
-  }, [searchParams]);
-
-  // コントロールState
-  const [span, setSpan] = useState<number>(initialSpan);
-  const [scale, setScale] = useState<ViewScale>(initialScale);
-  const [startDate, setStartDate] = useState<Date>(initialStartDate);
-  const [withParentRelation, setWithParentRelation] = useState<boolean>(
-    initialWithParentRelation
-  );
-  // 子課題の期限延長に伴う親課題期限延長の確認モーダル保留ステート
-  const [pendingDateUpdate, setPendingDateUpdate] = useState<{
-    issueId: number;
-    startDate: string | null;
-    dueDate: string | null;
-    warning: ParentDueDateWarningInfo;
-  } | null>(null);
-  const [isUpdatingDate, setIsUpdatingDate] = useState(false);
-
-  // ブラウザの戻る/進む操作（popstate）時にURLパラメータとStateを同期
-  useEffect(() => {
-    const handlePopState = () => {
-      const sp = new URLSearchParams(window.location.search);
-      const hasSpSpan = sp.has("span");
-      const normalizedSpSpan = hasSpSpan ? normalizeSpan(Number(sp.get("span"))) : 3;
-      if (hasSpSpan) setSpan(normalizedSpSpan);
-
-      const spScale = sp.get("scale");
-      if (spScale === "days" || spScale === "weeks" || spScale === "months") {
-        setScale(normalizeScaleForSpan(normalizedSpSpan, spScale));
-      } else if (hasSpSpan) {
-        setScale((prev) => normalizeScaleForSpan(normalizedSpSpan, prev));
-      }
-
-      const spStart = sp.get("startDate");
-      if (spStart) setStartDate(parseDateString(spStart));
-
-      const spParent = sp.get("withParentRelation");
-      if (spParent === "true" || spParent === "false") {
-        setWithParentRelation(spParent === "true");
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  // パラメータ変更時にURLクエリを更新する関数
-  const updateUrlParams = useCallback(
-    (next: {
-      span?: number;
-      scale?: ViewScale;
-      startDate?: Date;
-      withParentRelation?: boolean;
-    }) => {
-      const nextSpan = next.span ?? span;
-      const nextScale = next.scale ?? scale;
-      const nextStart = next.startDate ?? startDate;
-      const nextParent = next.withParentRelation ?? withParentRelation;
-
-      const params = new URLSearchParams();
-      params.set("span", String(nextSpan));
-      params.set("scale", nextScale);
-      params.set("startDate", formatSlashDateString(nextStart));
-      params.set("withParentRelation", String(nextParent));
-
-      const newUrl = `${pathname}?${params.toString()}`;
-      if (typeof window !== "undefined") {
-        window.history.replaceState(null, "", newUrl);
-      }
-    },
-    [pathname, span, scale, startDate, withParentRelation]
-  );
-
-  // 左ペイン（課題一覧テーブル）の開閉と横幅状態（ドラッグでリサイズ可能）
-  const [isLeftPaneOpen, setIsLeftPaneOpen] = useState(true);
-  const [leftPaneWidth, setLeftPaneWidth] = useState<number>(DEFAULT_LEFT_PANE_WIDTH);
-  const [isResizingLeftPane, setIsResizingLeftPane] = useState(false);
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-
-  // 初回マウント時に保存された左ペイン幅を復元
-  useEffect(() => {
-    try {
-      const saved =
-        localStorage.getItem("litelog-gantt-left-pane-width") ||
-        localStorage.getItem("personal-backlog-gantt-left-pane-width");
-      if (saved) {
-        const parsed = Number(saved);
-        if (parsed >= MIN_LEFT_PANE_WIDTH && parsed <= MAX_LEFT_PANE_WIDTH) {
-          setLeftPaneWidth(parsed);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  // 左ペイン幅リサイズ用マウスイベント
-  const handleSplitterMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsResizingLeftPane(true);
-  };
-
-  const handleResetSplitter = () => {
-    setLeftPaneWidth(DEFAULT_LEFT_PANE_WIDTH);
-    try {
-      localStorage.setItem(
-        "litelog-gantt-left-pane-width",
-        String(DEFAULT_LEFT_PANE_WIDTH)
-      );
-    } catch {
-      // ignore
-    }
-  };
-
-  useEffect(() => {
-    if (!isResizingLeftPane) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!chartContainerRef.current) return;
-      const rect = chartContainerRef.current.getBoundingClientRect();
-      const newWidth = Math.min(
-        Math.max(e.clientX - rect.left, MIN_LEFT_PANE_WIDTH),
-        MAX_LEFT_PANE_WIDTH
-      );
-      setLeftPaneWidth(newWidth);
-    };
-
-    const handleMouseUp = () => {
-      setIsResizingLeftPane(false);
-      try {
-        localStorage.setItem("litelog-gantt-left-pane-width", String(leftPaneWidth));
-      } catch {
-        // ignore
-      }
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
-    };
-  }, [isResizingLeftPane, leftPaneWidth]);
+  // 左ペイン開閉・幅リサイズフック
+  const {
+    isLeftPaneOpen,
+    toggleLeftPane,
+    leftPaneWidth,
+    isResizingLeftPane,
+    chartContainerRef,
+    handleSplitterMouseDown,
+    handleResetSplitter,
+  } = useGanttSplitter();
 
   // 折りたたまれている親課題IDのSet
   const [collapsedParentIds, setCollapsedParentIds] = useState<Set<number>>(new Set());
@@ -299,6 +136,29 @@ export default function GanttChart({
 
   const cellWidth = SCALE_CELL_WIDTH[scale];
 
+  // バー操作・期間更新・ステータス変更フック
+  const {
+    dragState,
+    pendingDateUpdate,
+    isUpdatingDate,
+    handleQuickStatusChange,
+    handleBarMouseDown,
+    handleSetDefaultDates,
+    confirmExtendBoth,
+    confirmChildOnly,
+    cancelPendingDateUpdate,
+  } = useGanttDateActions({
+    issues,
+    currentProject,
+    currentUser,
+    startDate,
+    today,
+    todayStr,
+    cellWidth,
+    onRefresh,
+    onOpenReviewModal: setReviewTargetIssue,
+  });
+
   // タイムラインの表示終了日（startDate + spanヶ月、または表示領域の横幅を埋める日数まで自動拡張）
   const endDate = useMemo(() => {
     const baseEnd = addMonths(startDate, span);
@@ -337,8 +197,7 @@ export default function GanttChart({
     // もし今日が現在の範囲外なら、開始日を今日の7日前に更新
     const diffFromStart = diffInDays(timelineStartDate, today);
     if (diffFromStart < 0 || diffFromStart >= dateRange.length) {
-      setStartDate(todayOffsetStart);
-      updateUrlParams({ startDate: todayOffsetStart });
+      changeStartDate(todayOffsetStart);
       setTimeout(() => {
         if (timelineScrollRef.current) {
           timelineScrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
@@ -356,9 +215,7 @@ export default function GanttChart({
 
   // 期間前後シフト
   const handleShiftPeriod = (monthsDelta: number) => {
-    const nextStart = addMonths(startDate, monthsDelta);
-    setStartDate(nextStart);
-    updateUrlParams({ startDate: nextStart });
+    changeStartDate(addMonths(startDate, monthsDelta));
   };
 
   // 担当者フィルター選択肢用の件数集計（完了表示トグルを反映したベース課題群から算出）
@@ -408,186 +265,6 @@ export default function GanttChart({
       }
       return next;
     });
-  };
-
-  // 課題の状態即時変更
-  const handleQuickStatusChange = async (issueId: number, newStatus: IssueStatus) => {
-    if (currentProject?.is_archived) return;
-    const targetIssue = issues.find((i) => i.id === issueId);
-    // 一般メンバーが「処理済み」に変更する場合はレビュー依頼モーダルを起動（Admin/PMOはスキップ許可）
-    if (
-      newStatus === "resolved" &&
-      targetIssue &&
-      targetIssue.status !== "resolved" &&
-      !canManageIssues(currentUser)
-    ) {
-      setReviewTargetIssue(targetIssue);
-      return;
-    }
-    if (newStatus === "closed") {
-      const unclosedChildren = issues.filter(
-        (i) => i.parent_id === issueId && i.status !== "closed"
-      );
-      if (unclosedChildren.length > 0) {
-        alert(
-          `未完了の子課題が ${unclosedChildren.length} 件存在するため、親課題を完了にすることはできません。`
-        );
-        return;
-      }
-    }
-
-    try {
-      const res = await fetch(`/api/issues/${issueId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus, actorId: currentUser?.id || null }),
-      });
-      if (res.ok) {
-        onRefresh();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "状態の変更に失敗しました");
-        onRefresh();
-      }
-    } catch (err) {
-      console.error("ステータス変更エラー:", err);
-    }
-  };
-
-  // ドラッグ操作による日付変更 State
-  const [dragState, setDragState] = useState<DragState | null>(null);
-
-  // バーのドラッグ開始
-  const handleBarMouseDown = (
-    e: React.MouseEvent,
-    issue: Issue,
-    mode: "move" | "resize-start" | "resize-end"
-  ) => {
-    if (currentProject?.is_archived) return;
-    e.stopPropagation();
-    e.preventDefault();
-
-    const startStr = issue.start_date || issue.due_date || todayStr;
-    const dueStr = issue.due_date || issue.start_date || todayStr;
-
-    setDragState({
-      issueId: issue.id,
-      mode,
-      startX: e.clientX,
-      initialStartDate: startStr,
-      initialDueDate: dueStr,
-      currentStartDate: startStr,
-      currentDueDate: dueStr,
-    });
-  };
-
-  // マウス移動（ドラッグ中のプレビュー計算）
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!dragState) return;
-
-      const deltaX = e.clientX - dragState.startX;
-      const nextDates = calculateDraggedDates(dragState, deltaX, cellWidth, today);
-      if (nextDates) {
-        setDragState((prev) => (prev ? { ...prev, ...nextDates } : null));
-      }
-    },
-    [dragState, cellWidth, today]
-  );
-
-  // ガントチャートからの期間更新API実行
-  const executeDateUpdate = useCallback(
-    async (
-      issueId: number,
-      nextStartDate: string | null,
-      nextDueDate: string | null,
-      extendParentDueDate = false
-    ) => {
-      try {
-        setIsUpdatingDate(true);
-        await fetch(`/api/issues/${issueId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            startDate: nextStartDate,
-            dueDate: nextDueDate,
-            extendParentDueDate,
-            actorId: currentUser?.id || null,
-          }),
-        });
-        onRefresh();
-      } catch (err) {
-        console.error("ガントチャート期間更新エラー:", err);
-      } finally {
-        setIsUpdatingDate(false);
-      }
-    },
-    [currentUser, onRefresh]
-  );
-
-  // 子課題の期限日が親課題の期限日を超える場合は確認モーダルを出し、そうでなければ即更新
-  const requestDateUpdateWithParentCheck = useCallback(
-    async (issueId: number, nextStartDate: string | null, nextDueDate: string | null) => {
-      const targetIssue = issues.find((i) => i.id === issueId);
-      if (targetIssue && targetIssue.parent_id && nextDueDate) {
-        const parentIssue = issues.find((i) => i.id === targetIssue.parent_id);
-        const parentDueDate = parentIssue?.due_date ?? targetIssue.parent_due_date ?? null;
-        if (isExceedingParentDueDate(parentDueDate, nextDueDate)) {
-          setPendingDateUpdate({
-            issueId,
-            startDate: nextStartDate,
-            dueDate: nextDueDate,
-            warning: {
-              parentIssueKey: parentIssue?.issue_key ?? targetIssue.parent_issue_key,
-              parentTitle: parentIssue?.title ?? targetIssue.parent_title,
-              parentDueDate: parentDueDate!,
-              newChildDueDate: nextDueDate,
-              childIssueKey: targetIssue.issue_key,
-            },
-          });
-          return;
-        }
-      }
-      await executeDateUpdate(issueId, nextStartDate, nextDueDate, false);
-    },
-    [issues, executeDateUpdate]
-  );
-
-  // マウスアップ（ドラッグ終了時にAPIで日付保存）
-  const handleMouseUp = useCallback(async () => {
-    if (!dragState) return;
-
-    const {
-      issueId,
-      currentStartDate,
-      currentDueDate,
-      initialStartDate,
-      initialDueDate,
-    } = dragState;
-    setDragState(null);
-
-    if (currentStartDate === initialStartDate && currentDueDate === initialDueDate) {
-      return;
-    }
-
-    await requestDateUpdateWithParentCheck(issueId, currentStartDate, currentDueDate);
-  }, [dragState, requestDateUpdateWithParentCheck]);
-
-  useEffect(() => {
-    if (dragState) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        window.removeEventListener("mousemove", handleMouseMove);
-        window.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
-  }, [dragState, handleMouseMove, handleMouseUp]);
-
-  // 日付未設定の行でクリックして設定
-  const handleSetDefaultDates = async (issue: Issue) => {
-    const targetStr = formatDateString(startDate > today ? startDate : today);
-    await requestDateUpdateWithParentCheck(issue.id, targetStr, targetStr);
   };
 
   // 年・月ヘッダーのグループ化
@@ -670,33 +347,15 @@ export default function GanttChart({
           onShiftPeriod={handleShiftPeriod}
           onGoToToday={handleGoToToday}
           startDate={startDate}
-          onChangeStartDate={(nextD) => {
-            setStartDate(nextD);
-            updateUrlParams({ startDate: nextD });
-          }}
+          onChangeStartDate={changeStartDate}
           span={span}
-          onChangeSpan={(nextSpan) => {
-            const safeSpan = normalizeSpan(nextSpan);
-            const nextScale = normalizeScaleForSpan(safeSpan, scale);
-            setSpan(safeSpan);
-            if (nextScale !== scale) {
-              setScale(nextScale);
-            }
-            updateUrlParams({ span: safeSpan, scale: nextScale });
-          }}
+          onChangeSpan={changeSpan}
           scale={scale}
-          onChangeScale={(nextScale) => {
-            if (!isScaleAllowedForSpan(span, nextScale)) return;
-            setScale(nextScale);
-            updateUrlParams({ scale: nextScale });
-          }}
+          onChangeScale={changeScale}
           withParentRelation={withParentRelation}
-          onChangeWithParentRelation={(val) => {
-            setWithParentRelation(val);
-            updateUrlParams({ withParentRelation: val });
-          }}
+          onChangeWithParentRelation={changeWithParentRelation}
           isLeftPaneOpen={isLeftPaneOpen}
-          onToggleLeftPane={() => setIsLeftPaneOpen(!isLeftPaneOpen)}
+          onToggleLeftPane={toggleLeftPane}
           leftPaneWidth={leftPaneWidth}
           onResetSplitter={handleResetSplitter}
         />
@@ -708,7 +367,7 @@ export default function GanttChart({
             isResizingLeftPane ? "select-none cursor-col-resize" : ""
           }`}
         >
-          {/* ================= 左ペイン：課題一覧テーブル ================= */}
+          {/* 左ペイン：課題一覧テーブル */}
           {isLeftPaneOpen && (
             <GanttLeftTable
               leftPaneWidth={leftPaneWidth}
@@ -744,7 +403,7 @@ export default function GanttChart({
             </div>
           )}
 
-          {/* ================= 右ペイン：ガントチャートタイムライン ================= */}
+          {/* 右ペイン：ガントチャートタイムライン */}
           <GanttTimeline
             timelineScrollRef={timelineScrollRef}
             onScroll={handleTimelineScroll}
@@ -848,19 +507,9 @@ export default function GanttChart({
       <ParentDueDateConfirmModal
         info={pendingDateUpdate?.warning || null}
         isSubmitting={isUpdatingDate}
-        onExtendBoth={async () => {
-          if (!pendingDateUpdate) return;
-          const { issueId, startDate: s, dueDate: d } = pendingDateUpdate;
-          setPendingDateUpdate(null);
-          await executeDateUpdate(issueId, s, d, true);
-        }}
-        onChildOnly={async () => {
-          if (!pendingDateUpdate) return;
-          const { issueId, startDate: s, dueDate: d } = pendingDateUpdate;
-          setPendingDateUpdate(null);
-          await executeDateUpdate(issueId, s, d, false);
-        }}
-        onCancel={() => setPendingDateUpdate(null)}
+        onExtendBoth={confirmExtendBoth}
+        onChildOnly={confirmChildOnly}
+        onCancel={cancelPendingDateUpdate}
       />
     </div>
   );

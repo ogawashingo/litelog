@@ -2558,11 +2558,12 @@ async function runTests() {
   // 44. メンバー管理画面における編集モードの視覚的独立（専用ビュー切り替え）および管理画面からの直接編集連携検証
   {
     const manageModalSource = fs.readFileSync(path.join(process.cwd(), "src/components/UserManageModal.tsx"), "utf-8");
+    const editFormSource = fs.readFileSync(path.join(process.cwd(), "src/components/user-manage/UserEditForm.tsx"), "utf-8");
     if (!manageModalSource.includes("editingId !== null && editingUser")) {
       throw new Error("UserManageModal.tsx に編集専用ビュー切り替えロジックが含まれていません");
     }
-    if (!manageModalSource.includes("を編集中") || !manageModalSource.includes("← 一覧に戻る")) {
-      throw new Error("UserManageModal.tsx に編集対象メンバー明示ヘッダーまたは一覧に戻るボタンが含まれていません");
+    if (!editFormSource.includes("を編集中") || !editFormSource.includes("← 一覧に戻る")) {
+      throw new Error("UserEditForm.tsx に編集対象メンバー明示ヘッダーまたは一覧に戻るボタンが含まれていません");
     }
 
     const adminPageSource = fs.readFileSync(path.join(process.cwd(), "src/app/admin/page.tsx"), "utf-8");
@@ -2727,13 +2728,17 @@ async function runTests() {
       throw new Error("管理者削除後に残った最後の管理者が削除可能になってしまっています");
     }
 
-    // 3. フロントエンド（UserManageModal.tsx）に最後の管理者保護コードが存在することの検証
-    const modalSrc = fs.readFileSync(path.join(process.cwd(), "src/components/UserManageModal.tsx"), "utf-8");
+    // 3. フロントエンド（UserManageModal.tsx / UserEditForm.tsx / UserListSection.tsx）に最後の管理者保護コードが存在することの検証
+    const modalSrc = [
+      fs.readFileSync(path.join(process.cwd(), "src/components/UserManageModal.tsx"), "utf-8"),
+      fs.readFileSync(path.join(process.cwd(), "src/components/user-manage/UserEditForm.tsx"), "utf-8"),
+      fs.readFileSync(path.join(process.cwd(), "src/components/user-manage/UserListSection.tsx"), "utf-8"),
+    ].join("\n");
     if (!modalSrc.includes("isLastAdmin") || !modalSrc.includes("isEditingLastAdmin")) {
-      throw new Error("UserManageModal.tsx に最後の管理者を保護するロジックが含まれていません");
+      throw new Error("UserManageModal 関連コンポーネントに最後の管理者を保護するロジックが含まれていません");
     }
     if (!modalSrc.includes("最後の管理者（Admin）は削除できません")) {
-      throw new Error("UserManageModal.tsx に最後の管理者削除禁止メッセージが含まれていません");
+      throw new Error("UserManageModal 関連コンポーネントに最後の管理者削除禁止メッセージが含まれていません");
     }
 
     // 4. APIルート（src/app/api/users/[id]/route.ts）のチェック

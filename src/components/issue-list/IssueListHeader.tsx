@@ -95,6 +95,46 @@ export default function IssueListHeader({
 }: IssueListHeaderProps) {
   const mutedCount = mutedProjectKeys.length;
   const mutedKeysLabel = mutedProjectKeys.join(", ");
+  const muteToggleTitle = includeMutedProjects
+    ? `ミュート中のプロジェクト（${mutedKeysLabel}）も含めて表示中です。クリックで再度除外します`
+    : `ミュート中のプロジェクト（${mutedKeysLabel}）を「すべての課題」と「最近の更新」から除外中です。クリックで一時的に含めます`;
+  const muteToggleLabel = includeMutedProjects
+    ? `ミュート含む (${mutedCount})`
+    : `ミュート除外中 (${mutedCount})`;
+
+  // 視界ミュート中プロジェクトの一時表示切り替えトグルボタン（モバイル/PC共通）
+  const renderMuteToggleButton = (variant: "mobile" | "desktop") => {
+    if (mutedCount <= 0 || !onToggleIncludeMutedProjects) return null;
+    const isMobile = variant === "mobile";
+    const buttonClassName = isMobile
+      ? `md:hidden inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md border font-semibold transition-all cursor-pointer ${
+          includeMutedProjects
+            ? "bg-indigo-50 text-indigo-800 border-indigo-300"
+            : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200/80"
+        }`
+      : `flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
+          includeMutedProjects
+            ? "bg-indigo-50 text-indigo-800 border-indigo-300 font-bold shadow-2xs"
+            : "bg-slate-100/90 text-slate-600 border-slate-300 hover:bg-slate-200/70 font-semibold"
+        }`;
+    const iconSizeClass = isMobile ? "w-3 h-3" : "w-3.5 h-3.5";
+
+    return (
+      <button
+        type="button"
+        onClick={onToggleIncludeMutedProjects}
+        className={buttonClassName}
+        title={muteToggleTitle}
+      >
+        {includeMutedProjects ? (
+          <Eye className={`${iconSizeClass} text-indigo-600`} />
+        ) : (
+          <EyeOff className={`${iconSizeClass} text-slate-500`} />
+        )}
+        <span>{muteToggleLabel}</span>
+      </button>
+    );
+  };
   return (
     <div className="issue-list-header p-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/40 via-white to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
       {/* タイトル・クイック切替タブ */}
@@ -263,31 +303,7 @@ export default function IssueListHeader({
           )}
         </div>
         {/* 視界ミュート中プロジェクトの案内・一時表示トグル（スマホ幅でも表示） */}
-        {mutedCount > 0 && onToggleIncludeMutedProjects && (
-          <button
-            type="button"
-            onClick={onToggleIncludeMutedProjects}
-            className={`md:hidden inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-md border font-semibold transition-all cursor-pointer ${
-              includeMutedProjects
-                ? "bg-indigo-50 text-indigo-800 border-indigo-300"
-                : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200/80"
-            }`}
-            title={
-              includeMutedProjects
-                ? `ミュート中のプロジェクト（${mutedKeysLabel}）も含めて表示中です。クリックで再度除外します`
-                : `ミュート中のプロジェクト（${mutedKeysLabel}）を「すべての課題」と「最近の更新」から除外中です。クリックで一時的に含めます`
-            }
-          >
-            {includeMutedProjects ? (
-              <Eye className="w-3 h-3 text-indigo-600" />
-            ) : (
-              <EyeOff className="w-3 h-3 text-slate-500" />
-            )}
-            <span>
-              {includeMutedProjects ? `ミュート含む (${mutedCount})` : `ミュート除外中 (${mutedCount})`}
-            </span>
-          </button>
-        )}
+        {renderMuteToggleButton("mobile")}
       </div>
 
       {/* 検索・絞り込みフォーム（スマートフォン幅では非表示） */}
@@ -379,31 +395,7 @@ export default function IssueListHeader({
         </select>
 
         {/* 視界ミュート中プロジェクトの一時表示切り替えトグル（「すべてのプロジェクト」表示かつミュートあり時のみ） */}
-        {mutedCount > 0 && onToggleIncludeMutedProjects && (
-          <button
-            type="button"
-            onClick={onToggleIncludeMutedProjects}
-            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer ${
-              includeMutedProjects
-                ? "bg-indigo-50 text-indigo-800 border-indigo-300 font-bold shadow-2xs"
-                : "bg-slate-100/90 text-slate-600 border-slate-300 hover:bg-slate-200/70 font-semibold"
-            }`}
-            title={
-              includeMutedProjects
-                ? `ミュート中のプロジェクト（${mutedKeysLabel}）も含めて表示中です。クリックで再度除外します`
-                : `ミュート中のプロジェクト（${mutedKeysLabel}）を「すべての課題」と「最近の更新」から除外中です。クリックで一時的に含めます`
-            }
-          >
-            {includeMutedProjects ? (
-              <Eye className="w-3.5 h-3.5 text-indigo-600" />
-            ) : (
-              <EyeOff className="w-3.5 h-3.5 text-slate-500" />
-            )}
-            <span>
-              {includeMutedProjects ? `ミュート含む (${mutedCount})` : `ミュート除外中 (${mutedCount})`}
-            </span>
-          </button>
-        )}
+        {renderMuteToggleButton("desktop")}
 
         {/* 完了済み課題の表示切り替えトグル */}
         <button
