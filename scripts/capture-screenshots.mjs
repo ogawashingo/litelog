@@ -139,25 +139,23 @@ function seedScreenshotDb() {
     ).lastInsertRowid
   );
 
-  const web2Id = Number(
-    insertIssue.run(
-      webPrjId,
-      web1Id,
-      yamadaId,
-      yamadaId,
-      "WEB-2",
-      2,
-      "ヒーローセクションの文言確定と最終レイアウト確認",
-      "ファーストビューのキャッチコピーとCTAボタン配置を確定する。",
-      "task",
-      "open",
-      "high",
-      null,
-      formatDateOffset(-2),
-      formatDateOffset(0), // 本日締切（未着手警告を表示）
-      formatUtcTimestampOffset(-180),
-      formatUtcTimestampOffset(-25)
-    ).lastInsertRowid
+  insertIssue.run(
+    webPrjId,
+    web1Id,
+    yamadaId,
+    yamadaId,
+    "WEB-2",
+    2,
+    "ヒーローセクションの文言確定と最終レイアウト確認",
+    "ファーストビューのキャッチコピーとCTAボタン配置を確定する。",
+    "task",
+    "open",
+    "high",
+    null,
+    formatDateOffset(-2),
+    formatDateOffset(0), // 本日締切（未着手警告を表示）
+    formatUtcTimestampOffset(-180),
+    formatUtcTimestampOffset(-25)
   );
 
   const web3Id = Number(
@@ -202,25 +200,23 @@ function seedScreenshotDb() {
     ).lastInsertRowid
   );
 
-  const web5Id = Number(
-    insertIssue.run(
-      webPrjId,
-      null,
-      satoId,
-      yamadaId,
-      "WEB-5",
-      5,
-      "ワイヤーフレーム作成とチーム内レビュー",
-      "主要画面のワイヤーフレームを作成し、関係者レビューの合意を取得。",
-      "task",
-      "closed",
-      "medium",
-      "fixed",
-      formatDateOffset(-6),
-      formatDateOffset(-2),
-      formatUtcTimestampOffset(-300),
-      formatUtcTimestampOffset(-90)
-    ).lastInsertRowid
+  insertIssue.run(
+    webPrjId,
+    null,
+    satoId,
+    yamadaId,
+    "WEB-5",
+    5,
+    "ワイヤーフレーム作成とチーム内レビュー",
+    "主要画面のワイヤーフレームを作成し、関係者レビューの合意を取得。",
+    "task",
+    "closed",
+    "medium",
+    "fixed",
+    formatDateOffset(-6),
+    formatDateOffset(-2),
+    formatUtcTimestampOffset(-300),
+    formatUtcTimestampOffset(-90)
   );
 
   const app1Id = Number(

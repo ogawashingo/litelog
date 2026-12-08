@@ -1,0 +1,240 @@
+/* ==========================================================================
+   ミッドナイト・サイバーダーク（ダークモード）: 全コンテンツ対応包括スタイル
+   外側のヘッダーだけでなく、カード・テーブル・フォーム・モーダル等の内部コンテンツ全体を
+   開発者向けサイバーダークテーマ（ダークスレート・ネオンアクセント）に調和させます。
+   ========================================================================== */
+
+/* メインコンテナ・カード・モーダル・ダイアログのダーク背景 */
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/95,
+[data-theme="dark"] .bg-white\/90,
+[data-theme="dark"] .bg-white\/80 {
+  background-color: #121218 !important;
+}
+
+/* サブエリア・テーブル見出し・フィルターバー・レーン背景 */
+[data-theme="dark"] .bg-slate-50,
+[data-theme="dark"] .bg-slate-50\/40,
+[data-theme="dark"] .bg-slate-50\/50,
+[data-theme="dark"] .bg-slate-50\/60,
+[data-theme="dark"] .bg-slate-50\/70,
+[data-theme="dark"] .bg-slate-50\/80,
+[data-theme="dark"] .bg-slate-50\/90,
+[data-theme="dark"] .bg-slate-50\/95,
+[data-theme="dark"] .bg-gray-50,
+[data-theme="dark"] .bg-gray-50\/40,
+[data-theme="dark"] .bg-gray-50\/50,
+[data-theme="dark"] .bg-gray-50\/60,
+[data-theme="dark"] .bg-gray-50\/70,
+[data-theme="dark"] .bg-gray-50\/80,
+[data-theme="dark"] .bg-gray-50\/90,
+[data-theme="dark"] .bg-gray-50\/95,
+[data-theme="dark"] .bg-zinc-50 {
+  background-color: #181822 !important;
+}
+
+/* ツールバーピルやセクション背景（濃いめ） */
+[data-theme="dark"] .bg-slate-100,
+[data-theme="dark"] .bg-slate-100\/50,
+[data-theme="dark"] .bg-slate-100\/70,
+[data-theme="dark"] .bg-slate-100\/80,
+[data-theme="dark"] .bg-slate-100\/90,
+[data-theme="dark"] .bg-gray-100,
+[data-theme="dark"] .bg-gray-100\/50,
+[data-theme="dark"] .bg-gray-100\/70,
+[data-theme="dark"] .bg-gray-100\/80,
+[data-theme="dark"] .bg-gray-100\/90,
+[data-theme="dark"] .bg-zinc-100 {
+  background-color: #1e1e2a !important;
+}
+[data-theme="dark"] .bg-slate-200,
+[data-theme="dark"] .bg-slate-200\/70,
+[data-theme="dark"] .bg-slate-200\/80,
+[data-theme="dark"] .bg-gray-200 {
+  background-color: #282838 !important;
+}
+
+/* テキスト色のダークモード最適化 */
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-gray-900,
+[data-theme="dark"] .text-gray-800,
+[data-theme="dark"] .text-zinc-900,
+[data-theme="dark"] .text-zinc-800 {
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .text-slate-700,
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-gray-600,
+[data-theme="dark"] .text-zinc-700,
+[data-theme="dark"] .text-zinc-600 {
+  color: #c5c9d6 !important;
+}
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-slate-400,
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-gray-400,
+[data-theme="dark"] .text-zinc-500,
+[data-theme="dark"] .text-zinc-400 {
+  color: #8b92a5 !important;
+}
+
+/* 枠線・区切り線のダークモード対応 */
+[data-theme="dark"] .border-slate-100,
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-200\/80,
+[data-theme="dark"] .border-slate-200\/90,
+[data-theme="dark"] .border-slate-300,
+[data-theme="dark"] .border-gray-100,
+[data-theme="dark"] .border-gray-200,
+[data-theme="dark"] .border-gray-300,
+[data-theme="dark"] .border-zinc-200,
+[data-theme="dark"] .border-zinc-300,
+[data-theme="dark"] .border-indigo-100,
+[data-theme="dark"] .border-indigo-100\/60,
+[data-theme="dark"] .border-indigo-100\/80,
+[data-theme="dark"] .border-indigo-100\/90,
+[data-theme="dark"] .border-indigo-200 {
+  border-color: #272738 !important;
+}
+
+/* 親子階層の枠線濃淡および方向指定ボーダーの保護・ダークモード最適化 */
+/* 親課題（濃く鮮やかなインディゴアクセント） */
+[data-theme="dark"] .border-l-indigo-600,
+[data-theme="dark"] tr.border-indigo-600,
+[data-theme="dark"] div.border-indigo-600 {
+  border-left-color: #818cf8 !important;
+}
+
+/* 子課題（淡く優しいインディゴアクセント・親課題との濃淡をはっきり区別） */
+[data-theme="dark"] .border-l-indigo-300,
+[data-theme="dark"] .border-l-indigo-200\/50,
+[data-theme="dark"] .border-indigo-200\/50,
+[data-theme="dark"] tr.border-indigo-200\/50 {
+  border-left-color: rgba(165, 180, 252, 0.45) !important;
+}
+
+/* 単独課題（左ボーダー透明を維持） */
+[data-theme="dark"] .border-l-transparent {
+  border-left-color: transparent !important;
+}
+
+/* 重大度・アラート・ピン留め表示の左アクセント線 */
+[data-theme="dark"] .border-l-rose-500 {
+  border-left-color: #f43f5e !important;
+}
+[data-theme="dark"] .border-l-amber-400 {
+  border-left-color: #fbbf24 !important;
+}
+[data-theme="dark"] .border-l-amber-500 {
+  border-left-color: #f59e0b !important;
+}
+[data-theme="dark"] .border-l-purple-500 {
+  border-left-color: #a855f7 !important;
+}
+[data-theme="dark"] .border-l-emerald-500 {
+  border-left-color: #10b981 !important;
+}
+
+/* かんばんボード（Board）のレーン上部ステータスカラー */
+[data-theme="dark"] .border-t-rose-500 {
+  border-top-color: #f43f5e !important;
+}
+[data-theme="dark"] .border-t-sky-500 {
+  border-top-color: #0ea5e9 !important;
+}
+[data-theme="dark"] .border-t-violet-500 {
+  border-top-color: #8b5cf6 !important;
+}
+[data-theme="dark"] .border-t-slate-400 {
+  border-top-color: #64748b !important;
+}
+[data-theme="dark"] .border-t-transparent {
+  border-top-color: transparent !important;
+}
+/* Tailwind v4 (:not(:last-child)) および v3 (:not([hidden]) ~ :not([hidden])) の divide ダークモード対応 */
+[data-theme="dark"] .divide-slate-50 > :not(:last-child),
+[data-theme="dark"] .divide-slate-100 > :not(:last-child),
+[data-theme="dark"] .divide-slate-200 > :not(:last-child),
+[data-theme="dark"] .divide-gray-100 > :not(:last-child),
+[data-theme="dark"] .divide-gray-200 > :not(:last-child),
+[data-theme="dark"] .divide-slate-50 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+[data-theme="dark"] .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #272738 !important;
+}
+
+/* ホバーインタラクションのダークモード対応 */
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-gray-50:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
+[data-theme="dark"] .hover\:bg-slate-50\/90:hover {
+  background-color: #1c1c28 !important;
+}
+[data-theme="dark"] .hover\:bg-slate-100:hover,
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+  background-color: #252536 !important;
+}
+[data-theme="dark"] .hover\:bg-slate-200:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/60:hover,
+[data-theme="dark"] .hover\:bg-slate-200\/70:hover,
+[data-theme="dark"] .hover\:bg-gray-200:hover,
+[data-theme="dark"] .hover\:bg-gray-200\/70:hover {
+  background-color: #2f2f44 !important;
+}
+[data-theme="dark"] .hover\:border-slate-300:hover,
+[data-theme="dark"] .hover\:border-slate-400:hover {
+  border-color: #42425c !important;
+}
+[data-theme="dark"] .hover\:bg-indigo-50:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/20:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/30:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/40:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/60:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/70:hover,
+[data-theme="dark"] .hover\:bg-indigo-50\/80:hover,
+[data-theme="dark"] .hover\:bg-indigo-100:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/70:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/80:hover,
+[data-theme="dark"] .hover\:bg-indigo-100\/90:hover {
+  background-color: rgba(99, 102, 241, 0.22) !important;
+}
+
+/* ウィジェットヘッダー等のアイコンボタンの視認性最適化 */
+[data-theme="dark"] button .text-slate-600,
+[data-theme="dark"] button .text-slate-500,
+[data-theme="dark"] button .text-gray-500 {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] button:hover .text-slate-600,
+[data-theme="dark"] button:hover .text-slate-500,
+[data-theme="dark"] button:hover .text-gray-500 {
+  color: #ffffff !important;
+}
+
+/* 入力フォーム（input, select, textarea）のダークテーマ化（種別バッジ内セレクトは親カラー維持のため除外） */
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+[data-theme="dark"] select:not(.type-badge-select),
+[data-theme="dark"] textarea {
+  background-color: #161622 !important;
+  color: #f4f4f8 !important;
+  border-color: #313146 !important;
+}
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
+[data-theme="dark"] select:not(.type-badge-select):focus,
+[data-theme="dark"] textarea:not(.mention-editor-textarea):focus {
+  border-color: #6366f1 !important;
+  background-color: #1a1a28 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4) !important;
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #64748b !important;
+}
+[data-theme="dark"] select option {
+  background-color: #181824;
+  color: #f4f4f8;
+}

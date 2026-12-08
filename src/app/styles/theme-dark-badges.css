@@ -1,0 +1,315 @@
+/* ==========================================================================
+   ダークモード用スタイル（バッジ・ピル・自動リンク・アラート・ウォッチUI）
+   ========================================================================== */
+
+/* インディゴ／アクセント強調ピル・バッジの調整 */
+[data-theme="dark"] .bg-indigo-50,
+[data-theme="dark"] .bg-indigo-50\/10,
+[data-theme="dark"] .bg-indigo-50\/20,
+[data-theme="dark"] .bg-indigo-50\/30,
+[data-theme="dark"] .bg-indigo-50\/40,
+[data-theme="dark"] .bg-indigo-50\/50,
+[data-theme="dark"] .bg-indigo-50\/60,
+[data-theme="dark"] .bg-indigo-50\/70,
+[data-theme="dark"] .bg-indigo-50\/80,
+[data-theme="dark"] .bg-indigo-50\/90,
+[data-theme="dark"] .bg-indigo-50\/95 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+}
+[data-theme="dark"] .bg-indigo-100,
+[data-theme="dark"] .bg-indigo-100\/30,
+[data-theme="dark"] .bg-indigo-100\/70,
+[data-theme="dark"] .bg-indigo-100\/80,
+[data-theme="dark"] .bg-indigo-100\/90 {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+}
+[data-theme="dark"] .text-indigo-500,
+[data-theme="dark"] .text-indigo-600,
+[data-theme="dark"] .text-indigo-700,
+[data-theme="dark"] .text-indigo-800,
+[data-theme="dark"] .text-indigo-900,
+[data-theme="dark"] .text-indigo-950 {
+  color: #c7d2fe !important;
+}
+[data-theme="dark"] .border-indigo-100,
+[data-theme="dark"] .border-indigo-100\/60,
+[data-theme="dark"] .border-indigo-100\/80,
+[data-theme="dark"] .border-indigo-100\/90,
+[data-theme="dark"] .border-indigo-200,
+[data-theme="dark"] .border-indigo-200\/50,
+[data-theme="dark"] .border-indigo-200\/60,
+[data-theme="dark"] .border-indigo-200\/80,
+[data-theme="dark"] .border-indigo-200\/90,
+[data-theme="dark"] .border-indigo-300,
+[data-theme="dark"] .border-indigo-400,
+[data-theme="dark"] .border-indigo-500 {
+  border-color: rgba(99, 102, 241, 0.35) !important;
+}
+
+/* 自動リンク（課題キー・URL）のダークモード視認性最適化: 背景と文字が混ざらない高コントラスト設計 */
+[data-theme="dark"] .issue-key-autolink,
+[data-theme="dark"] button.issue-key-autolink,
+[data-theme="dark"] a.issue-key-autolink {
+  background-color: #1a1b35 !important;
+  color: #c7d2fe !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+
+[data-theme="dark"] .issue-key-autolink:hover,
+[data-theme="dark"] button.issue-key-autolink:hover,
+[data-theme="dark"] a.issue-key-autolink:hover {
+  background-color: #2b2c55 !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.4) !important;
+}
+
+[data-theme="dark"] .issue-key-autolink svg,
+[data-theme="dark"] button.issue-key-autolink svg,
+[data-theme="dark"] a.issue-key-autolink svg {
+  color: #818cf8 !important;
+  opacity: 1 !important;
+}
+
+[data-theme="dark"] .autolink-url,
+[data-theme="dark"] a.autolink-url {
+  color: #93c5fd !important;
+  text-decoration-color: rgba(147, 197, 253, 0.5) !important;
+}
+
+[data-theme="dark"] .autolink-url:hover,
+[data-theme="dark"] a.autolink-url:hover {
+  color: #bfdbfe !important;
+  text-decoration-color: #93c5fd !important;
+}
+
+[data-theme="dark"] .autolink-url svg,
+[data-theme="dark"] a.autolink-url svg {
+  color: #93c5fd !important;
+}
+
+/* 各ステータス・優先度バッジのネオン調カラー調整 */
+[data-theme="dark"] .bg-rose-50,
+[data-theme="dark"] .bg-rose-50\/80,
+[data-theme="dark"] .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.18) !important;
+}
+[data-theme="dark"] .text-rose-800,
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .text-rose-600 {
+  color: #fda4af !important;
+}
+[data-theme="dark"] .border-rose-200,
+[data-theme="dark"] .border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-sky-50,
+[data-theme="dark"] .bg-sky-50\/80,
+[data-theme="dark"] .bg-sky-100 {
+  background-color: rgba(14, 165, 233, 0.18) !important;
+}
+[data-theme="dark"] .text-sky-800,
+[data-theme="dark"] .text-sky-700,
+[data-theme="dark"] .text-sky-600 {
+  color: #7dd3fc !important;
+}
+[data-theme="dark"] .border-sky-200,
+[data-theme="dark"] .border-sky-300 {
+  border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-violet-50,
+[data-theme="dark"] .bg-violet-50\/80,
+[data-theme="dark"] .bg-violet-100 {
+  background-color: rgba(139, 92, 246, 0.18) !important;
+}
+[data-theme="dark"] .text-violet-800,
+[data-theme="dark"] .text-violet-700,
+[data-theme="dark"] .text-violet-600 {
+  color: #c4b5fd !important;
+}
+[data-theme="dark"] .border-violet-200,
+[data-theme="dark"] .border-violet-300 {
+  border-color: rgba(139, 92, 246, 0.35) !important;
+}
+
+[data-theme="dark"] .bg-orange-50,
+[data-theme="dark"] .bg-orange-100 {
+  background-color: rgba(249, 115, 22, 0.18) !important;
+}
+[data-theme="dark"] .text-orange-800,
+[data-theme="dark"] .text-orange-700,
+[data-theme="dark"] .text-orange-600 {
+  color: #fdba74 !important;
+}
+[data-theme="dark"] .border-orange-200,
+[data-theme="dark"] .border-orange-300 {
+  border-color: rgba(249, 115, 22, 0.4) !important;
+}
+
+[data-theme="dark"] .bg-amber-50,
+[data-theme="dark"] .bg-amber-50\/80,
+[data-theme="dark"] .bg-amber-50\/90,
+[data-theme="dark"] .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+/* 課題一覧・ボードのアラート行・ピン留めカードおよびピン留めプロジェクトカードのダークモード配色調整 */
+[data-theme="dark"] .bg-rose-50\/15,
+[data-theme="dark"] .bg-rose-50\/20 {
+  background-color: rgba(244, 63, 94, 0.08) !important;
+}
+[data-theme="dark"] .hover\:bg-rose-50\/35:hover,
+[data-theme="dark"] .hover\:bg-rose-50\/40:hover {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+}
+[data-theme="dark"] .bg-amber-50\/15,
+[data-theme="dark"] .bg-amber-50\/20 {
+  background-color: rgba(245, 158, 11, 0.08) !important;
+}
+[data-theme="dark"] .hover\:bg-amber-50\/35:hover,
+[data-theme="dark"] .hover\:bg-amber-50\/40:hover {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+[data-theme="dark"] .bg-amber-50\/35,
+[data-theme="dark"] .bg-amber-50\/40,
+[data-theme="dark"] .bg-amber-50\/45 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+[data-theme="dark"] .hover\:bg-amber-50\/60:hover,
+[data-theme="dark"] .hover\:bg-amber-50\/70:hover,
+[data-theme="dark"] .hover\:bg-amber-100\/70:hover {
+  background-color: rgba(245, 158, 11, 0.18) !important;
+}
+[data-theme="dark"] .bg-purple-50\/15 {
+  background-color: rgba(168, 85, 247, 0.09) !important;
+}
+[data-theme="dark"] .hover\:bg-purple-50\/35:hover {
+  background-color: rgba(168, 85, 247, 0.16) !important;
+}
+[data-theme="dark"] .text-amber-950,
+[data-theme="dark"] .text-amber-900,
+[data-theme="dark"] .text-amber-800,
+[data-theme="dark"] .text-amber-700,
+[data-theme="dark"] .text-amber-600 {
+  color: #fcd34d !important;
+}
+[data-theme="dark"] .border-amber-200,
+[data-theme="dark"] .border-amber-200\/80,
+[data-theme="dark"] .border-amber-200\/90,
+[data-theme="dark"] .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+/* ボードのピン留めカード用（左端の border-l-* アクセント色を上書きしないよう上・右・下のみ指定） */
+[data-theme="dark"] .border-amber-300\/90 {
+  border-top-color: rgba(245, 158, 11, 0.35) !important;
+  border-right-color: rgba(245, 158, 11, 0.35) !important;
+  border-bottom-color: rgba(245, 158, 11, 0.35) !important;
+}
+[data-theme="dark"] .ring-amber-200\/70 {
+  --tw-ring-color: rgba(245, 158, 11, 0.25) !important;
+}
+[data-theme="dark"] .hover\:border-amber-300:hover {
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+
+/* 丸形件数バッジ（「最近の更新 50」「課題一覧 ◯件」「レーン件数」等）の視認性最適化 */
+[data-theme="dark"] .rounded-full.bg-indigo-100,
+[data-theme="dark"] .bg-indigo-100.rounded-full {
+  background-color: #3730a3 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(165, 180, 252, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-rose-100,
+[data-theme="dark"] .bg-rose-100.rounded-full {
+  background-color: #881337 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(253, 164, 175, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-sky-100,
+[data-theme="dark"] .bg-sky-100.rounded-full {
+  background-color: #075985 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+}
+
+[data-theme="dark"] .rounded-full.bg-violet-100,
+[data-theme="dark"] .bg-violet-100.rounded-full {
+  background-color: #5b21b6 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: 1px solid rgba(196, 181, 253, 0.45) !important;
+}
+
+[data-theme="dark"] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-600 {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ウォッチ機能等のティール（teal）系UIのダークモード最適化 */
+[data-theme="dark"] .bg-teal-50,
+[data-theme="dark"] .bg-teal-50\/50,
+[data-theme="dark"] .bg-teal-50\/70,
+[data-theme="dark"] .bg-teal-50\/80,
+[data-theme="dark"] .bg-teal-50\/90 {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+}
+[data-theme="dark"] .bg-teal-100,
+[data-theme="dark"] .bg-teal-100\/70,
+[data-theme="dark"] .bg-teal-100\/80,
+[data-theme="dark"] .bg-teal-100\/90,
+[data-theme="dark"] .bg-teal-200,
+[data-theme="dark"] .bg-teal-200\/80 {
+  background-color: rgba(20, 184, 166, 0.24) !important;
+}
+[data-theme="dark"] .hover\:bg-teal-50:hover,
+[data-theme="dark"] .hover\:bg-teal-50\/90:hover,
+[data-theme="dark"] .hover\:bg-teal-100:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/50:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/70:hover,
+[data-theme="dark"] .hover\:bg-teal-100\/80:hover {
+  background-color: rgba(20, 184, 166, 0.24) !important;
+}
+[data-theme="dark"] .text-teal-500,
+[data-theme="dark"] .text-teal-600,
+[data-theme="dark"] .text-teal-700,
+[data-theme="dark"] .text-teal-800,
+[data-theme="dark"] .text-teal-900 {
+  color: #5eead4 !important;
+}
+[data-theme="dark"] .text-teal-700\/80 {
+  color: rgba(94, 234, 212, 0.85) !important;
+}
+[data-theme="dark"] .hover\:text-teal-700:hover,
+[data-theme="dark"] .hover\:text-teal-900:hover {
+  color: #99f6e4 !important;
+}
+[data-theme="dark"] .border-teal-200,
+[data-theme="dark"] .border-teal-200\/70,
+[data-theme="dark"] .border-teal-200\/80,
+[data-theme="dark"] .border-teal-300 {
+  border-color: rgba(45, 212, 191, 0.35) !important;
+}
+[data-theme="dark"] .hover\:border-teal-300:hover {
+  border-color: rgba(45, 212, 191, 0.6) !important;
+}
+[data-theme="dark"] .rounded-full.bg-teal-100,
+[data-theme="dark"] .bg-teal-100.rounded-full,
+[data-theme="dark"] .rounded-full.bg-teal-100\/90,
+[data-theme="dark"] .rounded-full.bg-teal-200\/80 {
+  background-color: #115e59 !important;
+  color: #ccfbf1 !important;
+  border-color: rgba(45, 212, 191, 0.45) !important;
+}

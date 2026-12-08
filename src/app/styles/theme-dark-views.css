@@ -1,0 +1,227 @@
+/* ==========================================================================
+   ダークモード用スタイル（ガントチャート・カレンダー・ダッシュボード・スクロールバー）
+   ========================================================================== */
+
+/* ガントチャート・カレンダーの土日・祝日および各要素の視認性最適化 */
+/* 土曜日のヘッダー背景（深みのあるダークブルー） */
+[data-theme="dark"] .bg-blue-50,
+[data-theme="dark"] .bg-blue-50\/50,
+[data-theme="dark"] .bg-blue-50\/70,
+[data-theme="dark"] .bg-blue-50\/80 {
+  background-color: rgba(30, 58, 138, 0.3) !important;
+}
+
+/* 土曜日のタイムライン列背景（うっすらとしたクールブルー） */
+[data-theme="dark"] .bg-blue-50\/30,
+[data-theme="dark"] .bg-blue-50\/40,
+[data-theme="dark"] .bg-sky-50\/40 {
+  background-color: rgba(30, 58, 138, 0.12) !important;
+}
+
+/* 日曜・祝日のヘッダー背景（深みのあるダークワイン・ローズ） */
+[data-theme="dark"] .bg-rose-50,
+[data-theme="dark"] .bg-rose-50\/50,
+[data-theme="dark"] .bg-rose-50\/70,
+[data-theme="dark"] .bg-rose-50\/80 {
+  background-color: rgba(136, 19, 55, 0.32) !important;
+}
+
+/* 日曜・祝日のタイムライン列背景（うっすらとしたウォームローズ） */
+[data-theme="dark"] .bg-rose-50\/30,
+[data-theme="dark"] .bg-rose-50\/40 {
+  background-color: rgba(136, 19, 55, 0.12) !important;
+}
+
+/* 土曜日の文字色（暗い背景でも鮮烈に読める高輝度スカイブルー） */
+[data-theme="dark"] .text-blue-500,
+[data-theme="dark"] .text-blue-600,
+[data-theme="dark"] .text-blue-700 {
+  color: #38bdf8 !important;
+  font-weight: 700;
+}
+
+/* 日曜・祝日の文字色（暗い背景でも鮮烈に読める高輝度コーラルローズ） */
+[data-theme="dark"] .text-rose-500,
+[data-theme="dark"] .text-rose-600,
+[data-theme="dark"] .text-rose-700 {
+  color: #fb7185 !important;
+  font-weight: 700;
+}
+
+/* カレンダー等の土日ホバー背景 */
+[data-theme="dark"] .hover\:bg-blue-50:hover {
+  background-color: rgba(30, 58, 138, 0.45) !important;
+}
+[data-theme="dark"] .hover\:bg-rose-50:hover {
+  background-color: rgba(136, 19, 55, 0.45) !important;
+}
+
+/* 今日のヘッダーセル（ガントチャートの本日列ヘッダー: bg-indigo-100/80） */
+[data-theme="dark"] .bg-indigo-100\/80 {
+  background-color: rgba(99, 102, 241, 0.35) !important;
+}
+[data-theme="dark"] .text-indigo-900,
+[data-theme="dark"] .text-indigo-700 {
+  color: #c7d2fe !important;
+}
+
+/* ガントチャート年月表示ヘッダー（「2026年11月」等の横長ヘッダー）の視認性最適化 */
+[data-theme="dark"] .bg-gray-100\/90,
+[data-theme="dark"] .bg-gray-100\/90 span,
+[data-theme="dark"] .bg-gray-100 span {
+  background-color: #1e1e2a !important;
+  color: #f4f4f8 !important;
+  font-weight: 700 !important;
+}
+
+/* ダッシュボード「最近の更新」タイムライン日付見出し（YYYY年M月D日(曜日)）のダークモード最適化 */
+[data-theme="dark"] .timeline__date,
+[data-theme="dark"] .bg-\[\#f0f3f5\],
+[data-theme="dark"] h4.timeline__date {
+  background-color: #1a1a26 !important;
+  border-color: #2b2b3d !important;
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .timeline__date > span:first-child {
+  color: #f4f4f8 !important;
+  font-weight: 700;
+}
+[data-theme="dark"] .timeline__date > span:last-child {
+  color: #94a3b8 !important;
+}
+
+/* ダッシュボード「最近の更新」完了アクティビティ強調表示のダークモード最適化 */
+[data-theme="dark"] .activity-item-completed {
+  background-color: rgba(16, 185, 129, 0.07) !important;
+}
+[data-theme="dark"] .activity-item-completed:hover {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+}
+[data-theme="dark"] .activity-item-completed .stream-update__summary:hover {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+[data-theme="dark"] .activity-completed-badge {
+  background-color: rgba(6, 95, 70, 0.55) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-key {
+  color: #34d399 !important;
+}
+[data-theme="dark"] .activity-completed-title {
+  color: #e2e8f0 !important;
+}
+[data-theme="dark"] .activity-completed-diff {
+  background-color: rgba(6, 95, 70, 0.35) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+  color: #a7f3d0 !important;
+}
+[data-theme="dark"] .activity-completed-date-pill {
+  background-color: rgba(6, 95, 70, 0.6) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-date-pill span {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-filter {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .activity-completed-filter:hover {
+  background-color: rgba(16, 185, 129, 0.26) !important;
+}
+[data-theme="dark"] .activity-completed-filter.is-active {
+  background-color: #059669 !important;
+  border-color: #34d399 !important;
+  color: #ffffff !important;
+}
+
+/* ダッシュボード: 「遅延・期限間近の課題」ヘッダーのダークモード最適化 */
+[data-theme="dark"] .summary-cards-urgent-header {
+  background-image: linear-gradient(to right, rgba(136, 19, 55, 0.35), rgba(154, 52, 18, 0.25), rgba(180, 83, 9, 0.2)) !important;
+  background-color: #1a1418 !important;
+  border-bottom-color: rgba(244, 63, 94, 0.3) !important;
+}
+[data-theme="dark"] .summary-cards-urgent-header h2,
+[data-theme="dark"] .summary-cards-urgent-header span,
+[data-theme="dark"] .text-rose-950 {
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .summary-cards-clean-header {
+  background-image: linear-gradient(to right, rgba(6, 78, 59, 0.35), rgba(19, 78, 74, 0.25), rgba(12, 74, 110, 0.2)) !important;
+  background-color: #121c18 !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #f4f4f8 !important;
+}
+[data-theme="dark"] .summary-cards-clean-header span {
+  color: #f4f4f8 !important;
+}
+
+/* ダッシュボード: 「課題一覧」ヘッダー（17件など）のダークモード最適化 */
+[data-theme="dark"] .issue-list-header {
+  background-image: linear-gradient(to right, #161622, #181826, #161622) !important;
+  background-color: #161622 !important;
+  border-bottom-color: #272738 !important;
+}
+[data-theme="dark"] .issue-list-header h3 {
+  color: #f4f4f8 !important;
+}
+
+[data-theme="dark"] .border-rose-200\/90 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+[data-theme="dark"] .text-slate-300 {
+  color: #525266 !important;
+}
+
+/* ポップアップ・モーダルの立体シャドウと輪郭ハイライト */
+[data-theme="dark"] .shadow-2xl,
+[data-theme="dark"] .shadow-xl {
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+}
+[data-theme="dark"] .shadow-md,
+[data-theme="dark"] .shadow-sm,
+[data-theme="dark"] .shadow-xs,
+[data-theme="dark"] .shadow-2xs {
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+[data-theme="dark"] .shadow-indigo-50\/50 {
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.6), -2px 0 10px rgba(129, 140, 248, 0.25) !important;
+}
+
+/* ダークテーマ用スクロールバー（モダン標準仕様） */
+[data-theme="dark"] {
+  --scrollbar-thumb: #2b2b3d;
+  --scrollbar-track: #121218;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+/* レガシーWebKitブラウザ用フォールバック（Modern Web Guidance: customize-scrollbar-color-and-thickness） */
+@supports not (scrollbar-color: auto) {
+  [data-theme="dark"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track, #121218);
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb, #2b2b3d);
+    border-radius: 4px;
+  }
+  [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: #3e3e56;
+  }
+}
+
+/* ダッシュボード: 課題一覧の親課題（SAMPLE-4など）行のダークモード調和 */
+[data-theme="dark"] tr.issue-parent-row {
+  background-color: rgba(99, 102, 241, 0.1) !important;
+}
+[data-theme="dark"] tr.issue-parent-row:hover,
+[data-theme="dark"] tr.issue-parent-row:hover td {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+}
