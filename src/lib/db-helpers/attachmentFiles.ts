@@ -1,4 +1,5 @@
 // 添付ファイル実体の保存先解決・安全削除ヘルパー
+import { logger } from "@/lib/logger";
 import path from "node:path";
 import fs from "node:fs";
 import { isSafeStoredAttachmentName } from "@/lib/attachmentPolicy";
@@ -52,7 +53,7 @@ export function deleteAttachmentFilesOnDisk(
         fs.unlinkSync(safePath);
       }
     } catch (err) {
-      console.error("添付ファイル実体削除エラー:", err);
+      logger.error("添付ファイル実体削除エラー", { module: "attachmentFiles" }, err);
     }
   }
 }

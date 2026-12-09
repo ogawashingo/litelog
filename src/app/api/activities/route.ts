@@ -1,4 +1,5 @@
 // 最近のアクティビティ取得API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject, getUserVisibleProjectIds } from "@/lib/db";
@@ -130,7 +131,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(activities);
   } catch (error) {
-    console.error("アクティビティ取得エラー:", error);
+    logger.error("アクティビティ取得エラー", { path: "/api/activities", method: "GET" }, error);
     return apiError({ status: 500, detail: "アクティビティの取得に失敗しました" });
   }
 }

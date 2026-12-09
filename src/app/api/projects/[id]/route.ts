@@ -112,7 +112,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     return apiSuccess(updated, undefined, request);
   } catch (error) {
-    logger.error("プロジェクト更新エラー", { error });
+    logger.error("プロジェクト更新エラー", { path: "/api/projects/[id]", method: "PATCH" }, error);
     return apiInternalError("プロジェクト情報の更新に失敗しました", request);
   }
 }
@@ -206,7 +206,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       request
     );
   } catch (error) {
-    logger.error("プロジェクト削除エラー", { error });
+    logger.error("プロジェクト削除エラー", { path: "/api/projects/[id]", method: "DELETE" }, error);
     return apiInternalError("プロジェクトの削除に失敗しました", request);
   }
 }

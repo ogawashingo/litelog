@@ -1,4 +1,5 @@
 // プロジェクト参加メンバー一覧取得・更新API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject, setProjectMembers, getProjectMemberUsers } from "@/lib/db";
@@ -68,7 +69,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       allUsers,
     });
   } catch (error) {
-    console.error("プロジェクトメンバー取得エラー:", error);
+    logger.error("プロジェクトメンバー取得エラー", { path: "/api/projects/[id]/members", method: "GET" }, error);
     return apiError({ status: 500, detail: "メンバー情報の取得に失敗しました" });
   }
 }
@@ -149,7 +150,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
       members: updatedMembers,
     });
   } catch (error) {
-    console.error("プロジェクトメンバー更新エラー:", error);
+    logger.error("プロジェクトメンバー更新エラー", { path: "/api/projects/[id]/members", method: "PUT" }, error);
     return apiError({ status: 500, detail: "メンバー情報の更新に失敗しました" });
   }
 }

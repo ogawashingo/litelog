@@ -1,4 +1,5 @@
 // 課題コメント個別操作（更新）API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, getCommentReactions, canUserAccessProject, deleteAttachmentFilesOnDisk } from "@/lib/db";
@@ -198,7 +199,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
       reactions: getCommentReactions(db, comment.id),
     });
   } catch (error) {
-    console.error("コメント編集エラー:", error);
+    logger.error("コメント編集エラー", { path: "/api/issues/[id]/comments/[commentId]", method: "PUT" }, error);
     return apiError({ status: 500, detail: "コメントの更新に失敗しました" });
   }
 }
@@ -287,7 +288,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ success: true, message: "コメントを完全に削除しました" });
   } catch (error) {
-    console.error("コメント削除エラー:", error);
+    logger.error("コメント削除エラー", { path: "/api/issues/[id]/comments/[commentId]", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "コメントの削除に失敗しました" });
   }
 }

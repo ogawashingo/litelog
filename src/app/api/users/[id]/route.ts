@@ -1,4 +1,5 @@
 // ユーザー（チームメンバー）更新・削除API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
@@ -371,7 +372,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("メンバー更新エラー:", error);
+    logger.error("メンバー更新エラー", { path: "/api/users/[id]", method: "PATCH" }, error);
     return apiError({ status: 500, detail: "メンバー情報の更新に失敗しました" });
   }
 }
@@ -436,9 +437,16 @@ export async function DELETE(request: Request, { params }: RouteParams) {
     }
 
     db.prepare("DELETE FROM users WHERE id = ?").run(targetId);
+    logger.info("管理者がメンバーを削除しました", {
+      event: "admin.user_deleted",
+      path: "/api/users/[id]",
+      method: "DELETE",
+      userId: sessionUser.id,
+      targetUserId: targetId,
+    });
     return NextResponse.json({ success: true, message: "メンバーを削除しました" });
   } catch (error) {
-    console.error("メンバー削除エラー:", error);
+    logger.error("メンバー削除エラー", { path: "/api/users/[id]", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "メンバーの削除に失敗しました" });
   }
 }

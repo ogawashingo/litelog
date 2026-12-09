@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
+import { createRequestLogger, logger } from "@/lib/logger";
 import {
   RATE_LIMIT_POLICIES,
   listRateLimitStatuses,
@@ -31,13 +32,14 @@ export async function GET() {
       policies: RATE_LIMIT_POLICIES,
     });
   } catch (error) {
-    console.error("レート制限一覧取得エラー:", error);
+    logger.error("レート制限一覧取得エラー", { path: "/api/admin/rate-limits", method: "GET" }, error);
     return apiError({ status: 500, detail: "ログインロック状況の取得に失敗しました" });
   }
 }
 
 // ロックの手動解除（Admin限定：?id=X で個別解除、?all=true で一括解除）
 export async function DELETE(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -54,6 +56,11 @@ export async function DELETE(request: Request) {
 
     if (all) {
       const clearedCount = unlockAllRateLimits(db);
+      reqLog.info("管理者が全ログインレート制限を一括解除しました", {
+        event: "admin.rate_limits_cleared_all",
+        userId: sessionUser.id,
+        clearedCount,
+      });
       return NextResponse.json({
         success: true,
         clearedCount,
@@ -71,12 +78,17 @@ export async function DELETE(request: Request) {
       return apiError({ status: 404, detail: "対象のロック情報が見つかりません" });
     }
 
+    reqLog.info("管理者がログインレート制限を個別解除しました", {
+      event: "admin.rate_limit_cleared",
+      userId: sessionUser.id,
+      targetId,
+    });
     return NextResponse.json({
       success: true,
       message: "ログイン制限を解除しました",
     });
   } catch (error) {
-    console.error("レート制限解除エラー:", error);
-    return apiError({ status: 500, detail: "ログイン制限の解除に失敗しました" });
+    reqLog.error("レート制限解除エラー", {}, error);
+    return apiError({ status: 500, detail: "ログイン制限の解除に失敗しました", request });
   }
 }

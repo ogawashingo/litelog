@@ -1,5 +1,25 @@
 // データベーススキーマ定義およびマイグレーション処理（アプリ本体・migrate.mjs 共通の単一ソース）
+// ※ scripts/migrate.mjs から素の Node.js ESM で直接読み込まれるため、パスエイリアスに依存しない
 import type { DatabaseSync } from "node:sqlite";
+
+/**
+ * pino と互換のある構造化 JSON エラーログを stderr へ出力します（migrate.mjs 単独実行対応）
+ */
+function logSchemaError(message: string, err: unknown): void {
+  const errObj =
+    err instanceof Error
+      ? { type: err.name, message: err.message, stack: err.stack }
+      : { message: String(err) };
+  const payload = {
+    level: "error",
+    time: new Date().toISOString(),
+    service: "litelog",
+    module: "schema",
+    err: errObj,
+    msg: message,
+  };
+  process.stderr.write(`${JSON.stringify(payload)}\n`);
+}
 
 // 全テーブルおよび基本インデックスの作成（冪等）
 export function ensureBaseSchema(db: DatabaseSync): void {
@@ -355,10 +375,10 @@ export function runColumnMigrations(db: DatabaseSync): void {
         `).run();
       }
     } catch (demoErr) {
-      console.error("デモアカウント削除マイグレーションエラー:", demoErr);
+      logSchemaError("デモアカウント削除マイグレーションエラー", demoErr);
     }
   } catch (migErr) {
-    console.error("users テーブルのマイグレーション確認エラー:", migErr);
+    logSchemaError("users テーブルのマイグレーション確認エラー", migErr);
   }
 
   // projects テーブルのマイグレーション（is_archived カラム追加）
@@ -368,7 +388,7 @@ export function runColumnMigrations(db: DatabaseSync): void {
       db.exec("ALTER TABLE projects ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0;");
     }
   } catch (projMigErr) {
-    console.error("projects テーブルのマイグレーション確認エラー:", projMigErr);
+    logSchemaError("projects テーブルのマイグレーション確認エラー", projMigErr);
   }
 
   // issues テーブルのカラム追加マイグレーション
@@ -392,7 +412,7 @@ export function runColumnMigrations(db: DatabaseSync): void {
     // 未完了（完了以外）の課題に誤って完了理由が設定されている不整合データをクリーンアップ
     db.exec("UPDATE issues SET resolution = NULL WHERE status != 'closed' AND resolution IS NOT NULL;");
   } catch (migErr) {
-    console.error("issues テーブルのカラムマイグレーション確認エラー:", migErr);
+    logSchemaError("issues テーブルのカラムマイグレーション確認エラー", migErr);
   }
 
   // comments テーブルのマイグレーション
@@ -405,7 +425,7 @@ export function runColumnMigrations(db: DatabaseSync): void {
       db.exec("ALTER TABLE comments ADD COLUMN updated_at DATETIME;");
     }
   } catch (migErr) {
-    console.error("comments テーブルのカラムマイグレーション確認エラー:", migErr);
+    logSchemaError("comments テーブルのカラムマイグレーション確認エラー", migErr);
   }
 
   // activities テーブルのマイグレーション
@@ -431,7 +451,7 @@ export function runColumnMigrations(db: DatabaseSync): void {
       WHERE action_type = 'commented' AND comment_id IS NULL;
     `);
   } catch (migErr) {
-    console.error("activities テーブルのカラムマイグレーション確認エラー:", migErr);
+    logSchemaError("activities テーブルのカラムマイグレーション確認エラー", migErr);
   }
 
   // project_members テーブルのマイグレーション（個人別ピン留め・視界ミュートカラム追加）
@@ -447,14 +467,14 @@ export function runColumnMigrations(db: DatabaseSync): void {
       db.exec("ALTER TABLE project_members ADD COLUMN is_muted INTEGER NOT NULL DEFAULT 0;");
     }
   } catch (pmMigErr) {
-    console.error("project_members テーブルのマイグレーション確認エラー:", pmMigErr);
+    logSchemaError("project_members テーブルのマイグレーション確認エラー", pmMigErr);
   }
 
   // 完了済み（closed）課題に誤って残存しているピン留めを自動クリーンアップ
   try {
     db.exec("DELETE FROM issue_pins WHERE issue_id IN (SELECT id FROM issues WHERE status = 'closed');");
   } catch (pinCleanupErr) {
-    console.error("完了課題ピン留めクリーンアップエラー:", pinCleanupErr);
+    logSchemaError("完了課題ピン留めクリーンアップエラー", pinCleanupErr);
   }
 }
 
@@ -506,7 +526,7 @@ export function runInitialDataMigrations(db: DatabaseSync): void {
       ).run();
     }
   } catch (pmErr) {
-    console.error("project_members 初期データ登録エラー:", pmErr);
+    logSchemaError("project_members 初期データ登録エラー", pmErr);
   }
 
   // デフォルト設定の初期投入（未登録キーのみ）
@@ -585,7 +605,7 @@ export function runInitialDataMigrations(db: DatabaseSync): void {
         ON CONFLICT(key) DO UPDATE SET value = '5', updated_at = CURRENT_TIMESTAMP
       `).run();
     } catch (onceMigErr) {
-      console.error("初回データマイグレーションエラー:", onceMigErr);
+      logSchemaError("初回データマイグレーションエラー", onceMigErr);
     }
   }
 

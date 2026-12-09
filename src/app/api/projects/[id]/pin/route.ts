@@ -1,4 +1,5 @@
 // プロジェクトの個人別ピン留め設定API（ログインユーザーごとに上部固定を切り替え）
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
@@ -84,7 +85,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
       pinned_at: updated.pinned_at,
     });
   } catch (error) {
-    console.error("プロジェクトピン留め更新エラー:", error);
+    logger.error("プロジェクトピン留め更新エラー", { path: "/api/projects/[id]/pin" }, error);
     return apiError({ status: 500, detail: "ピン留め設定の更新に失敗しました" });
   }
 }

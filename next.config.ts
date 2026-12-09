@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Docker 用にスタンドアロン出力を有効化
   output: "standalone",
+  // pino は内部で動的読み込みを行うためサーバーバンドルから除外
+  serverExternalPackages: ["pino"],
   async headers() {
     return [
       {

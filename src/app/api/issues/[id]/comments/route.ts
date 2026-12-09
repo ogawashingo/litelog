@@ -1,4 +1,5 @@
 // 課題コメントAPI
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, attachReactionsToComments, canUserAccessProject } from "@/lib/db";
@@ -64,7 +65,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const comments = attachReactionsToComments(db, rawComments);
     return NextResponse.json(comments);
   } catch (error) {
-    console.error("コメント取得エラー:", error);
+    logger.error("コメント取得エラー", { path: "/api/issues/[id]/comments", method: "GET" }, error);
     return apiError({ status: 500, detail: "コメントの取得に失敗しました" });
   }
 }
@@ -457,7 +458,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("コメント投稿エラー:", error);
+    logger.error("コメント投稿エラー", { path: "/api/issues/[id]/comments", method: "POST" }, error);
     return apiError({ status: 500, detail: "コメントの投稿に失敗しました" });
   }
 }

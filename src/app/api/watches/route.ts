@@ -1,4 +1,5 @@
 // ログインユーザーのウォッチ一覧取得・既読管理API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, getUserAccessibleProjectIds } from "@/lib/db";
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("ウォッチ一覧取得エラー:", error);
+    logger.error("ウォッチ一覧取得エラー", { path: "/api/watches", method: "GET" }, error);
     return apiError({ status: 500, detail: "ウォッチ一覧の取得に失敗しました" });
   }
 }
@@ -66,7 +67,7 @@ export async function PATCH(request: Request) {
 
     return apiError({ status: 400, detail: "issueId または all を指定してください" });
   } catch (error) {
-    console.error("ウォッチ既読化エラー:", error);
+    logger.error("ウォッチ既読化エラー", { path: "/api/watches", method: "PATCH" }, error);
     return apiError({ status: 500, detail: "ウォッチ既読状態の更新に失敗しました" });
   }
 }

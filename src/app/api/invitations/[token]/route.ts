@@ -1,5 +1,6 @@
 // src/app/api/invitations/[token]/route.ts
 // 招待トークンの検証・対象者情報取得・招待受諾（パスワード設定＆2FA有効化）API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { cookies } from "next/headers";
@@ -129,7 +130,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       },
     });
   } catch (error) {
-    console.error("招待トークン検証エラー:", error);
+    logger.error("招待トークン検証エラー", { path: "/api/invitations/[token]", method: "GET" }, error);
     return apiError({ status: 500, detail: "招待情報の確認に失敗しました" });
   }
 }
@@ -290,7 +291,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       message: "パスワードとセキュリティ設定が完了しました！litelogへようこそ。",
     });
   } catch (error) {
-    console.error("招待受諾エラー:", error);
+    logger.error("招待受諾エラー", { path: "/api/invitations/[token]", method: "POST" }, error);
     return apiError({ status: 500, detail: "初期セットアップ処理に失敗しました" });
   }
 }

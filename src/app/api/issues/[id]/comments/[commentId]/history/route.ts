@@ -1,4 +1,5 @@
 // 課題コメント編集履歴取得API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -93,7 +94,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       histories,
     });
   } catch (error) {
-    console.error("コメント履歴取得エラー:", error);
+    logger.error("コメント履歴取得エラー", { path: "/api/issues/[id]/comments/[commentId]/history", method: "GET" }, error);
     return apiError({ status: 500, detail: "コメント履歴の取得に失敗しました" });
   }
 }

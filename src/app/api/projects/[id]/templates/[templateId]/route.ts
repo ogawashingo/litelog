@@ -1,4 +1,5 @@
 // プロジェクト別課題テンプレート更新・削除API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -82,7 +83,7 @@ export async function PUT(request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ template: updated, message: "テンプレートを更新しました" });
   } catch (error) {
-    console.error("PUT /api/projects/[id]/templates/[templateId] error:", error);
+    logger.error("PUT /api/projects/[id]/templates/[templateId] error", { path: "/api/projects/[id]/templates/[templateId]", method: "PUT" }, error);
     return apiError({ status: 500, detail: "テンプレートの更新に失敗しました" });
   }
 }
@@ -137,7 +138,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ message: "テンプレートを削除しました" });
   } catch (error) {
-    console.error("DELETE /api/projects/[id]/templates/[templateId] error:", error);
+    logger.error("DELETE /api/projects/[id]/templates/[templateId] error", { path: "/api/projects/[id]/templates/[templateId]", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "テンプレートの削除に失敗しました" });
   }
 }

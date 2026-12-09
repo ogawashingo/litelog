@@ -1,4 +1,5 @@
 // 課題変更履歴（タイトル・詳細説明の過去バージョン一覧）API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -90,7 +91,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
       histories,
     });
   } catch (error) {
-    console.error("課題変更履歴取得エラー:", error);
+    logger.error("課題変更履歴取得エラー", { path: "/api/issues/[id]/history", method: "GET" }, error);
     return apiError({ status: 500, detail: "課題変更履歴の取得に失敗しました" });
   }
 }

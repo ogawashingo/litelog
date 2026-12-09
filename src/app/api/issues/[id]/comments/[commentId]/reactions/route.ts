@@ -1,4 +1,5 @@
 // コメントへのスタンプ（リアクション）付与・解除トグルAPI
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, getCommentReactions, canUserAccessProject } from "@/lib/db";
@@ -122,7 +123,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       reactions,
     });
   } catch (error) {
-    console.error("コメントリアクション操作エラー:", error);
+    logger.error("コメントリアクション操作エラー", { path: "/api/issues/[id]/comments/[commentId]/reactions", method: "POST" }, error);
     return apiError({ status: 500, detail: "スタンプの操作に失敗しました" });
   }
 }

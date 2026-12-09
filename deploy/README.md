@@ -73,3 +73,27 @@ sudo systemctl restart litelog.service
 # 自動起動の解除
 sudo systemctl disable litelog.service
 ```
+
+---
+
+## ログ運用・ローテーション管理
+
+litelog は `pino` により標準出力（stdout）へ構造化 JSON ログを出力します。
+
+- **ログレベル変更**: 環境変数 `LOG_LEVEL` で制御できます（`error` / `warn` / `info` / `debug`、本番デフォルト `info`）。
+- **人間向けに整形して閲覧する場合（ローカル / 保守時）**:
+  ```bash
+  # Docker ログを整形表示
+  docker logs -f litelog | npx pino-pretty
+
+  # 開発サーバーのログを整形表示
+  npm run dev | npx pino-pretty
+  ```
+- **Docker 運用のローテーション**: `docker-compose.yml` に `json-file`（`max-size: 10m`, `max-file: 5`）を設定済みのため、最大 50MB で自動ローテーションされます。
+- **systemd（LXC）運用の容量制限**: `journald` で自動管理されます。ディスク容量が小さい LXC コンテナでは `/etc/systemd/journald.conf` に以下を設定しておくと安全です：
+  ```ini
+  [Journal]
+  SystemMaxUse=200M
+  MaxRetentionSec=30day
+  ```
+  設定後は `sudo systemctl restart systemd-journald` で反映します。

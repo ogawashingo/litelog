@@ -11,6 +11,11 @@ import {
   getJSONDraft,
   setJSONDraft,
 } from "../src/lib/draftStorage.ts";
+import {
+  createAppLogger,
+  getOrCreateRequestId,
+  resolveLogLevel,
+} from "../src/lib/logger.ts";
 
 export async function runWebStandardsUtilsTests(db) {
   {
@@ -164,5 +169,81 @@ export async function runWebStandardsUtilsTests(db) {
 
     delete globalThis.window;
     console.log("✓ 下書き自動保存（LocalStorage Draft）ユーティリティ検証成功");
+
+    // 6. pino 構造化ロガー（レベル制御・機密マスク・Error展開・requestId整合性）検証
+    if (resolveLogLevel(undefined, "production") !== "info") {
+      throw new Error("本番環境デフォルトのログレベルが info になっていません");
+    }
+    if (resolveLogLevel(undefined, "development") !== "debug") {
+      throw new Error("開発環境デフォルトのログレベルが debug になっていません");
+    }
+    if (resolveLogLevel("WARN", "production") !== "warn") {
+      throw new Error("LOG_LEVEL 環境変数の大文字小文字正規化が動作していません");
+    }
+    if (resolveLogLevel("invalid_level", "production") !== "info") {
+      throw new Error("不正な LOG_LEVEL 指定時のフォールバックが動作していません");
+    }
+
+    // メモリ上の仮想ストリームへ出力して JSON 構造・redact・Error展開を検証
+    const capturedLines = [];
+    const memoryStream = {
+      write(chunk) {
+        capturedLines.push(String(chunk));
+      },
+    };
+
+    const testLogger = createAppLogger({ level: "info", destination: memoryStream });
+    testLogger.debug("出力されないデバッグログ");
+    testLogger.info("機密マスク検証", {
+      password: "plain-secret-password",
+      token: "session-token-xyz",
+      totpSecret: "JBSWY3DPEHPK3PXP",
+      nested: { cookie: "sid=12345" },
+      safeField: "visible-value",
+    });
+    testLogger.error("第3引数エラー検証", { path: "/api/test" }, new Error("DB接続失敗"));
+    testLogger.error("第2引数フォールバックエラー検証", { error: new Error("フォールバック検知") });
+
+    if (capturedLines.length !== 3) {
+      throw new Error(`ログ出力件数が不正です（期待: 3, 実際: ${capturedLines.length}）`);
+    }
+
+    const parsedInfo = JSON.parse(capturedLines[0]);
+    if (
+      parsedInfo.service !== "litelog" ||
+      parsedInfo.level !== "info" ||
+      parsedInfo.password !== "[REDACTED]" ||
+      parsedInfo.token !== "[REDACTED]" ||
+      parsedInfo.totpSecret !== "[REDACTED]" ||
+      parsedInfo.nested?.cookie !== "[REDACTED]" ||
+      parsedInfo.safeField !== "visible-value"
+    ) {
+      throw new Error(`機密情報マスキングまたはJSON構造が不正です: ${capturedLines[0]}`);
+    }
+
+    const parsedErr1 = JSON.parse(capturedLines[1]);
+    if (parsedErr1.level !== "error" || parsedErr1.err?.message !== "DB接続失敗" || !parsedErr1.err?.stack) {
+      throw new Error(`第3引数 Error シリアライズが不正です: ${capturedLines[1]}`);
+    }
+
+    const parsedErr2 = JSON.parse(capturedLines[2]);
+    if (parsedErr2.err?.message !== "フォールバック検知" || !parsedErr2.err?.stack) {
+      throw new Error(`context.error フォールバック展開が不正です: ${capturedLines[2]}`);
+    }
+
+    // 同一 Request に対する requestId キャッシュ整合性検証
+    const reqWithoutHeader = new Request("http://localhost:3000/api/issues");
+    const reqId1 = getOrCreateRequestId(reqWithoutHeader);
+    const reqId2 = getOrCreateRequestId(reqWithoutHeader);
+    if (!reqId1 || reqId1 !== reqId2) {
+      throw new Error(`同一 Request に対する requestId が一致しません: ${reqId1} !== ${reqId2}`);
+    }
+    const reqWithHeader = new Request("http://localhost:3000/api/issues", {
+      headers: { "x-request-id": "trace-abc-123" },
+    });
+    if (getOrCreateRequestId(reqWithHeader) !== "trace-abc-123") {
+      throw new Error("x-request-id ヘッダーの引き継ぎが動作していません");
+    }
+    console.log("✓ pino 構造化ロガー（レベル制御・機密マスク・Error展開・requestId整合性）検証成功");
   }
 }

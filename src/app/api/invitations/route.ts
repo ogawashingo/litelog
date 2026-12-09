@@ -1,5 +1,6 @@
 // src/app/api/invitations/route.ts
 // 管理者専用 招待リンク発行および一覧取得API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import crypto from "node:crypto";
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
       message: `「${targetUser.name}」さんの招待リンクを発行しました（有効期限: ${hoursValid}時間）`,
     });
   } catch (error) {
-    console.error("招待リンク発行エラー:", error);
+    logger.error("招待リンク発行エラー", { path: "/api/invitations", method: "POST" }, error);
     return apiError({ status: 500, detail: "招待リンクの発行に失敗しました" });
   }
 }
@@ -128,7 +129,7 @@ export async function GET() {
 
     return NextResponse.json({ invitations });
   } catch (error) {
-    console.error("招待一覧取得エラー:", error);
+    logger.error("招待一覧取得エラー", { path: "/api/invitations", method: "GET" }, error);
     return apiError({ status: 500, detail: "招待一覧の取得に失敗しました" });
   }
 }

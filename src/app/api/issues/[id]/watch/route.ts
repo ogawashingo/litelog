@@ -1,4 +1,5 @@
 // 課題のウォッチ登録・解除・メモ更新API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -103,7 +104,7 @@ async function handleWatchUpdate(request: Request, { params }: RouteParams) {
       ...state,
     });
   } catch (error) {
-    console.error("課題ウォッチ更新エラー:", error);
+    logger.error("課題ウォッチ更新エラー", { path: "/api/issues/[id]/watch" }, error);
     return apiError({ status: 500, detail: "課題のウォッチ設定の更新に失敗しました" });
   }
 }
@@ -134,7 +135,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
       ...state,
     });
   } catch (error) {
-    console.error("課題ウォッチ解除エラー:", error);
+    logger.error("課題ウォッチ解除エラー", { path: "/api/issues/[id]/watch", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "課題のウォッチ解除に失敗しました" });
   }
 }

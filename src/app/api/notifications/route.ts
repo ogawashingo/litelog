@@ -1,4 +1,5 @@
 // 通知一覧取得・既読化・削除API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, getUserAccessibleProjectIds } from "@/lib/db";
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
       unreadCount,
     });
   } catch (error) {
-    console.error("通知一覧取得エラー:", error);
+    logger.error("通知一覧取得エラー", { path: "/api/notifications", method: "GET" }, error);
     return apiError({ status: 500, detail: "通知一覧の取得に失敗しました" });
   }
 }
@@ -112,7 +113,7 @@ export async function PATCH(request: Request) {
 
     return apiError({ status: 400, detail: "id または all パラメータが必要です" });
   } catch (error) {
-    console.error("通知既読化エラー:", error);
+    logger.error("通知既読化エラー", { path: "/api/notifications", method: "PATCH" }, error);
     return apiError({ status: 500, detail: "通知の更新に失敗しました" });
   }
 }
@@ -147,7 +148,7 @@ export async function DELETE(request: Request) {
 
     return apiError({ status: 400, detail: "id または all パラメータが必要です" });
   } catch (error) {
-    console.error("通知削除エラー:", error);
+    logger.error("通知削除エラー", { path: "/api/notifications", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "通知の削除に失敗しました" });
   }
 }

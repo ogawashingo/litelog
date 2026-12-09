@@ -1,4 +1,5 @@
 // ユーザー（チームメンバー）一覧取得および新規追加API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import crypto from "node:crypto";
@@ -94,7 +95,7 @@ export async function GET() {
 
     return NextResponse.json(users);
   } catch (error) {
-    console.error("ユーザー一覧取得エラー:", error);
+    logger.error("ユーザー一覧取得エラー", { path: "/api/users", method: "GET" }, error);
     return apiError({ status: 500, detail: "メンバー一覧の取得に失敗しました" });
   }
 }
@@ -264,9 +265,16 @@ export async function POST(request: Request) {
       WHERE u.id = ?
     `).get(result.lastInsertRowid);
 
+    logger.info("管理者がメンバーを追加しました", {
+      event: "admin.user_created",
+      path: "/api/users",
+      method: "POST",
+      userId: sessionUser.id,
+      targetUserId: Number(result.lastInsertRowid),
+    });
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
-    console.error("ユーザー追加エラー:", error);
+    logger.error("ユーザー追加エラー", { path: "/api/users", method: "POST" }, error);
     return apiError({ status: 500, detail: "メンバーの追加に失敗しました" });
   }
 }

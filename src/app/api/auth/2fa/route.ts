@@ -20,6 +20,7 @@ import {
   verifyTotpCodeWithStep,
 } from "@/lib/totp";
 import { generateQrCodeSvg } from "@/lib/qrcode";
+import { createRequestLogger, logger } from "@/lib/logger";
 import {
   checkRateLimit,
   formatRetryAfterJa,
@@ -32,6 +33,7 @@ import {
  * ログイン時の2FA検証（ID・パスワード照合後に発行された一時トークンと6桁コードの照合）
  */
 export async function POST(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     if (!verifySameOriginRequest(request)) {
       return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
@@ -156,10 +158,14 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionToken, getSessionCookieOptions());
 
+    reqLog.info("2FAログイン検証成功", {
+      event: "auth.2fa_login_success",
+      userId: user.id,
+    });
     return NextResponse.json({ authenticated: true, user });
   } catch (error) {
-    console.error("2FA検証エラー:", error);
-    return apiError({ status: 500, detail: "2要素認証の検証に失敗しました" });
+    reqLog.error("2FA検証エラー", { event: "auth.2fa_login_error" }, error);
+    return apiError({ status: 500, detail: "2要素認証の検証に失敗しました", request });
   }
 }
 
@@ -185,7 +191,7 @@ export async function GET() {
       issuer: "litelog",
     });
   } catch (error) {
-    console.error("2FAセットアップ情報生成エラー:", error);
+    logger.error("2FAセットアップ情報生成エラー", { path: "/api/auth/2fa", method: "GET" }, error);
     return apiError({ status: 500, detail: "2FA設定情報の生成に失敗しました" });
   }
 }
@@ -194,6 +200,7 @@ export async function GET() {
  * 2FAの有効化（QRコード読み取り後のテストコード検証に成功したらDBへ保存して有効化）
  */
 export async function PUT(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -318,10 +325,15 @@ export async function PUT(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(sessionUser.id), getSessionCookieOptions());
 
+    reqLog.info("2要素認証を有効化しました", {
+      event: "auth.2fa_enabled",
+      userId: sessionUser.id,
+      clientIp,
+    });
     return NextResponse.json({ success: true, message: "2要素認証を有効化しました" });
   } catch (error) {
-    console.error("2FA有効化エラー:", error);
-    return apiError({ status: 500, detail: "2要素認証の有効化に失敗しました" });
+    reqLog.error("2FA有効化エラー", { event: "auth.2fa_enable_error" }, error);
+    return apiError({ status: 500, detail: "2要素認証の有効化に失敗しました", request });
   }
 }
 
@@ -329,6 +341,7 @@ export async function PUT(request: Request) {
  * 2FAの無効化（パスワード再確認の上で解除）
  */
 export async function DELETE(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -390,9 +403,14 @@ export async function DELETE(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(sessionUser.id), getSessionCookieOptions());
 
+    reqLog.info("2要素認証を無効化しました", {
+      event: "auth.2fa_disabled",
+      userId: sessionUser.id,
+      clientIp,
+    });
     return NextResponse.json({ success: true, message: "2要素認証を解除しました" });
   } catch (error) {
-    console.error("2FA無効化エラー:", error);
-    return apiError({ status: 500, detail: "2要素認証の解除に失敗しました" });
+    reqLog.error("2FA無効化エラー", { event: "auth.2fa_disable_error" }, error);
+    return apiError({ status: 500, detail: "2要素認証の解除に失敗しました", request });
   }
 }

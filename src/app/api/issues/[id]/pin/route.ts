@@ -1,4 +1,5 @@
 // 課題の個人別ピン留め設定API（ログインユーザーごとに課題一覧・ボード上部の固定を切り替え）
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -109,7 +110,7 @@ async function handlePinUpdate(request: Request, { params }: RouteParams) {
       pinned_at: updated ? updated.pinned_at : null,
     });
   } catch (error) {
-    console.error("課題ピン留め更新エラー:", error);
+    logger.error("課題ピン留め更新エラー", { path: "/api/issues/[id]/pin" }, error);
     return apiError({ status: 500, detail: "課題のピン留め設定の更新に失敗しました" });
   }
 }

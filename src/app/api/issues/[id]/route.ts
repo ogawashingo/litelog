@@ -78,7 +78,7 @@ export async function GET(request: Request, { params }: RouteParams) {
 
     return apiSuccess({ issue, children, comments, attachments, relatedIssues, watchers }, undefined, request);
   } catch (error) {
-    logger.error("課題詳細取得エラー", { error });
+    logger.error("課題詳細取得エラー", { path: "/api/issues/[id]", method: "GET" }, error);
     return apiInternalError("課題詳細の取得に失敗しました", request);
   }
 }
@@ -267,7 +267,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     const updated = getUpdatedIssueRecord(db, issueId);
     return apiSuccess(updated, undefined, request);
   } catch (error) {
-    logger.error("課題更新エラー", { error });
+    logger.error("課題更新エラー", { path: "/api/issues/[id]", method: "PATCH" }, error);
     return apiInternalError("課題の更新に失敗しました", request);
   }
 }
@@ -359,7 +359,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
 
     return apiSuccess({ success: true, message: "課題を削除しました" }, undefined, request);
   } catch (error) {
-    logger.error("課題削除エラー", { error });
+    logger.error("課題削除エラー", { path: "/api/issues/[id]", method: "DELETE" }, error);
     return apiInternalError("課題の削除に失敗しました", request);
   }
 }

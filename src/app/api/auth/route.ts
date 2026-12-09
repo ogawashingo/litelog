@@ -15,7 +15,7 @@ import {
   verifyPassword,
   verifySameOriginRequest,
 } from "@/lib/auth";
-import { logger } from "@/lib/logger";
+import { createRequestLogger, logger } from "@/lib/logger";
 import { apiError, apiSuccess } from "@/lib/apiResponse";
 import {
   checkRateLimit,
@@ -39,16 +39,18 @@ export async function GET() {
     }
     return NextResponse.json({ authenticated: false, user: null, needsSetup });
   } catch (error) {
-    console.error("セッション確認エラー:", error);
+    logger.error("セッション確認エラー", { path: "/api/auth", method: "GET" }, error);
     return NextResponse.json({ authenticated: false, user: null, needsSetup: false }, { status: 500 });
   }
 }
 
 // ID・パスワードによるWebログイン認証
 export async function POST(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     if (!verifySameOriginRequest(request)) {
-      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです" });
+      reqLog.warn("不正オリジンからのログイン試行を拒否", { event: "auth.csrf_rejected" });
+      return apiError({ status: 403, detail: "不正なオリジンからのリクエストです", request });
     }
     const db = getDb();
     const body = await request.json();
@@ -68,6 +70,12 @@ export async function POST(request: Request) {
       ipAddress: clientIp,
     });
     if (!ipLimit.allowed) {
+      reqLog.warn("IP単位レート制限によりログインを拒否", {
+        event: "auth.login_rate_limited",
+        scope: "login_ip",
+        clientIp,
+        retryAfterSec: ipLimit.retryAfterSec,
+      });
       return NextResponse.json(
         {
           error: `ログイン試行回数が上限に達したため一時ロック中です。${formatRetryAfterJa(ipLimit.retryAfterSec)}後に再試行するか、管理者へロック解除をご依頼ください`,
@@ -84,6 +92,13 @@ export async function POST(request: Request) {
       ipAddress: clientIp,
     });
     if (!accountLimit.allowed) {
+      reqLog.warn("アカウント単位レート制限によりログインを拒否", {
+        event: "auth.login_rate_limited",
+        scope: "login",
+        loginId: cleanLoginId,
+        clientIp,
+        retryAfterSec: accountLimit.retryAfterSec,
+      });
       return NextResponse.json(
         {
           error: `ログイン試行回数が上限に達したため一時ロック中です。${formatRetryAfterJa(accountLimit.retryAfterSec)}後に再試行するか、管理者へロック解除をご依頼ください`,
@@ -132,6 +147,12 @@ export async function POST(request: Request) {
 
       if (!nextAccountLimit.allowed || !nextIpLimit.allowed) {
         const retryAfterSec = Math.max(nextAccountLimit.retryAfterSec, nextIpLimit.retryAfterSec);
+        reqLog.warn("ログイン連続失敗により一時ロックを発動", {
+          event: "auth.login_locked",
+          loginId: cleanLoginId,
+          clientIp,
+          retryAfterSec,
+        });
         return NextResponse.json(
           {
             error: `ログイン失敗が規定回数に達したため一時ロックしました。${formatRetryAfterJa(retryAfterSec)}後に再試行するか、管理者へロック解除をご依頼ください`,
@@ -141,7 +162,12 @@ export async function POST(request: Request) {
         );
       }
 
-      return apiError({ status: 401, detail: "ログインIDまたはパスワードが正しくありません" });
+      reqLog.warn("ログイン認証失敗", {
+        event: "auth.login_failed",
+        loginId: cleanLoginId,
+        clientIp,
+      });
+      return apiError({ status: 401, detail: "ログインIDまたはパスワードが正しくありません", request });
     }
 
     // パスワード認証成功：ログインの失敗カウントをリセット
@@ -154,6 +180,11 @@ export async function POST(request: Request) {
     // 2要素認証（TOTP）が有効化されている場合、一時トークンを返し認証コード入力を要求
     if (row.totp_enabled === 1) {
       const tempToken = createTemp2faToken(row.id);
+      reqLog.info("パスワード認証成功（2FA検証待ち）", {
+        event: "auth.login_2fa_required",
+        userId: row.id,
+        clientIp,
+      });
       return NextResponse.json({
         requires2fa: true,
         tempToken,
@@ -181,15 +212,21 @@ export async function POST(request: Request) {
     cookieStore.set(SESSION_COOKIE_NAME, sessionToken, getSessionCookieOptions());
     cookieStore.delete(LEGACY_SESSION_COOKIE_NAME);
 
+    reqLog.info("ログイン成功", {
+      event: "auth.login_success",
+      userId: user.id,
+      clientIp,
+    });
     return NextResponse.json({ authenticated: true, user });
   } catch (error) {
-    console.error("ログイン処理エラー:", error);
-    return apiError({ status: 500, detail: "ログイン処理に失敗しました" });
+    reqLog.error("ログイン処理エラー", { event: "auth.login_error" }, error);
+    return apiError({ status: 500, detail: "ログイン処理に失敗しました", request });
   }
 }
 
 // ログイン中ユーザー自身のパスワード変更処理
 export async function PUT(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     const db = getDb();
     const sessionUser = await getSessionUser();
@@ -283,18 +320,24 @@ export async function PUT(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(row.id), getSessionCookieOptions());
 
+    reqLog.info("パスワードを変更しました", {
+      event: "auth.password_changed",
+      userId: row.id,
+      clientIp,
+    });
     return NextResponse.json({
       success: true,
       message: "パスワードを変更しました",
     });
   } catch (error) {
-    console.error("パスワード変更エラー:", error);
-    return apiError({ status: 500, detail: "パスワードの変更に失敗しました" });
+    reqLog.error("パスワード変更エラー", { event: "auth.password_change_error" }, error);
+    return apiError({ status: 500, detail: "パスワードの変更に失敗しました", request });
   }
 }
 
 // ログアウト処理（サーバー側セッショントークン失効付き）
 export async function DELETE(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     if (!verifySameOriginRequest(request)) {
       return apiError({
@@ -319,10 +362,10 @@ export async function DELETE(request: Request) {
     cookieStore.set(LEGACY_SESSION_COOKIE_NAME, "", getSessionCookieOptions(0));
     cookieStore.delete(LEGACY_SESSION_COOKIE_NAME);
 
-    logger.info("ユーザーがログアウトしました", { path: "/api/auth", method: "DELETE" });
+    reqLog.info("ユーザーがログアウトしました", { event: "auth.logout" });
     return apiSuccess({ authenticated: false, message: "ログアウトしました" }, undefined, request);
   } catch (error) {
-    logger.error("ログアウトエラー", { path: "/api/auth", method: "DELETE" }, error);
+    reqLog.error("ログアウトエラー", { event: "auth.logout_error" }, error);
     return apiError({
       status: 500,
       detail: "ログアウトに失敗しました",

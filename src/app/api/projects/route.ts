@@ -117,7 +117,7 @@ export async function GET(request: Request) {
 
     return apiSuccess(projects, undefined, request);
   } catch (error) {
-    logger.error("プロジェクト取得エラー", { error });
+    logger.error("プロジェクト取得エラー", { path: "/api/projects", method: "GET" }, error);
     return apiInternalError("プロジェクトの取得に失敗しました", request);
   }
 }
@@ -196,7 +196,7 @@ export async function POST(request: Request) {
     const created = db.prepare("SELECT * FROM projects WHERE id = ?").get(newProjectId);
     return apiSuccess(created, { status: 201 }, request);
   } catch (error) {
-    logger.error("プロジェクト作成エラー", { error });
+    logger.error("プロジェクト作成エラー", { path: "/api/projects", method: "POST" }, error);
     return apiInternalError("プロジェクトの作成に失敗しました", request);
   }
 }

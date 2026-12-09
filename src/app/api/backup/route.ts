@@ -20,6 +20,7 @@ import {
   VALID_STATUSES,
   validateHexColor,
 } from "@/lib/validation";
+import { createRequestLogger, logger } from "@/lib/logger";
 import { isArchivedProject } from "@/types";
 
 const PUBLIC_SETTING_KEYS = new Set([
@@ -82,15 +83,24 @@ export async function GET() {
       settings,
     };
 
+    logger.info("管理者がバックアップをエクスポートしました", {
+      event: "admin.backup_exported",
+      path: "/api/backup",
+      method: "GET",
+      userId: sessionUser.id,
+      projectCount: projects.length,
+      issueCount: issues.length,
+    });
     return NextResponse.json(backupData);
   } catch (error) {
-    console.error("エクスポートエラー:", error);
+    logger.error("エクスポートエラー", { path: "/api/backup", method: "GET" }, error);
     return apiError({ status: 500, detail: "データのエクスポートに失敗しました" });
   }
 }
 
 // バックアップデータのインポート（Admin管理者のみ実行可能）
 export async function POST(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {
@@ -545,13 +555,17 @@ export async function POST(request: Request) {
         );
       }
 
+      reqLog.info("管理者がバックアップデータをインポートしました", {
+        event: "admin.backup_imported",
+        userId: sessionUser.id,
+      });
       return NextResponse.json({ success: true, message: "データのインポートが完了しました" });
     } catch (txError) {
       db.exec("ROLLBACK;");
       throw txError;
     }
   } catch (error) {
-    console.error("インポートエラー:", error);
-    return apiError({ status: 500, detail: "データのインポートに失敗しました" });
+    reqLog.error("インポートエラー", { event: "admin.backup_import_error" }, error);
+    return apiError({ status: 500, detail: "データのインポートに失敗しました", request });
   }
 }

@@ -1,4 +1,5 @@
 // 添付ファイル（画像・ドキュメント）のアップロードおよび一覧取得API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import path from "node:path";
@@ -124,7 +125,7 @@ export async function GET(request: Request) {
     const attachments = db.prepare(sql).all(...params);
     return NextResponse.json(attachments);
   } catch (error) {
-    console.error("添付ファイル一覧取得エラー:", error);
+    logger.error("添付ファイル一覧取得エラー", { path: "/api/attachments", method: "GET" }, error);
     return apiError({ status: 500, detail: "添付ファイル一覧の取得に失敗しました" });
   }
 }
@@ -386,7 +387,7 @@ export async function POST(request: Request) {
       attachments: uploadedAttachments,
     });
   } catch (error) {
-    console.error("添付ファイルアップロードエラー:", error);
+    logger.error("添付ファイルアップロードエラー", { path: "/api/attachments", method: "POST" }, error);
     return apiError({ status: 500, detail: "添付ファイルのアップロードに失敗しました" });
   }
 }

@@ -1,4 +1,5 @@
 // システム設定（時刻・タイムゾーン・表示フォーマット等）取得・更新API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
@@ -92,7 +93,7 @@ export async function GET() {
     }
     return NextResponse.json(settings);
   } catch (error) {
-    console.error("システム設定取得エラー:", error);
+    logger.error("システム設定取得エラー", { path: "/api/settings", method: "GET" }, error);
     return NextResponse.json(DEFAULT_SYSTEM_SETTINGS);
   }
 }
@@ -209,7 +210,7 @@ export async function PUT(request: Request) {
     const updated = loadSettingsFromDb();
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("システム設定更新エラー:", error);
+    logger.error("システム設定更新エラー", { path: "/api/settings", method: "PUT" }, error);
     return apiError({ status: 500, detail: "システム設定の保存に失敗しました" });
   }
 }

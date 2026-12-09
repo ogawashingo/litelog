@@ -1,4 +1,5 @@
 // プロジェクトの個人別視界ミュート設定API（ログインユーザーごとに「すべての課題」等からの除外を切り替え）
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb } from "@/lib/db";
@@ -80,7 +81,7 @@ async function handleMuteUpdate(request: Request, { params }: RouteParams) {
       is_muted: updated.is_muted,
     });
   } catch (error) {
-    console.error("プロジェクト視界ミュート更新エラー:", error);
+    logger.error("プロジェクト視界ミュート更新エラー", { path: "/api/projects/[id]/mute" }, error);
     return apiError({ status: 500, detail: "視界ミュート設定の更新に失敗しました", request });
   }
 }

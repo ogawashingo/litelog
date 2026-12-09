@@ -1,4 +1,5 @@
 // 関連課題リンク取得・追加・解除API（プロジェクト横断・双方向関連付け）
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -45,7 +46,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
     const relatedIssues = getRelatedIssuesForUser(db, issue.id, sessionUser);
     return NextResponse.json({ relatedIssues });
   } catch (error) {
-    console.error("関連課題取得エラー:", error);
+    logger.error("関連課題取得エラー", { path: "/api/issues/[id]/links", method: "GET" }, error);
     return apiError({ status: 500, detail: "関連課題の取得に失敗しました" });
   }
 }
@@ -100,7 +101,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("関連課題追加エラー:", error);
+    logger.error("関連課題追加エラー", { path: "/api/issues/[id]/links", method: "POST" }, error);
     return apiError({ status: 500, detail: "関連課題の追加に失敗しました" });
   }
 }
@@ -154,7 +155,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ relatedIssues });
   } catch (error) {
-    console.error("関連課題解除エラー:", error);
+    logger.error("関連課題解除エラー", { path: "/api/issues/[id]/links", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "関連課題の解除に失敗しました" });
   }
 }

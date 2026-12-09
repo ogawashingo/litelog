@@ -212,7 +212,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ success: true, message: "添付ファイルを削除しました" });
   } catch (error) {
-    console.error("添付ファイル削除エラー:", error);
+    logger.error("添付ファイル削除エラー", { path: "/api/attachments/[id]", method: "DELETE" }, error);
     return apiError({ status: 500, detail: "添付ファイルの削除に失敗しました" });
   }
 }

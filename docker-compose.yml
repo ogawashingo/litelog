@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: litelog
+    # PID 1 でのシグナル処理・ゾンビプロセス回収を安定化
+    init: true
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -11,9 +13,17 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - HOSTNAME=0.0.0.0
+      - TZ=Asia/Tokyo
+      - LOG_LEVEL=info
       - LITELOG_DB_PATH=/app/data/litelog.db
       # HTTPSリバースプロキシ配下で動かす場合は "true" に設定（HTTPアクセスの場合は "false"）
       - SESSION_COOKIE_SECURE=false
+    # コンテナログのローテーション設定（最大 10MB × 5世代 = 50MB 上限）
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
     volumes:
       # SQLite データベースファイルをホスト側と永続化同期
       - ./data:/app/data

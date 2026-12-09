@@ -1,4 +1,5 @@
 // セッショントークン失効（ブラックリスト）管理ヘルパー
+import { logger } from "@/lib/logger";
 import type { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
 
@@ -23,7 +24,7 @@ export function revokeSessionToken(
       ON CONFLICT(token_hash) DO NOTHING
     `).run(tokenHash, userId, expiresAtMs);
   } catch (err) {
-    console.error("セッショントークン失効登録エラー:", err);
+    logger.error("セッショントークン失効登録エラー", { module: "sessionRevocations" }, err);
   }
 }
 

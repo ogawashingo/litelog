@@ -12,6 +12,8 @@ WorkingDirectory=/opt/litelog
 Environment=NODE_ENV=production
 Environment=PORT=3000
 Environment=HOSTNAME=0.0.0.0
+Environment=TZ=Asia/Tokyo
+Environment=LOG_LEVEL=info
 # 起動コマンド（ビルド済み前提で next start を実行）
 ExecStart=/usr/bin/npm run start -- -p 3000 -H 0.0.0.0
 # プロセス異常終了時の自動再起動設定

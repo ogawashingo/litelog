@@ -1,4 +1,5 @@
 // プロジェクト別課題テンプレート取得・作成API
+import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/apiResponse";
 import { getDb, canUserAccessProject } from "@/lib/db";
@@ -105,7 +106,7 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ templates });
   } catch (error) {
-    console.error("GET /api/projects/[id]/templates error:", error);
+    logger.error("GET /api/projects/[id]/templates error", { path: "/api/projects/[id]/templates", method: "GET" }, error);
     return apiError({ status: 500, detail: "テンプレート一覧の取得に失敗しました" });
   }
 }
@@ -177,7 +178,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     return NextResponse.json({ template: newTemplate, message: "テンプレートを作成しました" }, { status: 201 });
   } catch (error) {
-    console.error("POST /api/projects/[id]/templates error:", error);
+    logger.error("POST /api/projects/[id]/templates error", { path: "/api/projects/[id]/templates", method: "POST" }, error);
     return apiError({ status: 500, detail: "テンプレートの作成に失敗しました" });
   }
 }

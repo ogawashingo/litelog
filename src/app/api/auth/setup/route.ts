@@ -10,6 +10,7 @@ import {
   hashPassword,
   verifySameOriginRequest,
 } from "@/lib/auth";
+import { createRequestLogger } from "@/lib/logger";
 import {
   MAX_LENGTHS,
   MIN_LENGTHS,
@@ -20,6 +21,7 @@ import {
 
 // 初回管理者アカウントの登録
 export async function POST(request: Request) {
+  const reqLog = createRequestLogger(request);
   try {
     // クロスオリジンからの勝手な初期管理者作成（セットアップ乗っ取りCSRF）を遮断
     if (!verifySameOriginRequest(request)) {
@@ -113,9 +115,13 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(SESSION_COOKIE_NAME, sessionToken, getSessionCookieOptions());
 
+    reqLog.info("初回管理者アカウントを作成しました", {
+      event: "auth.initial_admin_created",
+      userId: newUserId,
+    });
     return NextResponse.json({ ok: true, authenticated: true, user });
   } catch (error) {
-    console.error("初回管理者作成エラー:", error);
-    return apiError({ status: 500, detail: "管理者アカウントの作成に失敗しました" });
+    reqLog.error("初回管理者作成エラー", { event: "auth.initial_admin_error" }, error);
+    return apiError({ status: 500, detail: "管理者アカウントの作成に失敗しました", request });
   }
 }
