@@ -1,8 +1,7 @@
 // かんばんボードの単一課題カードコンポーネント
 "use client";
 
-import React, { useState, useRef } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -52,37 +51,6 @@ export default function BoardCard({
 }: BoardCardProps) {
   const { isMinimalUi } = useUser();
   const isClosed = issue.status === "closed";
-
-  // 長い件名のホバー全文プレビュー用ステート（2行を超えて省略されている場合のみ表示）
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const [titleTooltipPos, setTitleTooltipPos] = useState<{
-    top: number;
-    left: number;
-    placedBottom: boolean;
-  } | null>(null);
-
-  const handleTitleMouseEnter = () => {
-    const el = titleRef.current;
-    if (!el) return;
-    // 2行以内に収まって省略されていない件名には吹き出しを出さない
-    if (el.scrollHeight <= el.clientHeight + 1) return;
-    const rect = el.getBoundingClientRect();
-    const tooltipWidth = 300;
-    const placedBottom = rect.top < 120;
-    let left = rect.left;
-    if (left + tooltipWidth > window.innerWidth - 12) {
-      left = Math.max(12, window.innerWidth - tooltipWidth - 12);
-    }
-    setTitleTooltipPos({
-      top: placedBottom ? rect.bottom + 6 : rect.top - 6,
-      left,
-      placedBottom,
-    });
-  };
-
-  const handleTitleMouseLeave = () => {
-    setTitleTooltipPos(null);
-  };
   const isPinned = !isClosed && Boolean(issue.is_pinned);
   const isPinningThis = pinningIssueId === issue.id;
   const dueInfo = getBoardDueInfo(issue.due_date, isClosed);
@@ -229,11 +197,9 @@ export default function BoardCard({
         </div>
       </div>
 
-      {/* カード件名（2行で省略された場合のみホバーで即座に件名全文の吹き出しを表示） */}
+      {/* カード件名 */}
       <h4
-        ref={titleRef}
-        onMouseEnter={handleTitleMouseEnter}
-        onMouseLeave={handleTitleMouseLeave}
+        title={issue.title}
         className={`text-sm line-clamp-2 leading-snug mb-2 transition-colors ${
           isMinimalUi
             ? "font-medium text-[var(--min-text)]"
@@ -242,27 +208,6 @@ export default function BoardCard({
       >
         {issue.title}
       </h4>
-
-      {titleTooltipPos &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            role="tooltip"
-            style={{
-              top: titleTooltipPos.top,
-              left: titleTooltipPos.left,
-              transform: titleTooltipPos.placedBottom ? "none" : "translateY(-100%)",
-            }}
-            className={`fixed z-[100] w-[300px] max-w-[calc(100vw-24px)] p-2.5 rounded-lg shadow-xl border text-xs leading-relaxed break-words pointer-events-none ${
-              isMinimalUi
-                ? "bg-[var(--min-surface)] border-[var(--min-border)] text-[var(--min-text)]"
-                : "bg-white border-slate-200 text-slate-800"
-            }`}
-          >
-            {issue.title}
-          </div>,
-          document.body
-        )}
 
       {/* カード下部: 期限日・担当者アバター */}
       <div className="flex items-center justify-between gap-1.5 text-xs pt-2 border-t border-slate-100 text-slate-500">

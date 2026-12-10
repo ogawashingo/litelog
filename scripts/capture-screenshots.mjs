@@ -70,7 +70,7 @@ function seedScreenshotDb() {
 
   const demoPasswordHash = hashPassword("DemoPass123!");
 
-  // 公開用の架空チームメンバー（3名）
+  // 公開用の架空チームメンバー（4名）
   // ※ src/lib/db.ts の旧シード削除処理（yamada/sato/suzuki）と重複しないログインIDを使用
   const insertUser = db.prepare(`
     INSERT INTO users (login_id, password, name, role, is_admin, role_type, color, week_start, show_holidays)
@@ -88,14 +88,26 @@ function seedScreenshotDb() {
     insertUser.run("watanabe", demoPasswordHash, "渡辺 翔太", "エンジニア", 0, "member", "#0ea5e9")
       .lastInsertRowid
   );
+  const pmoId = Number(
+    insertUser.run("kobayashi", demoPasswordHash, "小林 彩花", "PMO・品質管理", 0, "pmo", "#10b981")
+      .lastInsertRowid
+  );
 
-  // プロジェクト（2件）
+  // 外観テーマをミニマル・ライトに明示設定
+  db.prepare(`
+    INSERT INTO settings (key, value)
+    VALUES ('theme', 'minimal-light')
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `).run();
+
+  // プロジェクト（3件）
   const insertProject = db.prepare(`
     INSERT INTO projects (key, name, color, is_archived)
     VALUES (?, ?, ?, 0)
   `);
   const webPrjId = Number(insertProject.run("WEB", "Webサイトリニューアル", "#4f46e5").lastInsertRowid);
   const appPrjId = Number(insertProject.run("APP", "モバイルアプリ改善", "#10b981").lastInsertRowid);
+  const opsPrjId = Number(insertProject.run("OPS", "運用・インフラ整備", "#334155").lastInsertRowid);
 
   // プロジェクトメンバー紐付け
   const insertMember = db.prepare(`
@@ -103,9 +115,10 @@ function seedScreenshotDb() {
     VALUES (?, ?, ?, ?)
   `);
   const nowTs = formatUtcTimestampOffset(-60);
-  for (const uid of [yamadaId, satoId, suzukiId]) {
+  for (const uid of [yamadaId, satoId, suzukiId, pmoId]) {
     insertMember.run(webPrjId, uid, uid === yamadaId ? 1 : 0, uid === yamadaId ? nowTs : null);
     insertMember.run(appPrjId, uid, 0, null);
+    insertMember.run(opsPrjId, uid, 0, null);
   }
 
   // サンプル課題（親課題・子課題、全ステータス、期限近・未着手警告がバランス良く見える構成）
@@ -202,7 +215,7 @@ function seedScreenshotDb() {
 
   insertIssue.run(
     webPrjId,
-    null,
+    web1Id,
     satoId,
     yamadaId,
     "WEB-5",
@@ -219,6 +232,27 @@ function seedScreenshotDb() {
     formatUtcTimestampOffset(-90)
   );
 
+  const web6Id = Number(
+    insertIssue.run(
+      webPrjId,
+      null,
+      suzukiId,
+      pmoId,
+      "WEB-6",
+      6,
+      "お問い合わせフォームの送信バリデーション強化",
+      "必須項目・メールアドレス形式のクライアント／サーバー両面バリデーションを統一する。",
+      "bug",
+      "open",
+      "high",
+      null,
+      formatDateOffset(-4),
+      formatDateOffset(-1), // 期限超過の見本
+      formatUtcTimestampOffset(-210),
+      formatUtcTimestampOffset(-45)
+    ).lastInsertRowid
+  );
+
   const app1Id = Number(
     insertIssue.run(
       appPrjId,
@@ -227,27 +261,46 @@ function seedScreenshotDb() {
       yamadaId,
       "APP-1",
       1,
-      "プッシュ通知の既読同期パフォーマンス改善",
+      "プッシュ通知・既読同期のパフォーマンス改善",
       "通知一覧を開いた際の既読ステータス同期処理をバッチ化してレスポンスを高速化する。",
       "request",
-      "open",
-      "low",
+      "in_progress",
+      "medium",
       null,
-      formatDateOffset(2),
+      formatDateOffset(-2),
       formatDateOffset(9),
       formatUtcTimestampOffset(-95),
       formatUtcTimestampOffset(-8)
     ).lastInsertRowid
   );
 
-  const app2Id = Number(
+  insertIssue.run(
+    appPrjId,
+    app1Id,
+    suzukiId,
+    yamadaId,
+    "APP-2",
+    2,
+    "通知既読APIのバッチ更新エンドポイント実装",
+    "複数通知を1リクエストで既読更新できるようAPIを拡張する。",
+    "task",
+    "open",
+    "low",
+    null,
+    formatDateOffset(2),
+    formatDateOffset(8),
+    formatUtcTimestampOffset(-80),
+    formatUtcTimestampOffset(-30)
+  );
+
+  const app3Id = Number(
     insertIssue.run(
       appPrjId,
-      null,
+      app1Id,
+      pmoId,
       yamadaId,
-      yamadaId,
-      "APP-2",
-      2,
+      "APP-3",
+      3,
       "次期リリースに向けたQAチェックリスト整備",
       "主要フローの確認項目を整理し、リリース前のスモークテスト手順を最新化する。",
       "other",
@@ -261,7 +314,74 @@ function seedScreenshotDb() {
     ).lastInsertRowid
   );
 
-  // コメントとアクティビティ（ダッシュボード右下の「最近の更新」用）
+  const app4Id = Number(
+    insertIssue.run(
+      appPrjId,
+      null,
+      satoId,
+      pmoId,
+      "APP-4",
+      4,
+      "iOS 通知バッジの未読件数ズレ修正",
+      "アプリ復帰時に未読件数を再同期し、バッジ表示が実態と一致するよう修正済み。",
+      "bug",
+      "resolved",
+      "medium",
+      "fixed",
+      formatDateOffset(-3),
+      formatDateOffset(1),
+      formatUtcTimestampOffset(-110),
+      formatUtcTimestampOffset(-15)
+    ).lastInsertRowid
+  );
+
+  const ops1Id = Number(
+    insertIssue.run(
+      opsPrjId,
+      null,
+      yamadaId,
+      yamadaId,
+      "OPS-1",
+      1,
+      "SQLite 自動バックアップの世代管理と復元リハーサル",
+      "日次JSONバックアップの自動ローテーション設定と復元手順の確認を行う。",
+      "task",
+      "in_progress",
+      "medium",
+      null,
+      formatDateOffset(-1),
+      formatDateOffset(5),
+      formatUtcTimestampOffset(-70),
+      formatUtcTimestampOffset(-22)
+    ).lastInsertRowid
+  );
+
+  insertIssue.run(
+    opsPrjId,
+    null,
+    pmoId,
+    yamadaId,
+    "OPS-2",
+    2,
+    "ステージング環境のSSL証明書自動更新設定",
+    "証明書更新の自動化と監視通知の疎通テストを完了。",
+    "task",
+    "closed",
+    "low",
+    "fixed",
+    formatDateOffset(-7),
+    formatDateOffset(-3),
+    formatUtcTimestampOffset(-360),
+    formatUtcTimestampOffset(-180)
+  );
+
+  // 関連課題リンク（WEB-4 と APP-4 を双方向リンク）
+  db.prepare(`
+    INSERT INTO issue_links (source_issue_id, target_issue_id, created_by)
+    VALUES (?, ?, ?)
+  `).run(Math.min(web4Id, app4Id), Math.max(web4Id, app4Id), yamadaId);
+
+  // コメントとアクティビティ（ダッシュボード下部の「最近の更新」用）
   const insertComment = db.prepare(`
     INSERT INTO comments (issue_id, user_id, content, created_at)
     VALUES (?, ?, ?, ?)
@@ -278,10 +398,28 @@ function seedScreenshotDb() {
     insertComment.run(
       web3Id,
       satoId,
-      "コントラスト比 AA 基準を満たす配色案をまとめました。明日午前中に共有します！",
+      "コントラスト比 AA 基準を満たす配色案をまとめました。明日午前中に共有します。",
       formatUtcTimestampOffset(-18)
     ).lastInsertRowid
   );
+  const c3Id = Number(
+    insertComment.run(
+      ops1Id,
+      pmoId,
+      "復元リハーサル用の検証手順書を整理しました。今週中にステージングで確認しましょう。",
+      formatUtcTimestampOffset(-28)
+    ).lastInsertRowid
+  );
+
+  // コメントスタンプリアクション
+  db.prepare(`
+    INSERT INTO comment_reactions (comment_id, user_id, stamp)
+    VALUES (?, ?, ?)
+  `).run(c1Id, yamadaId, "👍");
+  db.prepare(`
+    INSERT INTO comment_reactions (comment_id, user_id, stamp)
+    VALUES (?, ?, ?)
+  `).run(c2Id, pmoId, "👍");
 
   const insertActivity = db.prepare(`
     INSERT INTO activities (issue_id, comment_id, user_id, action_type, content, created_at)
@@ -308,24 +446,32 @@ function seedScreenshotDb() {
     c2Id,
     satoId,
     "commented",
-    "コントラスト比 AA 基準を満たす配色案をまとめました。明日午前中に共有します！",
+    "コントラスト比 AA 基準を満たす配色案をまとめました。明日午前中に共有します。",
     formatUtcTimestampOffset(-18)
   );
   insertActivity.run(
-    app2Id,
+    ops1Id,
+    c3Id,
+    pmoId,
+    "commented",
+    "復元リハーサル用の検証手順書を整理しました。今週中にステージングで確認しましょう。",
+    formatUtcTimestampOffset(-28)
+  );
+  insertActivity.run(
+    app3Id,
     null,
     yamadaId,
     "created",
     "課題「次期リリースに向けたQAチェックリスト整備」を追加しました",
-    formatUtcTimestampOffset(-25)
+    formatUtcTimestampOffset(-35)
   );
   insertActivity.run(
-    app1Id,
+    web6Id,
     null,
-    yamadaId,
+    pmoId,
     "created",
-    "課題「プッシュ通知の既読同期パフォーマンス改善」を追加しました",
-    formatUtcTimestampOffset(-40)
+    "課題「お問い合わせフォームの送信バリデーション強化」を追加しました",
+    formatUtcTimestampOffset(-45)
   );
 
   db.close();
@@ -438,10 +584,13 @@ async function main() {
       .first()
       .waitFor({ state: "visible", timeout: 20000 });
     // 完了課題も含めて表示するとガントチャートの充実感が伝わりやすい
-    const showClosedGanttBtn = page.locator('button:has-text("完了を含む")').first();
-    if (await showClosedGanttBtn.isVisible().catch(() => false)) {
-      await showClosedGanttBtn.click();
-      await page.waitForTimeout(500);
+    const showClosedGanttLabel = page.locator('label:has-text("完了を含む")').first();
+    if (await showClosedGanttLabel.isVisible().catch(() => false)) {
+      const checkbox = showClosedGanttLabel.locator('input[type="checkbox"]');
+      if (!(await checkbox.isChecked().catch(() => false))) {
+        await showClosedGanttLabel.click();
+        await page.waitForTimeout(500);
+      }
     }
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(600);
