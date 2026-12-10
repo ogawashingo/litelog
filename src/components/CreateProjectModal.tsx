@@ -2,9 +2,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, FolderPlus } from "lucide-react";
+import { X } from "lucide-react";
 import { useUser } from "./UserContext";
-import { getUserInitials } from "@/lib/userUtils";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 
 interface CreateProjectModalProps {
@@ -32,7 +31,7 @@ export default function CreateProjectModal({
   const { users, currentUser } = useUser();
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
-  const [color, setColor] = useState(COLOR_PALETTE[0]);
+  const [color] = useState(COLOR_PALETTE[0]);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -92,16 +91,18 @@ export default function CreateProjectModal({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-[var(--min-surface)] text-[var(--min-text)] rounded-lg shadow-xl border border-[var(--min-border)] w-full max-w-md overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="app-header px-5 py-3.5 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <FolderPlus className="w-5 h-5 app-nav-indicator" />
-            <h3 className="font-bold text-base">新規プロジェクトの作成</h3>
-          </div>
-          <button onClick={onClose} className="p-1 rounded hover:bg-white/20 transition-colors cursor-pointer">
-            <X className="w-5 h-5" />
+        <div className="px-5 py-4 border-b border-[var(--min-border)] flex items-center justify-between">
+          <h3 className="font-semibold text-base text-[var(--min-text)]">新規プロジェクトの作成</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="閉じる"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -142,25 +143,6 @@ export default function CreateProjectModal({
             <p className="text-[11px] text-slate-400 mt-1">課題キーの接頭辞になります（例: BLOG-1, BLOG-2）</p>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              プロジェクトカラー
-            </label>
-            <div className="flex items-center gap-2">
-              {COLOR_PALETTE.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  className={`w-7 h-7 rounded-full border-2 transition-transform cursor-pointer ${
-                    color === c ? "scale-110 border-slate-800 ring-2 ring-offset-1 ring-indigo-400" : "border-transparent hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-          </div>
-
           {/* 初期参加メンバー選択 */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -198,12 +180,6 @@ export default function CreateProjectModal({
                     className="flex items-center justify-between py-1.5 px-1 cursor-pointer hover:bg-white rounded transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <div
-                        className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                        style={{ backgroundColor: u.color || "#4f46e5" }}
-                      >
-                        {getUserInitials(u.name)}
-                      </div>
                       <span className="text-xs text-slate-800 font-medium truncate">
                         {u.name}
                       </span>

@@ -211,8 +211,8 @@ export default function LoginRateLimitPanel({ settings }: LoginRateLimitPanelPro
         {isLoading && items.length === 0 ? (
           <div className="py-6 text-center text-xs text-slate-400">読み込み中...</div>
         ) : items.length === 0 ? (
-          <div className="py-6 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200">
-            <ShieldCheck className="w-7 h-7 text-emerald-500 mx-auto mb-1.5" />
+          <div className="py-6 text-center rounded-md bg-slate-50/70 border border-dashed border-slate-200">
+            <ShieldCheck className="admin-heading-icon w-7 h-7 text-emerald-500 mx-auto mb-1.5" />
             <p className="text-sm font-medium text-slate-700">
               現在ロック中のアカウントや直近の連続失敗はありません
             </p>

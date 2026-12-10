@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
+import MinimalSidebar from "@/components/MinimalSidebar";
 import CreateIssueModal from "@/components/CreateIssueModal";
 import IssueDetailModal from "@/components/IssueDetailModal";
 import BackupModal from "@/components/BackupModal";
@@ -24,7 +25,7 @@ function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
 
-  const { currentUser, users, settings } = useUser();
+  const { currentUser, users, settings, isMinimalUi } = useUser();
 
   // プロジェクト一覧と課題一覧
   const [projects, setProjects] = useState<Project[]>([]);
@@ -176,24 +177,51 @@ function SearchPageContent() {
   }, [issues, filterProjectId, filterStatus, filterType, filterPriority, filterAssigneeId, sortBy, currentUser]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans transition-colors duration-150">
-      {/* グローバルヘッダー */}
-      <Header
-        activeNav="search"
-        projects={projects}
-        selectedProjectId={selectedProjectId}
-        searchQuery={currentQuery}
-        onSelectProject={handleSelectProject}
-        onOpenCreateIssue={() => {
-          setCreateDefaultProjectId(selectedProjectId || undefined);
-          setCreateDefaultTitle("");
-          setIsCreateOpen(true);
-        }}
-        onOpenBackup={() => setIsBackupOpen(true)}
-      />
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-bg)] text-[var(--min-text)] flex flex-col md:flex-row font-sans transition-colors duration-150"
+          : "min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans transition-colors duration-150"
+      }
+    >
+      {/* ナビゲーション：新UIは左サイドバー、現行UIはグローバルヘッダー */}
+      {isMinimalUi ? (
+        <MinimalSidebar
+          activeNav="search"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => {
+            setCreateDefaultProjectId(selectedProjectId || undefined);
+            setCreateDefaultTitle("");
+            setIsCreateOpen(true);
+          }}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      ) : (
+        <Header
+          activeNav="search"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          searchQuery={currentQuery}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => {
+            setCreateDefaultProjectId(selectedProjectId || undefined);
+            setCreateDefaultTitle("");
+            setIsCreateOpen(true);
+          }}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      )}
 
       {/* メインコンテンツ */}
-      <main className="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5">
+      <main
+        className={
+          isMinimalUi
+            ? "minimal-search-page flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-6 space-y-5"
+            : "flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5"
+        }
+      >
         {/* 検索キーワード・フィルター情報バナー */}
         <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -440,10 +468,12 @@ function SearchPageContent() {
                     <td className="p-3 whitespace-nowrap">
                       {issue.assignee_name ? (
                         <div className="flex items-center gap-1.5">
-                          <div className="w-5 h-5 rounded-full bg-slate-200 text-[10px] font-bold text-slate-600 flex items-center justify-center shrink-0">
-                            {getUserInitials(issue.assignee_name)}
-                          </div>
-                          <span className="text-slate-700 truncate max-w-[100px]">
+                          {!isMinimalUi && (
+                            <div className="w-5 h-5 rounded-full bg-slate-200 text-[10px] font-bold text-slate-600 flex items-center justify-center shrink-0">
+                              {getUserInitials(issue.assignee_name)}
+                            </div>
+                          )}
+                          <span className="text-slate-700 truncate max-w-[120px]">
                             {issue.assignee_name}
                           </span>
                         </div>

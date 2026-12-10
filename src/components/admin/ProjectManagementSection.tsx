@@ -16,7 +16,6 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
-import { getUserInitials } from "@/lib/userUtils";
 import { User, Project, isAdminUser, canManageIssues } from "@/types";
 
 interface ProjectManagementSectionProps {
@@ -193,12 +192,12 @@ export default function ProjectManagementSection({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 space-y-4">
+    <section className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FolderGit2 className="w-5 h-5 text-indigo-600" />
+              <FolderGit2 className="admin-heading-icon w-5 h-5 text-indigo-600" />
               <h3 className="font-bold text-slate-800 text-base">
                 {isAdminUser(currentUser) ? "プロジェクト管理" : "参加プロジェクト管理"} ({projects.length}件)
               </h3>
@@ -376,22 +375,13 @@ export default function ProjectManagementSection({
                         </span>
                       )}
 
-                      {/* 参加メンバーアバタープレビュー */}
-                      <div className="flex items-center gap-1 ml-1 shrink-0">
-                        <div className="flex -space-x-1.5 overflow-hidden">
-                          {(p.members || []).slice(0, 4).map((m) => (
-                            <div
-                              key={m.id}
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white ring-1 ring-white"
-                              style={{ backgroundColor: m.color || "#4f46e5" }}
-                              title={`${m.name} (@${m.login_id})`}
-                            >
-                              {getUserInitials(m.name)}
-                            </div>
-                          ))}
-                        </div>
-                        <span className="text-[11px] text-slate-500 font-medium ml-0.5">
-                          {p.member_count !== undefined ? `${p.member_count}名` : ""}
+                      {/* 参加メンバー人数（丸アイコンなし・ホバーでメンバー名一覧を表示） */}
+                      <div
+                        className="flex items-center gap-1 ml-1 shrink-0"
+                        title={(p.members || []).map((m) => `${m.name} (@${m.login_id})`).join("、")}
+                      >
+                        <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+                          {p.member_count !== undefined ? `メンバー ${p.member_count}名` : ""}
                         </span>
                       </div>
                     </div>
@@ -518,6 +508,6 @@ export default function ProjectManagementSection({
             );
           })}
       </div>
-    </div>
+    </section>
   );
 }

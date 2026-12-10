@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Link2, Plus, Search, X, Loader2 } from "lucide-react";
 import { Issue, RelatedIssue } from "@/types";
 import { TypeBadge, StatusBadge } from "@/components/IssueBadge";
+import { useUser } from "@/components/UserContext";
 import { formatDueDateDisplay } from "@/lib/dateUtils";
 
 interface IssueRelatedSectionProps {
@@ -29,6 +30,7 @@ export default function IssueRelatedSection({
   onRemoveRelatedIssue,
   onSwitchIssue,
 }: IssueRelatedSectionProps) {
+  const { isMinimalUi } = useUser();
   const isModal = variant === "modal";
 
   const [isAdding, setIsAdding] = useState(false);
@@ -142,14 +144,18 @@ export default function IssueRelatedSection({
     await handleSubmitAdd(trimmed);
   };
 
-  // 関連課題の解除
-  const handleRemove = async (e: React.MouseEvent, targetIssueId: number) => {
+  // 関連課題の解除（誤操作防止のため確認ダイアログを表示）
+  const handleRemove = async (e: React.MouseEvent, target: RelatedIssue) => {
     e.preventDefault();
     e.stopPropagation();
     if (removingId !== null) return;
-    setRemovingId(targetIssueId);
+    const confirmed = window.confirm(
+      `関連課題 [${target.issue_key}] ${target.title} の紐づけを解除しますか？`
+    );
+    if (!confirmed) return;
+    setRemovingId(target.id);
     try {
-      await onRemoveRelatedIssue(targetIssueId);
+      await onRemoveRelatedIssue(target.id);
     } finally {
       setRemovingId(null);
     }
@@ -180,17 +186,17 @@ export default function IssueRelatedSection({
       <div className="flex items-center justify-between">
         {isModal ? (
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+            {!isMinimalUi && <Link2 className="w-3.5 h-3.5 text-indigo-600" />}
             <span>関連課題 ({relatedIssues.length})</span>
           </h4>
         ) : (
           <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+            {!isMinimalUi && <Link2 className="w-3.5 h-3.5 text-indigo-600" />}
             <span>関連課題 ({relatedIssues.length})</span>
           </h3>
         )}
         <div className="flex items-center gap-2">
-          {isModal && relatedIssues.length > 0 && !isAdding && (
+          {!isMinimalUi && isModal && relatedIssues.length > 0 && !isAdding && (
             <span className="text-[11px] text-slate-400">クリックで関連課題を開く</span>
           )}
           {!isProjectArchived && !isAdding && (
@@ -217,7 +223,9 @@ export default function IssueRelatedSection({
       {relatedIssues.length > 0 && (
         <div
           className={
-            isModal
+            isMinimalUi
+              ? "border-t border-b border-[var(--min-border)] divide-y divide-[var(--min-border-subtle)] text-xs"
+              : isModal
               ? "bg-slate-50 border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden"
               : "divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs"
           }
@@ -229,7 +237,7 @@ export default function IssueRelatedSection({
             const rowContent = (
               <>
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  {isCrossProject && (
+                  {!isMinimalUi && isCrossProject && (
                     <span
                       className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white border border-slate-200 text-slate-600 shrink-0 max-w-[120px] truncate"
                       title={`プロジェクト: ${item.project_name}`}
@@ -241,7 +249,9 @@ export default function IssueRelatedSection({
                       <span className="truncate">{item.project_name}</span>
                     </span>
                   )}
-                  <TypeBadge type={item.issue_type} showLabel={false} />
+                  <span className={isMinimalUi ? "w-10 shrink-0" : "shrink-0"}>
+                    <TypeBadge type={item.issue_type} showLabel={false} />
+                  </span>
                   {isModal ? (
                     <a
                       href={`/issues/${item.issue_key}`}
@@ -252,36 +262,68 @@ export default function IssueRelatedSection({
                           onSwitchIssue?.(item);
                         }
                       }}
-                      className="font-mono font-bold text-indigo-700 group-hover:text-indigo-900 group-hover:underline shrink-0"
+                      className={
+                        isMinimalUi
+                          ? "font-mono text-[11px] text-[var(--min-text-muted)] group-hover:text-[var(--min-text)] group-hover:underline w-20 shrink-0 truncate"
+                          : "font-mono font-bold text-indigo-700 group-hover:text-indigo-900 group-hover:underline shrink-0"
+                      }
                     >
                       {item.issue_key}
                     </a>
                   ) : (
-                    <span className="font-mono font-bold text-indigo-600 group-hover:underline shrink-0">
+                    <span
+                      className={
+                        isMinimalUi
+                          ? "font-mono text-[11px] text-[var(--min-text-muted)] group-hover:text-[var(--min-text)] group-hover:underline w-20 shrink-0 truncate"
+                          : "font-mono font-bold text-indigo-600 group-hover:underline shrink-0"
+                      }
+                    >
                       {item.issue_key}
                     </span>
                   )}
-                  <span className="text-slate-800 group-hover:text-slate-900 truncate font-medium">
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "text-[var(--min-text)] truncate font-normal"
+                        : "text-slate-800 group-hover:text-slate-900 truncate font-medium"
+                    }
+                  >
                     {item.title}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {item.assignee_name && (
-                    <span className="hidden sm:inline-block text-[11px] text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
-                      {item.assignee_name}
-                    </span>
-                  )}
-                  <StatusBadge status={item.status} />
-                  {periodLabel && (
-                    <span className="hidden md:inline-block text-[11px] text-slate-500 font-mono">
-                      {periodLabel}
-                    </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {isMinimalUi ? (
+                    <>
+                      <span className="hidden sm:inline-block text-[11px] text-[var(--min-text-muted)] w-20 text-right truncate">
+                        {item.assignee_name || "—"}
+                      </span>
+                      <span className="w-16 shrink-0">
+                        <StatusBadge status={item.status} />
+                      </span>
+                      <span className="hidden md:inline-block text-[11px] text-[var(--min-text-subtle)] font-mono tabular-nums w-20 text-right">
+                        {item.due_date ? formatDueDateDisplay(item.due_date) : "—"}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      {item.assignee_name && (
+                        <span className="hidden sm:inline-block text-[11px] text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                          {item.assignee_name}
+                        </span>
+                      )}
+                      <StatusBadge status={item.status} />
+                      {periodLabel && (
+                        <span className="hidden md:inline-block text-[11px] text-slate-500 font-mono">
+                          {periodLabel}
+                        </span>
+                      )}
+                    </>
                   )}
                   {!isProjectArchived && (
                     <button
                       type="button"
-                      onClick={(e) => handleRemove(e, item.id)}
+                      onClick={(e) => handleRemove(e, item)}
                       disabled={removingId === item.id}
                       className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer disabled:opacity-50"
                       title={`[${item.issue_key}] との関連付けを解除`}

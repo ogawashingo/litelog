@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   Eye,
@@ -21,9 +22,13 @@ import { WATCHES_UPDATED_EVENT, showToast } from "@/lib/clientEvents";
 
 interface WatchDropdownProps {
   onSelectIssue?: (issueKey: string) => void;
+  placement?: "header" | "sidebar";
 }
 
-export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
+export default function WatchDropdown({
+  onSelectIssue,
+  placement = "header",
+}: WatchDropdownProps) {
   const router = useRouter();
   const { currentUser, settings } = useUser();
   const [isOpen, setIsOpen] = useState(false);
@@ -39,6 +44,7 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
   const [isSavingNote, setIsSavingNote] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const portalPanelRef = useRef<HTMLDivElement>(null);
 
   // ウォッチ一覧・未読件数の取得
   const fetchWatches = useCallback(async () => {
@@ -90,7 +96,10 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
     if (!isOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inTrigger = dropdownRef.current?.contains(target);
+      const inPanel = portalPanelRef.current?.contains(target);
+      if (!inTrigger && !inPanel) {
         setIsOpen(false);
         setEditingIssueId(null);
       }
@@ -234,12 +243,18 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
 
   return (
     <div ref={dropdownRef} className="relative shrink-0">
-      {/* ウォッチアイコンボタン */}
+      {/* ウォッチアイコンボタン（サイドバー配置時はテーマ変数色、ヘッダー配置時は白系） */}
       <button
         type="button"
         onClick={handleToggle}
         className={`relative p-2 rounded-lg transition-all cursor-pointer flex items-center justify-center group spring-bounce ${
-          isOpen ? "bg-white/20 text-white" : "text-white/80 hover:text-white hover:bg-white/10"
+          placement === "sidebar"
+            ? isOpen
+              ? "bg-[var(--min-surface-hover)] text-[var(--min-text)]"
+              : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
+            : isOpen
+            ? "bg-white/20 text-white"
+            : "text-white/80 hover:text-white hover:bg-white/10"
         }`}
         title={
           totalCount > 0
@@ -251,14 +266,20 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
       >
         <Eye className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2]" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-teal-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-slate-900 shadow-xs animate-in zoom-in-75">
+          <span
+            className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center border-2 shadow-xs animate-in zoom-in-75 ${
+              placement === "sidebar"
+                ? "bg-[var(--min-accent)] text-[var(--min-accent-fg)] border-[var(--min-sidebar-bg)]"
+                : "bg-teal-500 text-white border-slate-900 font-extrabold"
+            }`}
+          >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* モバイル用半透明オーバーレイ */}
-      {isOpen && (
+      {/* モバイル用半透明オーバーレイ（ヘッダー配置時のみ） */}
+      {isOpen && placement !== "sidebar" && (
         <div
           className="fixed inset-0 bg-black/25 z-40 sm:hidden animate-in fade-in duration-150"
           onClick={() => {
@@ -269,13 +290,19 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
         />
       )}
 
-      {/* ドロップダウン本体 */}
-      {isOpen && (
-        <div
-          className="fixed top-[calc(var(--app-header-height,3.5rem)+0.5rem)] left-2.5 right-2.5 max-w-md mx-auto sm:max-w-none sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] sm:max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 text-slate-800 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
-          role="dialog"
-          aria-label="ウォッチ一覧"
-        >
+      {/* ドロップダウン本体（サイドバー配置時は Portal で body 直下に最前面描画し、はみ出しを完全防止） */}
+      {isOpen && (() => {
+        const panel = (
+          <div
+            ref={portalPanelRef}
+            className={
+              placement === "sidebar"
+                ? "minimal-popover-panel fixed left-3 right-3 bottom-3 max-w-md mx-auto md:mx-0 md:left-[calc(var(--min-sidebar-width,240px)+8px)] md:right-auto md:bottom-4 md:w-96 max-h-[min(560px,calc(100dvh-2rem))] flex flex-col bg-[var(--min-surface)] rounded-lg shadow-xl border border-[var(--min-border)] z-[100] text-[var(--min-text)] overflow-hidden"
+                : "fixed top-[calc(var(--app-header-height,3.5rem)+0.5rem)] left-2.5 right-2.5 max-w-md mx-auto sm:max-w-none sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] sm:max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 text-slate-800 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
+            }
+            role="dialog"
+            aria-label="ウォッチ一覧"
+          >
           {/* ヘッダー */}
           <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -470,7 +497,12 @@ export default function WatchDropdown({ onSelectIssue }: WatchDropdownProps) {
             )}
           </div>
         </div>
-      )}
+        );
+        if (placement === "sidebar" && typeof document !== "undefined") {
+          return createPortal(panel, document.body);
+        }
+        return panel;
+      })()}
     </div>
   );
 }

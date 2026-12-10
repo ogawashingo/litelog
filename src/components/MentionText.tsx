@@ -221,7 +221,7 @@ function renderInlineNode(
             className="issue-key-autolink inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-[12.5px] font-semibold text-indigo-700 bg-indigo-50/90 hover:bg-indigo-100/90 hover:text-indigo-900 border border-indigo-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer select-text align-baseline"
             title={`課題 [${issueKey}] を開く`}
           >
-            <Tag className="w-3 h-3 text-indigo-500 shrink-0 opacity-80" />
+            <Tag className="issue-key-autolink-icon w-3 h-3 text-indigo-500 shrink-0 opacity-80" />
             <span>{displayLabel}</span>
           </button>
         );
@@ -275,12 +275,12 @@ function renderInlineNode(
         return (
           <span
             key={key}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md text-[13px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs hover:bg-indigo-100 transition-colors align-baseline"
+            className="mention-chip inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md text-[13px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs hover:bg-indigo-100 transition-colors align-baseline"
             title={`${user.name} (@${user.login_id})`}
           >
             <span
               style={{ backgroundColor: user.color || "#4f46e5" }}
-              className="w-2 h-2 rounded-full shrink-0"
+              className="mention-chip-dot w-2 h-2 rounded-full shrink-0"
             />
             @{user.login_id}
           </span>

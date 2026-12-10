@@ -5,13 +5,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Crown, CheckCircle2 } from "lucide-react";
 import Header from "@/components/Header";
+import MinimalSidebar from "@/components/MinimalSidebar";
 import CreateIssueModal from "@/components/CreateIssueModal";
 import CreateProjectModal from "@/components/CreateProjectModal";
 import BackupModal from "@/components/BackupModal";
 import ProjectMembersModal from "@/components/ProjectMembersModal";
 import ProjectTemplatesModal from "@/components/ProjectTemplatesModal";
 import LoginRateLimitPanel from "@/components/LoginRateLimitPanel";
-import AnnouncementSettingsSection from "@/components/admin/AnnouncementSettingsSection";
 import ThemeSettingsSection from "@/components/admin/ThemeSettingsSection";
 import TimezoneSettingsSection from "@/components/admin/TimezoneSettingsSection";
 import ProjectManagementSection from "@/components/admin/ProjectManagementSection";
@@ -40,6 +40,7 @@ export default function AdminPage() {
     refreshUsers,
     previewTheme,
     setPreviewTheme,
+    isMinimalUi,
   } = useUser();
 
   // 一般ユーザー（AdminでもPMOでもない）がURL直打ちで /admin にアクセスした場合はダッシュボードへリダイレクト
@@ -102,68 +103,118 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col font-sans">
-      <Header
-        activeNav="admin"
-        projects={projects}
-        selectedProjectId={selectedProjectId}
-        onSelectProject={(id) => {
-          setSelectedProjectId(id);
-          setStoredProjectId(id);
-          if (id) {
-            router.push(`/?projectId=${id}`);
-          } else {
-            router.push("/");
-          }
-        }}
-        onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
-        onOpenBackup={() => setIsBackupOpen(true)}
-      />
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-bg)] text-[var(--min-text)] flex flex-col md:flex-row font-sans"
+          : "min-h-screen bg-transparent flex flex-col font-sans"
+      }
+    >
+      {isMinimalUi ? (
+        <MinimalSidebar
+          activeNav="admin"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={(id) => {
+            setSelectedProjectId(id);
+            setStoredProjectId(id);
+            if (id) {
+              router.push(`/?projectId=${id}`);
+            } else {
+              router.push("/");
+            }
+          }}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+          onProjectsUpdated={fetchProjects}
+        />
+      ) : (
+        <Header
+          activeNav="admin"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={(id) => {
+            setSelectedProjectId(id);
+            setStoredProjectId(id);
+            if (id) {
+              router.push(`/?projectId=${id}`);
+            } else {
+              router.push("/");
+            }
+          }}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      )}
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* ページタイトルヘッダー */}
-        <div className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-              <Settings className="w-6 h-6" />
+      <main
+        className={
+          isMinimalUi
+            ? "minimal-admin-page flex-1 min-w-0 max-w-5xl w-full mx-auto px-4 sm:px-8 py-6 space-y-8"
+            : "flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6"
+        }
+      >
+        {/* ページタイトルヘッダー（新UIではフラット見出し） */}
+        {isMinimalUi ? (
+          <header className="pb-3 border-b border-[var(--min-border)] flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="text-[22px] font-semibold tracking-tight text-[var(--min-text)]">
+                設定・管理
+              </h1>
+              <span className="text-xs text-[var(--min-text-subtle)] font-mono select-all">
+                {versionData.version}
+              </span>
             </div>
-            <div>
-              <div className="flex flex-wrap items-baseline gap-2">
-                <h1 className="text-xl font-bold text-slate-900">管理ページ・システム設定</h1>
-                <span className="text-xs text-slate-400 font-mono select-all">
-                  {versionData.version}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {currentUser && (
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-sm shrink-0">
-              <div
-                style={{ backgroundColor: currentUser.color || "#4f46e5" }}
-                className="w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-xs"
-              >
-                {getUserInitials(currentUser.name)}
+            {currentUser && (
+              <span className="text-xs text-[var(--min-text-muted)]">
+                {currentUser.name}（{currentUser.role}）
+              </span>
+            )}
+          </header>
+        ) : (
+          <div className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                <Settings className="w-6 h-6" />
               </div>
               <div>
-                <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <span>{currentUser.name}</span>
-                  {getUserRoleType(currentUser) === "admin" ? (
-                    <span className="inline-flex items-center gap-0.5 text-xs bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-full font-bold">
-                      <Crown className="w-3 h-3 text-amber-600" />
-                      Admin
-                    </span>
-                  ) : getUserRoleType(currentUser) === "pmo" ? (
-                    <span className="inline-flex items-center gap-0.5 text-xs bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
-                      PMO
-                    </span>
-                  ) : null}
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h1 className="text-xl font-bold text-slate-900">管理ページ・システム設定</h1>
+                  <span className="text-xs text-slate-400 font-mono select-all">
+                    {versionData.version}
+                  </span>
                 </div>
-                <span className="text-xs text-slate-500">{currentUser.role}</span>
               </div>
             </div>
-          )}
-        </div>
+
+            {currentUser && (
+              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg text-sm shrink-0">
+                <div
+                  style={{ backgroundColor: currentUser.color || "#4f46e5" }}
+                  className="w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-xs"
+                >
+                  {getUserInitials(currentUser.name)}
+                </div>
+                <div>
+                  <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>{currentUser.name}</span>
+                    {getUserRoleType(currentUser) === "admin" ? (
+                      <span className="inline-flex items-center gap-0.5 text-xs bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-full font-bold">
+                        <Crown className="w-3 h-3 text-amber-600" />
+                        Admin
+                      </span>
+                    ) : getUserRoleType(currentUser) === "pmo" ? (
+                      <span className="inline-flex items-center gap-0.5 text-xs bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
+                        PMO
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="text-xs text-slate-500">{currentUser.role}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 保存完了メッセージ */}
         {saveMessage && (
@@ -172,13 +223,6 @@ export default function AdminPage() {
             <span>{saveMessage}</span>
           </div>
         )}
-
-        {/* ヘッダー一言通知（アナウンスメント）設定カード */}
-        <AnnouncementSettingsSection
-          currentUser={currentUser}
-          settings={settings}
-          updateSettings={updateSettings}
-        />
 
         {/* デザイン・カラーテーマ設定カード */}
         <ThemeSettingsSection
@@ -210,25 +254,22 @@ export default function AdminPage() {
           onSaveMessage={setSaveMessage}
         />
 
-        {/* 下部: メンバー・権限管理 ＆ データバックアップ・復元（横幅を広く確保するため縦並び配置） */}
-        <div className="space-y-6">
-          {/* メンバー・権限管理カード（右上「<span>追加</span>」ボタンおよび各行の openUserManageModal(u.id) を提供） */}
-          <MemberManagementSection
-            currentUser={currentUser}
-            users={users}
-            projects={projects}
-            openUserManageModal={openUserManageModal}
-            refreshUsers={refreshUsers}
-          />
+        {/* メンバー・権限管理カード（右上「<span>追加</span>」ボタンおよび各行の openUserManageModal(u.id) を提供） */}
+        <MemberManagementSection
+          currentUser={currentUser}
+          users={users}
+          projects={projects}
+          openUserManageModal={openUserManageModal}
+          refreshUsers={refreshUsers}
+        />
 
-          {/* データバックアップ・復元カード */}
-          <BackupManagementSection
-            currentUser={currentUser}
-            projectCount={projects.length}
-            userCount={users.length}
-            onOpenBackup={() => setIsBackupOpen(true)}
-          />
-        </div>
+        {/* データバックアップ・復元カード */}
+        <BackupManagementSection
+          currentUser={currentUser}
+          projectCount={projects.length}
+          userCount={users.length}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
 
         {/* システム管理者（Admin）専用：ログイン試行レート制限・ロック管理 */}
         {isAdminUser(currentUser) && <LoginRateLimitPanel settings={settings} />}

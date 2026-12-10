@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { X, Users } from "lucide-react";
+import { X } from "lucide-react";
 import { User, Project, WeekStartDay, UserRoleType, getUserRoleType, isAdminUser, canManageIssues } from "@/types";
 import { AVATAR_COLOR_VALUES } from "@/lib/avatarColors";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
@@ -348,20 +348,21 @@ export default function UserManageModal({
       onClick={onClose}
     >
       <div
-        className="bg-white sm:rounded-xl shadow-2xl border border-slate-200/90 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col h-full sm:h-auto sm:max-h-[90vh]"
+        className="bg-[var(--min-surface)] text-[var(--min-text)] sm:rounded-lg shadow-xl border border-[var(--min-border)] w-full max-w-2xl overflow-hidden flex flex-col h-full sm:h-auto sm:max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* モーダルヘッダー（テーマ連動） */}
-        <div className="app-header px-6 py-4 flex items-center justify-between text-white shrink-0">
-          <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 app-nav-indicator" />
-            <h3 className="font-bold text-lg">チームメンバー・アカウント管理</h3>
-          </div>
+        {/* モーダルヘッダー（フラット見出し） */}
+        <div className="px-6 py-4 border-b border-[var(--min-border)] flex items-center justify-between shrink-0">
+          <h3 className="font-semibold text-base text-[var(--min-text)]">
+            チームメンバー・アカウント管理
+          </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-md hover:bg-white/20 transition-colors text-white cursor-pointer"
+            aria-label="閉じる"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

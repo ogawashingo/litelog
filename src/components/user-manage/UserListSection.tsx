@@ -2,20 +2,8 @@
 "use client";
 
 import React from "react";
-import {
-  X,
-  Edit2,
-  Trash2,
-  Shield,
-  Crown,
-  KeyRound,
-  Calendar,
-  ClipboardCheck,
-  Search,
-  Mail,
-} from "lucide-react";
+import { X, Search } from "lucide-react";
 import { User, Project, getUserRoleType, isAdminUser } from "@/types";
-import { getUserInitials } from "@/lib/userUtils";
 
 interface UserListSectionProps {
   users: User[];
@@ -89,14 +77,14 @@ export default function UserListSection({
         </div>
       </div>
 
-      <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+      <div className="divide-y divide-[var(--min-border-subtle)] border-y border-[var(--min-border)] bg-transparent">
         {filteredUsers.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
+          <div className="p-6 text-center text-xs text-[var(--min-text-muted)]">
             「{memberSearchQuery}」に一致するメンバーは見つかりませんでした。
             <button
               type="button"
               onClick={() => onChangeSearchQuery("")}
-              className="ml-2 text-indigo-600 font-semibold hover:underline cursor-pointer"
+              className="ml-2 text-[var(--min-text)] font-medium hover:underline cursor-pointer"
             >
               検索条件をクリア
             </button>
@@ -108,165 +96,123 @@ export default function UserListSection({
             return (
               <div
                 key={u.id}
-                className={`p-3.5 transition-colors ${
-                  isCurrent ? "bg-indigo-50/50" : "hover:bg-slate-50"
+                className={`py-3.5 px-1 transition-colors ${
+                  isCurrent ? "bg-[var(--min-surface-subtle)]" : "hover:bg-[var(--min-surface-subtle)]/60"
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
-                  {/* 左側: アバターと名前・ログインID・権限（本人の場合はクリックでマイアカウント設定を起動） */}
-                  <div className="flex items-center gap-3 min-w-0">
-                    <button
-                      type="button"
-                      disabled={!isCurrent || !onOpenPasswordChange}
-                      onClick={() => isCurrent && onOpenPasswordChange?.()}
-                      style={{ backgroundColor: u.color || "#4f46e5" }}
-                      title={
-                        isCurrent
-                          ? "クリックしてマイアカウント設定（アイコン色・パスワード変更）を開く"
-                          : undefined
-                      }
-                      className={`w-9 h-9 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs transition-transform ${
-                        isCurrent && onOpenPasswordChange
-                          ? "cursor-pointer hover:scale-105 ring-2 ring-indigo-300"
-                          : "cursor-default"
-                      }`}
-                    >
-                      {getUserInitials(u.name)}
-                    </button>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {isCurrent && onOpenPasswordChange ? (
-                          <button
-                            type="button"
-                            onClick={onOpenPasswordChange}
-                            title="クリックしてマイアカウント設定（アイコン色・パスワード変更）を開く"
-                            className="font-bold text-sm text-slate-900 hover:text-indigo-600 hover:underline truncate cursor-pointer text-left"
-                          >
-                            {u.name}
-                          </button>
-                        ) : (
-                          <span className="font-bold text-sm text-slate-900 truncate">
-                            {u.name}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-mono text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
-                          <KeyRound className="w-2.5 h-2.5 text-slate-400" />
-                          ID: {u.login_id}
+                <div className="flex items-start justify-between gap-3">
+                  {/* 左側: 名前・ログインID・権限・参加プロジェクト */}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isCurrent && onOpenPasswordChange ? (
+                        <button
+                          type="button"
+                          onClick={onOpenPasswordChange}
+                          title="クリックしてマイアカウント設定を開く"
+                          className="font-semibold text-sm text-[var(--min-text)] hover:underline truncate cursor-pointer text-left"
+                        >
+                          {u.name}
+                        </button>
+                      ) : (
+                        <span className="font-semibold text-sm text-[var(--min-text)] truncate">
+                          {u.name}
                         </span>
-                        {getUserRoleType(u) === "admin" ? (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full">
-                            <Crown className="w-3 h-3 text-amber-600" />
-                            Admin権限
-                          </span>
-                        ) : getUserRoleType(u) === "pmo" ? (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded-full">
-                            <ClipboardCheck className="w-3 h-3 text-emerald-600" />
-                            PMO権限
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded-full">
-                            一般メンバー
-                          </span>
-                        )}
-                        {isCurrent && (
-                          <span className="text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 px-1.5 py-0.5 rounded-full">
-                            ログイン中
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold bg-slate-50 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded">
-                          <Calendar className="w-2.5 h-2.5 text-slate-400" />
-                          {u.week_start === "sunday" ? "日曜始まり" : "月曜始まり"}
+                      )}
+                      <span className="text-[11px] font-mono text-[var(--min-text-subtle)]">
+                        @{u.login_id}
+                      </span>
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)]">
+                        {getUserRoleType(u) === "admin"
+                          ? "Admin"
+                          : getUserRoleType(u) === "pmo"
+                          ? "PMO"
+                          : "一般"}
+                      </span>
+                      {isCurrent && (
+                        <span className="text-[10px] font-medium text-[var(--min-text-muted)]">
+                          ログイン中
                         </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
-                        <span className="flex items-center gap-1">
-                          <Shield className="w-3 h-3 text-slate-400" />
-                          {u.role || "メンバー"}
-                        </span>
-                        <span>
-                          担当課題: <strong className="text-slate-700">{u.open_issue_count ?? 0}</strong> 件（全 {u.issue_count ?? 0} 件）
-                        </span>
-                      </div>
+                      )}
+                      <span className="text-[11px] text-[var(--min-text-subtle)]">
+                        {u.week_start === "sunday" ? "日曜始まり" : "月曜始まり"}
+                      </span>
+                    </div>
 
-                      {/* 所属プロジェクトタグ表示 */}
-                      <div className="flex items-center gap-1.5 flex-wrap mt-1">
-                        <span className="text-[10px] font-semibold text-slate-400 shrink-0">参加プロジェクト:</span>
-                        {projectsList.length > 0 && (u.projects || []).length === projectsList.length ? (
-                          <span className="text-[10px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
-                            全プロジェクト参加
-                          </span>
-                        ) : (u.projects || []).length > 0 ? (
-                          <div className="flex items-center gap-1 flex-wrap">
-                            {(u.projects || []).map((p) => (
-                              <span
-                                key={p.id}
-                                className="inline-flex items-center gap-1 text-[10px] font-mono pl-1.5 pr-1 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
-                                title={`${p.name} (${p.key})`}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--min-text-muted)]">
+                      <span>{u.role || "メンバー"}</span>
+                      <span className="tabular-nums">
+                        担当 {u.open_issue_count ?? 0} 件（全 {u.issue_count ?? 0} 件）
+                      </span>
+                    </div>
+
+                    {/* 所属プロジェクトタグ表示（フラット＆モノクロ） */}
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {projectsList.length > 0 && (u.projects || []).length === projectsList.length ? (
+                        <span className="text-[11px] text-[var(--min-text-subtle)]">
+                          全プロジェクト参加
+                        </span>
+                      ) : (u.projects || []).length > 0 ? (
+                        (u.projects || []).map((p) => (
+                          <span
+                            key={p.id}
+                            className="inline-flex items-center gap-1 text-[10px] font-mono pl-1.5 pr-1 py-0.5 rounded bg-[var(--min-surface-subtle)] text-[var(--min-text-secondary)] border border-[var(--min-border-subtle)]"
+                            title={`${p.name} (${p.key})`}
+                          >
+                            <span>{p.key}</span>
+                            {canCurrentUserManageMembers && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onQuickLeaveProject(u, p.id, p.name);
+                                }}
+                                title={`【脱退】${u.name}さんをプロジェクト「${p.name}」から脱退させます`}
+                                className="text-[var(--min-text-subtle)] hover:text-[var(--min-danger)] p-0.5 rounded transition-colors cursor-pointer"
                               >
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full"
-                                  style={{ backgroundColor: p.color || "#4f46e5" }}
-                                />
-                                <span>{p.key}</span>
-                                {canCurrentUserManageMembers && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onQuickLeaveProject(u, p.id, p.name);
-                                    }}
-                                    title={`【脱退】${u.name}さんをプロジェクト「${p.name}」から脱退させます`}
-                                    className="text-slate-400 hover:text-rose-600 hover:bg-rose-100 p-0.5 rounded transition-colors cursor-pointer ml-0.5"
-                                  >
-                                    <X className="w-2.5 h-2.5" />
-                                  </button>
-                                )}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded">
-                            未配属
+                                <X className="w-2.5 h-2.5" />
+                              </button>
+                            )}
                           </span>
-                        )}
-                      </div>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-[var(--min-text-subtle)]">
+                          未配属
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {/* 右側: 招待・編集・削除ボタン */}
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  {/* 右側: 招待・編集・削除ボタン（フラット・テキスト中心） */}
+                  <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                     {isCurrentUserAdmin && (
                       <button
                         type="button"
                         disabled={isGeneratingInvite}
                         onClick={() => onGenerateInvite(u.id, u.name)}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border border-emerald-300 rounded-md transition-colors cursor-pointer font-medium disabled:opacity-50"
+                        className="px-2 py-1 text-xs text-[var(--min-text-secondary)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] border border-[var(--min-border)] rounded transition-colors cursor-pointer disabled:opacity-50"
                         title={`【招待リンク発行】${u.name}さん専用のパスワード・2FA設定URLを発行してクリップボードにコピー`}
                       >
-                        <Mail className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="hidden sm:inline">招待</span>
+                        招待
                       </button>
                     )}
                     {!canCurrentUserManageMembers && isCurrent && onOpenPasswordChange && (
                       <button
                         type="button"
                         onClick={onOpenPasswordChange}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-300 rounded-md transition-colors cursor-pointer font-medium"
-                        title="マイアカウント設定（アイコン色・パスワード変更）"
+                        className="px-2 py-1 text-xs text-[var(--min-text-secondary)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] border border-[var(--min-border)] rounded transition-colors cursor-pointer"
+                        title="マイアカウント設定を開く"
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>編集</span>
+                        編集
                       </button>
                     )}
                     {(isCurrentUserAdmin || (canCurrentUserManageMembers && getUserRoleType(u) !== "admin")) && (
                       <button
                         type="button"
                         onClick={() => onStartEdit(u)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 border border-slate-300 rounded-md transition-colors cursor-pointer font-medium"
+                        className="px-2 py-1 text-xs text-[var(--min-text-secondary)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] border border-[var(--min-border)] rounded transition-colors cursor-pointer"
                         title="メンバー情報を編集（権限・所属プロジェクト・表示設定等）"
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
-                        <span>編集</span>
+                        編集
                       </button>
                     )}
                     {isCurrentUserAdmin && users.length > 1 && !isCurrent && (
@@ -280,10 +226,10 @@ export default function UserListSection({
                           onDeleteUser(u);
                         }}
                         disabled={isLastAdmin}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs border rounded-md transition-colors font-medium ${
+                        className={`px-2 py-1 text-xs border rounded transition-colors ${
                           isLastAdmin
-                            ? "text-slate-300 border-slate-200 cursor-not-allowed bg-slate-50"
-                            : "text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 cursor-pointer"
+                            ? "text-[var(--min-text-subtle)] border-[var(--min-border-subtle)] cursor-not-allowed opacity-50"
+                            : "text-[var(--min-text-muted)] hover:text-[var(--min-danger)] hover:border-[var(--min-danger)] border-[var(--min-border)] cursor-pointer"
                         }`}
                         title={
                           isLastAdmin
@@ -291,8 +237,7 @@ export default function UserListSection({
                             : "メンバーを削除（Admin専用）"
                         }
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>削除</span>
+                        削除
                       </button>
                     )}
                   </div>

@@ -56,7 +56,7 @@ export default function Header({
   const isSearch = activeNav ? activeNav === "search" : Boolean(pathname?.startsWith("/search"));
   const isDashboard = activeNav ? activeNav === "dashboard" : (pathname === "/" || (!isBoard && !isGantt && !isAdmin && !isSearch));
 
-  const { currentUser, openPasswordChangeModal } = useUser();
+  const { currentUser, openPasswordChangeModal, isMinimalUi, switchThemeQuick } = useUser();
   // モバイル用ナビゲーションメニューの開閉ステート
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   // モバイル用検索バー展開ステート
@@ -547,6 +547,19 @@ export default function Header({
               <Plus className="w-3.5 h-3.5 stroke-[3] shrink-0 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
               <span className="hidden sm:inline">課題の追加</span>
             </button>
+
+            {/* 新UI（C案ミニマル）へのワンクリック切替ボタン */}
+            {!isMinimalUi && (
+              <button
+                type="button"
+                onClick={() => switchThemeQuick("minimal-light")}
+                title="新UI（ミニマル・左サイドバー）へ切り替え"
+                className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 hover:text-white border border-white/20 text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>新UI</span>
+              </button>
+            )}
 
             {/* ウォッチ一覧ドロップダウン */}
             <WatchDropdown onSelectIssue={onSelectIssue} />

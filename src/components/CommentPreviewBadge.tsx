@@ -32,7 +32,7 @@ export default function CommentPreviewBadge({
   onClick,
   placement = "top",
 }: CommentPreviewBadgeProps) {
-  const { settings } = useUser();
+  const { settings, isMinimalUi } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -195,9 +195,9 @@ export default function CommentPreviewBadge({
           }
         }}
         title={`コメント ${commentCount} 件（ホバーでコメント全体を表示）`}
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 border border-slate-200/90 hover:border-indigo-300 transition-colors shadow-2xs cursor-pointer select-none"
+        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition-colors cursor-pointer select-none shrink-0 tabular-nums"
       >
-        <MessageSquare className="w-3 h-3 text-slate-400 group-hover:text-indigo-500" />
+        <MessageSquare className="w-3 h-3 text-slate-500 shrink-0" />
         <span>{commentCount}</span>
       </button>
 
@@ -237,13 +237,19 @@ export default function CommentPreviewBadge({
               }`}
             />
 
-            {/* ヘッダー: 「コメント一覧」と件数バッジ */}
+            {/* ヘッダー: 「コメント一覧」と件数 */}
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 text-sm">
-              <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                <MessageSquare className="w-4 h-4 text-indigo-600" />
+              <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                {!isMinimalUi && <MessageSquare className="w-4 h-4 text-indigo-600" />}
                 コメント一覧
               </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+              <span
+                className={
+                  isMinimalUi
+                    ? "text-xs text-[var(--min-text-muted)] tabular-nums"
+                    : "text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100"
+                }
+              >
                 全 {commentCount} 件
               </span>
             </div>
@@ -272,12 +278,14 @@ export default function CommentPreviewBadge({
                       {/* 投稿者情報 ＆ 投稿日時 */}
                       <div className="flex items-center justify-between gap-2 mb-1.5">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <div
-                            style={{ backgroundColor: item.userColor }}
-                            className="w-5 h-5 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0 shadow-2xs"
-                          >
-                            {getUserInitials(item.userName)}
-                          </div>
+                          {!isMinimalUi && (
+                            <div
+                              style={{ backgroundColor: item.userColor }}
+                              className="w-5 h-5 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0 shadow-2xs"
+                            >
+                              {getUserInitials(item.userName)}
+                            </div>
+                          )}
                           <span className="text-xs font-semibold text-slate-800 truncate">
                             {item.userName}
                           </span>
@@ -299,13 +307,15 @@ export default function CommentPreviewBadge({
               )}
             </div>
 
-            {/* フッター: 詳細への誘導ガイド */}
-            <div className="flex items-center justify-end pt-2 mt-2 border-t border-slate-100 text-xs">
-              <div className="flex items-center gap-1 text-indigo-600 font-medium hover:underline">
-                <span>クリックで詳細を開く</span>
-                <ArrowRight className="w-3 h-3" />
+            {/* フッター: 詳細への誘導ガイド（新UIでは書かなくてもわかるため非表示） */}
+            {!isMinimalUi && (
+              <div className="flex items-center justify-end pt-2 mt-2 border-t border-slate-100 text-xs">
+                <div className="flex items-center gap-1 text-indigo-600 font-medium hover:underline">
+                  <span>クリックで詳細を開く</span>
+                  <ArrowRight className="w-3 h-3" />
+                </div>
               </div>
-            </div>
+            )}
           </div>,
           document.body
         )}

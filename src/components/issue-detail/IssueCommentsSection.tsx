@@ -11,6 +11,7 @@ import {
   User,
 } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
+import { useUser } from "@/components/UserContext";
 import { formatTimestamp } from "@/lib/dateUtils";
 import MentionTextarea from "@/components/MentionTextarea";
 import MentionText from "@/components/MentionText";
@@ -78,6 +79,7 @@ export default function IssueCommentsSection({
   onIssueClick,
   onCloseModal,
 }: IssueCommentsSectionProps) {
+  const { isMinimalUi } = useUser();
   const isModal = variant === "modal";
   const [isLocalPostSuccess, setIsLocalPostSuccess] = useState(false);
   const showSuccess = isPostingSuccess || isLocalPostSuccess;
@@ -105,7 +107,7 @@ export default function IssueCommentsSection({
       {isModal ? (
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <MessageSquare className="w-4 h-4 text-indigo-600" />
+            {!isMinimalUi && <MessageSquare className="w-4 h-4 text-indigo-600" />}
             <span>コメント・作業メモ ({comments.length})</span>
           </h4>
           {currentUser && (
@@ -117,7 +119,7 @@ export default function IssueCommentsSection({
         </div>
       ) : (
         <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-indigo-600" />
+          {!isMinimalUi && <MessageSquare className="w-4 h-4 text-indigo-600" />}
           <span>コメント ({comments.length})</span>
         </h3>
       )}
@@ -151,20 +153,22 @@ export default function IssueCommentsSection({
               >
                 <div className="flex items-center justify-between text-slate-500">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {isModal ? (
-                      <span
-                        style={{ backgroundColor: authorColor }}
-                        className="w-5 h-5 rounded-full text-white flex items-center justify-center font-bold text-[10px]"
-                      >
-                        {getUserInitials(authorInitialsSource)}
-                      </span>
-                    ) : (
-                      <div
-                        className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
-                        style={{ backgroundColor: authorColor }}
-                      >
-                        {getUserInitials(authorInitialsSource)}
-                      </div>
+                    {!isMinimalUi && (
+                      isModal ? (
+                        <span
+                          style={{ backgroundColor: authorColor }}
+                          className="w-5 h-5 rounded-full text-white flex items-center justify-center font-bold text-[10px]"
+                        >
+                          {getUserInitials(authorInitialsSource)}
+                        </span>
+                      ) : (
+                        <div
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
+                          style={{ backgroundColor: authorColor }}
+                        >
+                          {getUserInitials(authorInitialsSource)}
+                        </div>
+                      )
                     )}
                     <span
                       className={

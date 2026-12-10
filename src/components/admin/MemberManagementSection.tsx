@@ -12,8 +12,6 @@ import {
   Edit2,
 } from "lucide-react";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
-import { getUserInitials } from "@/lib/userUtils";
-import { getAvatarColorLabel } from "@/lib/avatarColors";
 import {
   User,
   Project,
@@ -66,11 +64,11 @@ export default function MemberManagementSection({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col justify-between space-y-4">
+    <section className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col justify-between space-y-4">
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-indigo-600" />
+            <Users className="admin-heading-icon w-5 h-5 text-indigo-600" />
             <h3 className="font-bold text-slate-800 text-base">
               チームメンバー・権限管理 ({users.length}名)
             </h3>
@@ -151,13 +149,6 @@ export default function MemberManagementSection({
                   {/* 上段: アバター、名前、ロール、役職、編集ボタン */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div
-                        style={{ backgroundColor: u.color || "#4f46e5" }}
-                        className="w-7 h-7 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs"
-                        title={`${u.name}さんのテーマカラー: ${getAvatarColorLabel(u.color)}`}
-                      >
-                        {getUserInitials(u.name)}
-                      </div>
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
                         <span className="font-bold text-slate-800 break-words">{u.name}</span>
                         {/* ログインIDバッジ表示 */}
@@ -252,11 +243,10 @@ export default function MemberManagementSection({
       <button
         type="button"
         onClick={() => openUserManageModal()}
-        className="w-full py-2.5 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        className="w-full py-2.5 px-4 rounded-md border border-[var(--min-border)] bg-transparent hover:bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
       >
-        <Users className="w-4 h-4" />
         <span>メンバー管理モーダルを開く</span>
       </button>
-    </div>
+    </section>
   );
 }

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { X, Download, Upload, Database, CheckCircle, AlertTriangle } from "lucide-react";
+import { X } from "lucide-react";
 import { UserFacingError, createApiError, getSafeErrorMessage } from "@/lib/clientError";
 
 interface BackupModalProps {
@@ -133,95 +133,96 @@ export default function BackupModal({ isOpen, onClose, onRestored }: BackupModal
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-labelledby="backup-modal-title"
-      className="m-auto rounded-xl p-0 backdrop:backdrop-blur-xs outline-none bg-transparent"
+      className="m-auto rounded-lg p-0 backdrop:bg-black/40 outline-none bg-transparent"
     >
       <div
-        className="bg-white rounded-xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden flex flex-col"
+        className="bg-[var(--min-surface)] text-[var(--min-text)] rounded-lg border border-[var(--min-border)] shadow-xl w-[min(92vw,28rem)] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="app-header px-5 py-3.5 flex items-center justify-between text-white">
-          <div className="flex items-center gap-2">
-            <Database className="w-5 h-5 app-nav-indicator" />
-            <h3 id="backup-modal-title" className="font-bold text-base">データバックアップ・復元</h3>
-          </div>
+        {/* モーダルヘッダー（フラット見出し） */}
+        <div className="px-5 py-4 border-b border-[var(--min-border)] flex items-center justify-between gap-3">
+          <h3 id="backup-modal-title" className="font-semibold text-base text-[var(--min-text)]">
+            データバックアップ・復元
+          </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="閉じる"
-            className="p-1 rounded hover:bg-white/20 transition-colors cursor-pointer"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
-          <p className="text-xs text-slate-600 leading-relaxed">
-            安心してお使いいただくために、登録したすべてのプロジェクト、課題、コメント、履歴を1つのJSONファイルとして保存・復元できます。
+        {/* モーダル本体 */}
+        <div className="px-5 py-4 space-y-5">
+          <p className="text-xs text-[var(--min-text-muted)] leading-relaxed">
+            プロジェクト・課題・コメント・履歴を1つのJSONファイルとして保存・復元できます。
           </p>
 
           {message && (
             <div
-              className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
+              className={`px-3 py-2.5 rounded-md border text-xs font-medium ${
                 message.isError
-                  ? "bg-red-50 text-red-700 border border-red-200"
-                  : "bg-indigo-50 text-indigo-800 border border-indigo-200"
+                  ? "border-[var(--min-danger)] text-[var(--min-danger)] bg-[var(--min-surface-subtle)]"
+                  : "border-[var(--min-border)] text-[var(--min-text)] bg-[var(--min-surface-subtle)]"
               }`}
             >
-              {message.isError ? (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-              ) : (
-                <CheckCircle className="w-4 h-4 shrink-0" />
-              )}
-              <span>{message.text}</span>
+              {message.text}
             </div>
           )}
 
-          {/* バックアップダウンロード */}
-          <div className="p-4 border border-slate-200 rounded-lg bg-slate-50/60 space-y-2">
-            <h4 className="font-bold text-xs text-slate-800 flex items-center gap-1.5">
-              <Download className="w-4 h-4 text-indigo-600" />
-              <span>バックアップの作成（エクスポート）</span>
-            </h4>
-            <p className="text-[11px] text-slate-500">
-              現在のSQLiteデータベースの全データをJSONファイルとしてダウンロードします。
-            </p>
-            <button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-2 px-3 rounded-lg text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>{isExporting ? "エクスポート中..." : "JSONファイルをダウンロード"}</span>
-            </button>
+          {/* バックアップ作成・復元セクション（ヘアライン区切り） */}
+          <div className="divide-y divide-[var(--min-border-subtle)] border-y border-[var(--min-border-subtle)]">
+            {/* エクスポート */}
+            <div className="py-4 space-y-2.5">
+              <div>
+                <h4 className="font-semibold text-xs text-[var(--min-text)]">
+                  バックアップの作成（エクスポート）
+                </h4>
+                <p className="text-[11px] text-[var(--min-text-muted)] mt-0.5">
+                  現在の全データをJSONファイルとしてダウンロードします。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={isExporting}
+                className="w-full py-2 px-3 rounded-md bg-[var(--min-accent)] hover:bg-[var(--min-accent-hover)] text-[var(--min-accent-fg)] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isExporting ? "エクスポート中..." : "JSONファイルをダウンロード"}
+              </button>
+            </div>
+
+            {/* インポート */}
+            <div className="py-4 space-y-2.5">
+              <div>
+                <h4 className="font-semibold text-xs text-[var(--min-text)]">
+                  データの復元（インポート）
+                </h4>
+                <p className="text-[11px] text-[var(--min-text-muted)] mt-0.5">
+                  保存済みのバックアップJSONファイルを選択して上書き復元します。
+                </p>
+              </div>
+              <label className="w-full flex items-center justify-center py-2 px-3 rounded-md border border-[var(--min-border)] bg-transparent hover:bg-[var(--min-surface-hover)] text-[var(--min-text)] text-xs font-medium transition-colors cursor-pointer">
+                <span>{isImporting ? "復元中..." : "ファイルを選択して復元"}</span>
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={handleFileChange}
+                  disabled={isImporting}
+                  className="hidden"
+                />
+              </label>
+            </div>
           </div>
 
-          {/* バックアップの復元 */}
-          <div className="p-4 border border-gray-200 rounded-lg bg-gray-50/60 space-y-2">
-            <h4 className="font-bold text-xs text-gray-800 flex items-center gap-1.5">
-              <Upload className="w-4 h-4 text-sky-600" />
-              <span>データの復元（インポート）</span>
-            </h4>
-            <p className="text-[11px] text-gray-500">
-              過去にダウンロードしたバックアップJSONファイルを選択して復元します。
-            </p>
-            <label className="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer">
-              <Upload className="w-4 h-4" />
-              <span>{isImporting ? "復元中..." : "ファイルを選択して復元"}</span>
-              <input
-                type="file"
-                accept=".json"
-                onChange={handleFileChange}
-                disabled={isImporting}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          <div className="flex justify-end pt-2 border-t border-gray-100">
+          {/* フッター */}
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-md border border-[var(--min-border)] text-xs font-medium text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)] transition-colors cursor-pointer"
             >
               閉じる
             </button>

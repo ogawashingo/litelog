@@ -1,0 +1,700 @@
+/* ==========================================================================
+   新UI（C案: ミニマル・ライト / ミニマル・ダーク）専用スタイル定義
+   - 現行テーマには一切影響を与えないよう [data-theme="minimal-*"] に完全スコープ
+   - 将来、現行テーマを廃止する際もこのファイルを基準に整理可能
+   ========================================================================== */
+
+[data-theme="minimal-light"] {
+  color-scheme: light;
+  --min-bg: #ffffff;
+  --min-sidebar-bg: #f7f6f2;
+  --min-surface: #ffffff;
+  --min-surface-subtle: #faf9f6;
+  --min-surface-hover: #f3f1ec;
+  --min-border: #e5e3dc;
+  --min-border-subtle: #f0eee8;
+  --min-text: #171716;
+  --min-text-secondary: #57544e;
+  --min-text-muted: #78756e;
+  --min-text-subtle: #9c988f;
+  --min-accent: #171716;
+  --min-accent-hover: #2f2e2b;
+  --min-accent-fg: #ffffff;
+  --min-danger: #c84b31;
+  --min-danger-bg: #fdf2f0;
+  --min-warning: #b45309;
+
+  /* 既存CSS変数との互換ブリッジ（ボタン・ヘッダー・モーダル等で再利用されるもの） */
+  --app-bg-gradient: #ffffff;
+  --app-header-bg: #f7f6f2;
+  --app-header-border: #e8e6df;
+  --app-primary-btn-bg: #171716;
+  --app-primary-btn-hover: #2f2e2b;
+  --app-primary-btn-shadow: none;
+  --app-accent-text: #171716;
+  --app-accent-bg-soft: #f3f1ec;
+  --app-accent-border-soft: #e5e3dc;
+}
+
+[data-theme="minimal-dark"] {
+  color-scheme: dark;
+  --min-bg: #111110;
+  --min-sidebar-bg: #161615;
+  --min-surface: #181817;
+  --min-surface-subtle: #1d1d1b;
+  --min-surface-hover: #232320;
+  --min-border: #2a2926;
+  --min-border-subtle: #21201e;
+  --min-text: #eceae4;
+  --min-text-secondary: #b8b5ad;
+  --min-text-muted: #8e8b82;
+  --min-text-subtle: #69665e;
+  --min-accent: #eceae4;
+  --min-accent-hover: #ffffff;
+  --min-accent-fg: #111110;
+  --min-danger: #e06c53;
+  --min-danger-bg: rgba(224, 108, 83, 0.14);
+  --min-warning: #f59e0b;
+
+  /* 既存CSS変数との互換ブリッジ */
+  --app-bg-gradient: #111110;
+  --app-header-bg: #161615;
+  --app-header-border: #2a2926;
+  --app-primary-btn-bg: #eceae4;
+  --app-primary-btn-hover: #ffffff;
+  --app-primary-btn-shadow: none;
+  --app-accent-text: #eceae4;
+  --app-accent-bg-soft: #232320;
+  --app-accent-border-soft: #2a2926;
+}
+
+/* ベース背景・文字色 */
+[data-theme="minimal-light"] body,
+[data-theme="minimal-dark"] body {
+  background: var(--min-bg) !important;
+  color: var(--min-text);
+}
+
+/* チェックボックス・ラジオボタン等のアクセントカラーも新UIのインク黒／オフホワイトに統一 */
+[data-theme="minimal-light"] input[type="checkbox"],
+[data-theme="minimal-light"] input[type="radio"],
+[data-theme="minimal-dark"] input[type="checkbox"],
+[data-theme="minimal-dark"] input[type="radio"] {
+  accent-color: var(--min-accent);
+}
+
+/* プライマリボタン（新UI時はインク黒 / オフホワイトのフラットボタン） */
+[data-theme="minimal-light"] .app-primary-btn,
+[data-theme="minimal-dark"] .app-primary-btn {
+  background: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="minimal-light"] .app-primary-btn:hover,
+[data-theme="minimal-dark"] .app-primary-btn:hover {
+  background: var(--min-accent-hover) !important;
+}
+
+/* ==========================================================================
+   課題一覧・共通カード類のフラット＆ヘアライン化（グラデ・過剰な影を排除）
+   ========================================================================== */
+[data-theme="minimal-light"] .issue-list-header,
+[data-theme="minimal-dark"] .issue-list-header {
+  background: var(--min-surface) !important;
+  border-color: var(--min-border-subtle) !important;
+}
+
+[data-theme="minimal-light"] .minimal-shell-card,
+[data-theme="minimal-dark"] .minimal-shell-card {
+  background: var(--min-surface);
+  border-color: var(--min-border);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   minimal-light / minimal-dark 共通: インディゴ・バイオレット・パープル系を静かなモノクロ基調へ統一
+   ========================================================================== */
+[data-theme="minimal-light"] .text-indigo-600,
+[data-theme="minimal-light"] .text-indigo-700,
+[data-theme="minimal-light"] .text-indigo-800,
+[data-theme="minimal-light"] .text-indigo-900,
+[data-theme="minimal-light"] .text-violet-600,
+[data-theme="minimal-light"] .text-violet-700,
+[data-theme="minimal-light"] .text-purple-700,
+[data-theme="minimal-dark"] .text-indigo-600,
+[data-theme="minimal-dark"] .text-indigo-700,
+[data-theme="minimal-dark"] .text-indigo-800,
+[data-theme="minimal-dark"] .text-indigo-900,
+[data-theme="minimal-dark"] .text-violet-600,
+[data-theme="minimal-dark"] .text-violet-700,
+[data-theme="minimal-dark"] .text-purple-700 {
+  color: var(--min-text) !important;
+}
+
+[data-theme="minimal-light"] .bg-indigo-600,
+[data-theme="minimal-dark"] .bg-indigo-600,
+[data-theme="minimal-light"] .peer:checked ~ .peer-checked\:bg-indigo-600,
+[data-theme="minimal-dark"] .peer:checked ~ .peer-checked\:bg-indigo-600 {
+  background-color: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+}
+
+[data-theme="minimal-light"] .hover\:bg-indigo-700:hover,
+[data-theme="minimal-dark"] .hover\:bg-indigo-700:hover,
+[data-theme="minimal-light"] .active\:bg-indigo-800:active,
+[data-theme="minimal-dark"] .active\:bg-indigo-800:active {
+  background-color: var(--min-accent-hover) !important;
+}
+
+[data-theme="minimal-light"] .bg-indigo-50,
+[data-theme="minimal-light"] .bg-indigo-50\/40,
+[data-theme="minimal-light"] .bg-indigo-50\/50,
+[data-theme="minimal-light"] .bg-indigo-50\/60,
+[data-theme="minimal-light"] .bg-indigo-50\/70,
+[data-theme="minimal-light"] .bg-indigo-100,
+[data-theme="minimal-light"] .bg-indigo-100\/70,
+[data-theme="minimal-light"] .bg-violet-50,
+[data-theme="minimal-light"] .bg-violet-50\/70,
+[data-theme="minimal-light"] .bg-violet-100,
+[data-theme="minimal-light"] .hover\:bg-indigo-100:hover,
+[data-theme="minimal-dark"] .bg-indigo-50,
+[data-theme="minimal-dark"] .bg-indigo-50\/40,
+[data-theme="minimal-dark"] .bg-indigo-50\/50,
+[data-theme="minimal-dark"] .bg-indigo-50\/60,
+[data-theme="minimal-dark"] .bg-indigo-50\/70,
+[data-theme="minimal-dark"] .bg-indigo-50\/80,
+[data-theme="minimal-dark"] .bg-indigo-50\/90,
+[data-theme="minimal-dark"] .bg-indigo-100,
+[data-theme="minimal-dark"] .bg-indigo-100\/70,
+[data-theme="minimal-dark"] .hover\:bg-indigo-100:hover {
+  background-color: var(--min-surface-hover) !important;
+}
+
+[data-theme="minimal-light"] .border-indigo-100,
+[data-theme="minimal-light"] .border-indigo-100\/60,
+[data-theme="minimal-light"] .border-indigo-100\/80,
+[data-theme="minimal-light"] .border-indigo-200,
+[data-theme="minimal-light"] .border-indigo-300,
+[data-theme="minimal-light"] .border-violet-200,
+[data-theme="minimal-light"] .border-purple-200,
+[data-theme="minimal-dark"] .border-indigo-100,
+[data-theme="minimal-dark"] .border-indigo-100\/60,
+[data-theme="minimal-dark"] .border-indigo-100\/80,
+[data-theme="minimal-dark"] .border-indigo-200,
+[data-theme="minimal-dark"] .border-indigo-300,
+[data-theme="minimal-dark"] .border-violet-200,
+[data-theme="minimal-dark"] .border-purple-200 {
+  border-color: var(--min-border) !important;
+}
+
+/* 選択中カード・フォーカス枠の紫ボーダー／紫リングをモノクロのインク枠に統一 */
+[data-theme="minimal-light"] .border-indigo-400,
+[data-theme="minimal-light"] .border-indigo-500,
+[data-theme="minimal-light"] .border-indigo-600,
+[data-theme="minimal-light"] .focus\:border-indigo-500:focus,
+[data-theme="minimal-dark"] .border-indigo-400,
+[data-theme="minimal-dark"] .border-indigo-500,
+[data-theme="minimal-dark"] .border-indigo-600,
+[data-theme="minimal-dark"] .focus\:border-indigo-500:focus {
+  border-color: var(--min-text) !important;
+}
+
+[data-theme="minimal-light"] .ring-indigo-500,
+[data-theme="minimal-light"] .ring-indigo-500\/20,
+[data-theme="minimal-light"] .ring-indigo-500\/30,
+[data-theme="minimal-light"] .focus\:ring-indigo-500:focus,
+[data-theme="minimal-light"] .focus\:ring-indigo-500\/30:focus,
+[data-theme="minimal-dark"] .ring-indigo-500,
+[data-theme="minimal-dark"] .ring-indigo-500\/20,
+[data-theme="minimal-dark"] .ring-indigo-500\/30,
+[data-theme="minimal-dark"] .focus\:ring-indigo-500:focus,
+[data-theme="minimal-dark"] .focus\:ring-indigo-500\/30:focus {
+  --tw-ring-color: var(--min-border) !important;
+}
+
+/* 紫グラデーションボタン（旧テーマのプライマリCTA）をフラットなモノクロボタンへ統一 */
+[data-theme="minimal-light"] .from-indigo-600.to-violet-600,
+[data-theme="minimal-dark"] .from-indigo-600.to-violet-600 {
+  background-image: none !important;
+  background-color: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="minimal-light"] .from-indigo-600.to-violet-600:hover,
+[data-theme="minimal-dark"] .from-indigo-600.to-violet-600:hover {
+  background-color: var(--min-accent-hover) !important;
+}
+
+/* ==========================================================================
+   minimal-dark: 既存コンポーネント（モーダル・一覧・入力欄・バッジ等）の包括ダーク対応
+   白飛び防止のため、半透明白・スレート・グラデーション・パステル背景をすべて網羅
+   ========================================================================== */
+[data-theme="minimal-dark"] .bg-white,
+[data-theme="minimal-dark"] .bg-white\/95,
+[data-theme="minimal-dark"] .bg-white\/90,
+[data-theme="minimal-dark"] .bg-white\/80,
+[data-theme="minimal-dark"] .bg-white\/70,
+[data-theme="minimal-dark"] .bg-white\/60 {
+  background-color: var(--min-surface) !important;
+}
+
+[data-theme="minimal-dark"] .bg-slate-50,
+[data-theme="minimal-dark"] .bg-slate-50\/40,
+[data-theme="minimal-dark"] .bg-slate-50\/50,
+[data-theme="minimal-dark"] .bg-slate-50\/60,
+[data-theme="minimal-dark"] .bg-slate-50\/70,
+[data-theme="minimal-dark"] .bg-slate-50\/80,
+[data-theme="minimal-dark"] .bg-slate-50\/90,
+[data-theme="minimal-dark"] .bg-slate-50\/95,
+[data-theme="minimal-dark"] .bg-gray-50,
+[data-theme="minimal-dark"] .bg-gray-50\/50,
+[data-theme="minimal-dark"] .bg-gray-50\/80,
+[data-theme="minimal-dark"] .bg-gray-50\/90,
+[data-theme="minimal-dark"] .bg-zinc-50,
+[data-theme="minimal-dark"] .bg-stone-50,
+[data-theme="minimal-dark"] .bg-stone-100 {
+  background-color: var(--min-surface-subtle) !important;
+}
+
+[data-theme="minimal-dark"] .bg-slate-100,
+[data-theme="minimal-dark"] .bg-slate-100\/50,
+[data-theme="minimal-dark"] .bg-slate-100\/70,
+[data-theme="minimal-dark"] .bg-slate-100\/80,
+[data-theme="minimal-dark"] .bg-slate-100\/90,
+[data-theme="minimal-dark"] .bg-slate-200,
+[data-theme="minimal-dark"] .bg-slate-200\/60,
+[data-theme="minimal-dark"] .bg-slate-200\/70,
+[data-theme="minimal-dark"] .bg-slate-200\/80,
+[data-theme="minimal-dark"] .bg-gray-100,
+[data-theme="minimal-dark"] .bg-gray-200,
+[data-theme="minimal-dark"] .bg-zinc-100 {
+  background-color: var(--min-surface-hover) !important;
+}
+
+/* 白系・薄色グラデーションヘッダーの白飛びを防止 */
+[data-theme="minimal-dark"] .bg-gradient-to-r,
+[data-theme="minimal-dark"] .bg-gradient-to-br,
+[data-theme="minimal-dark"] .bg-gradient-to-b {
+  background-image: none !important;
+  background-color: var(--min-surface-subtle) !important;
+}
+
+/* パステル背景（アラート・ピン・ウォッチ・ステータス・土日祝日等）の白飛び防止 */
+[data-theme="minimal-dark"] .bg-rose-50,
+[data-theme="minimal-dark"] .bg-rose-50\/70,
+[data-theme="minimal-dark"] .bg-rose-50\/80,
+[data-theme="minimal-dark"] .bg-rose-100 {
+  background-color: rgba(224, 108, 83, 0.16) !important;
+  color: #f3a694 !important;
+  border-color: rgba(224, 108, 83, 0.35) !important;
+}
+
+[data-theme="minimal-dark"] .bg-rose-50\/30 {
+  background-color: rgba(224, 108, 83, 0.07) !important;
+}
+
+[data-theme="minimal-dark"] .bg-blue-50,
+[data-theme="minimal-dark"] .bg-blue-50\/70,
+[data-theme="minimal-dark"] .bg-blue-50\/80 {
+  background-color: rgba(96, 165, 250, 0.12) !important;
+}
+
+[data-theme="minimal-dark"] .bg-blue-50\/30 {
+  background-color: rgba(96, 165, 250, 0.06) !important;
+}
+
+[data-theme="minimal-dark"] .text-blue-600,
+[data-theme="minimal-dark"] .text-blue-700 {
+  color: #93c5fd !important;
+}
+
+[data-theme="minimal-dark"] .bg-amber-50,
+[data-theme="minimal-dark"] .bg-amber-50\/40,
+[data-theme="minimal-dark"] .bg-amber-50\/70,
+[data-theme="minimal-dark"] .bg-amber-50\/80,
+[data-theme="minimal-dark"] .bg-amber-100 {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+
+[data-theme="minimal-dark"] .bg-teal-50,
+[data-theme="minimal-dark"] .bg-teal-50\/70,
+[data-theme="minimal-dark"] .bg-teal-100 {
+  background-color: rgba(20, 184, 166, 0.16) !important;
+  color: #5eead4 !important;
+  border-color: rgba(20, 184, 166, 0.35) !important;
+}
+
+[data-theme="minimal-dark"] .bg-sky-50,
+[data-theme="minimal-dark"] .bg-sky-100,
+[data-theme="minimal-dark"] .bg-violet-50,
+[data-theme="minimal-dark"] .bg-violet-100,
+[data-theme="minimal-dark"] .bg-purple-50,
+[data-theme="minimal-dark"] .bg-purple-100 {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text-secondary) !important;
+  border-color: var(--min-border) !important;
+}
+
+[data-theme="minimal-dark"] .border-slate-100,
+[data-theme="minimal-dark"] .border-slate-200,
+[data-theme="minimal-dark"] .border-slate-200\/60,
+[data-theme="minimal-dark"] .border-slate-200\/80,
+[data-theme="minimal-dark"] .border-slate-200\/90,
+[data-theme="minimal-dark"] .border-slate-300,
+[data-theme="minimal-dark"] .border-gray-100,
+[data-theme="minimal-dark"] .border-gray-200,
+[data-theme="minimal-dark"] .border-gray-300,
+[data-theme="minimal-dark"] .border-indigo-100,
+[data-theme="minimal-dark"] .border-indigo-100\/60,
+[data-theme="minimal-dark"] .border-indigo-100\/80,
+[data-theme="minimal-dark"] .border-indigo-200,
+[data-theme="minimal-dark"] .border-indigo-300 {
+  border-color: var(--min-border) !important;
+}
+
+/* Tailwind v4 の divide-y は :not(:last-child) の border-bottom を使うため、1行目も含めて全子要素のボーダー色を上書き */
+[data-theme="minimal-dark"] .divide-slate-100 > *,
+[data-theme="minimal-dark"] .divide-slate-200 > *,
+[data-theme="minimal-dark"] .divide-gray-100 > *,
+[data-theme="minimal-dark"] .divide-gray-200 > * {
+  border-color: var(--min-border-subtle) !important;
+}
+
+[data-theme="minimal-dark"] .text-slate-900,
+[data-theme="minimal-dark"] .text-slate-800,
+[data-theme="minimal-dark"] .text-gray-900,
+[data-theme="minimal-dark"] .text-gray-800,
+[data-theme="minimal-dark"] .text-zinc-900,
+[data-theme="minimal-dark"] .text-zinc-800 {
+  color: var(--min-text) !important;
+}
+
+[data-theme="minimal-dark"] .text-slate-700,
+[data-theme="minimal-dark"] .text-slate-600,
+[data-theme="minimal-dark"] .text-gray-700,
+[data-theme="minimal-dark"] .text-gray-600,
+[data-theme="minimal-dark"] .text-zinc-700,
+[data-theme="minimal-dark"] .text-zinc-600 {
+  color: var(--min-text-secondary) !important;
+}
+
+[data-theme="minimal-dark"] .text-slate-500,
+[data-theme="minimal-dark"] .text-slate-400,
+[data-theme="minimal-dark"] .text-gray-500,
+[data-theme="minimal-dark"] .text-gray-400 {
+  color: var(--min-text-muted) !important;
+}
+
+[data-theme="minimal-dark"] .text-indigo-600,
+[data-theme="minimal-dark"] .text-indigo-700,
+[data-theme="minimal-dark"] .text-indigo-800,
+[data-theme="minimal-dark"] .text-teal-700,
+[data-theme="minimal-dark"] .text-teal-800 {
+  color: var(--min-text) !important;
+}
+
+[data-theme="minimal-dark"] .text-rose-600,
+[data-theme="minimal-dark"] .text-rose-700 {
+  color: var(--min-danger) !important;
+}
+
+[data-theme="minimal-dark"] .bg-indigo-50,
+[data-theme="minimal-dark"] .bg-indigo-50\/40,
+[data-theme="minimal-dark"] .bg-indigo-50\/70,
+[data-theme="minimal-dark"] .bg-indigo-100 {
+  background-color: var(--min-surface-hover) !important;
+}
+
+[data-theme="minimal-dark"] .bg-indigo-600 {
+  background-color: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+}
+
+[data-theme="minimal-dark"] input,
+[data-theme="minimal-dark"] select,
+[data-theme="minimal-dark"] textarea,
+[data-theme="minimal-dark"] option {
+  background-color: var(--min-surface-subtle);
+  color: var(--min-text);
+  border-color: var(--min-border);
+}
+
+/* 透明背景を意図するインラインセレクトは背景透明を維持 */
+[data-theme="minimal-dark"] select.bg-transparent {
+  background-color: transparent;
+}
+
+[data-theme="minimal-dark"] .hover\:bg-slate-50:hover,
+[data-theme="minimal-dark"] .hover\:bg-slate-50\/70:hover,
+[data-theme="minimal-dark"] .hover\:bg-slate-100:hover,
+[data-theme="minimal-dark"] .hover\:bg-indigo-50:hover,
+[data-theme="minimal-dark"] .hover\:bg-indigo-50\/40:hover,
+[data-theme="minimal-dark"] .hover\:bg-indigo-50\/70:hover {
+  background-color: var(--min-surface-hover) !important;
+}
+
+/* ==========================================================================
+   最近の更新（ActivityList）の完了ハイライト（薄緑）をミニマル配色へ統一
+   ========================================================================== */
+[data-theme="minimal-light"] .activity-item-completed,
+[data-theme="minimal-dark"] .activity-item-completed {
+  background-color: transparent !important;
+}
+
+[data-theme="minimal-light"] .activity-item-completed:hover,
+[data-theme="minimal-dark"] .activity-item-completed:hover {
+  background-color: var(--min-surface-subtle) !important;
+}
+
+[data-theme="minimal-light"] .activity-completed-badge,
+[data-theme="minimal-dark"] .activity-completed-badge,
+[data-theme="minimal-light"] .activity-completed-date-pill,
+[data-theme="minimal-dark"] .activity-completed-date-pill,
+[data-theme="minimal-light"] .activity-completed-diff,
+[data-theme="minimal-dark"] .activity-completed-diff {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text-secondary) !important;
+  border-color: var(--min-border) !important;
+}
+
+[data-theme="minimal-light"] .activity-completed-key,
+[data-theme="minimal-dark"] .activity-completed-key {
+  color: var(--min-text) !important;
+}
+
+/* 「完了のみ」フィルタートグルの薄緑もミニマル配色へ統一 */
+[data-theme="minimal-light"] .bg-emerald-50,
+[data-theme="minimal-dark"] .bg-emerald-50,
+[data-theme="minimal-light"] .bg-emerald-100,
+[data-theme="minimal-dark"] .bg-emerald-100 {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text-secondary) !important;
+  border-color: var(--min-border) !important;
+}
+
+[data-theme="minimal-light"] .bg-emerald-600,
+[data-theme="minimal-dark"] .bg-emerald-600 {
+  background-color: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+  border-color: var(--min-accent) !important;
+}
+
+/* ==========================================================================
+   通知・ウォッチのサイドバーポップオーバー（minimal-popover-panel）の配色統一
+   ========================================================================== */
+[data-theme="minimal-light"] .minimal-popover-panel .bg-slate-50\/90,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-slate-50\/90 {
+  background-color: var(--min-sidebar-bg) !important;
+  border-color: var(--min-border) !important;
+}
+
+[data-theme="minimal-light"] .minimal-popover-panel .bg-teal-50,
+[data-theme="minimal-light"] .minimal-popover-panel .bg-teal-50\/70,
+[data-theme="minimal-light"] .minimal-popover-panel .bg-teal-100,
+[data-theme="minimal-light"] .minimal-popover-panel .bg-rose-100,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-teal-50,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-teal-50\/70,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-teal-100,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-rose-100 {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text-secondary) !important;
+  border-color: var(--min-border) !important;
+}
+
+[data-theme="minimal-light"] .minimal-popover-panel .bg-teal-600,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-teal-600 {
+  background-color: var(--min-accent) !important;
+  color: var(--min-accent-fg) !important;
+}
+
+[data-theme="minimal-light"] .minimal-popover-panel .text-teal-600,
+[data-theme="minimal-light"] .minimal-popover-panel .text-teal-700,
+[data-theme="minimal-light"] .minimal-popover-panel .text-teal-800,
+[data-theme="minimal-dark"] .minimal-popover-panel .text-teal-600,
+[data-theme="minimal-dark"] .minimal-popover-panel .text-teal-700,
+[data-theme="minimal-dark"] .minimal-popover-panel .text-teal-800 {
+  color: var(--min-text-secondary) !important;
+}
+
+[data-theme="minimal-light"] .minimal-popover-panel .bg-indigo-50\/40,
+[data-theme="minimal-dark"] .minimal-popover-panel .bg-indigo-50\/40 {
+  background-color: var(--min-surface-subtle) !important;
+}
+
+/* ==========================================================================
+   新UI全体の角丸・影をシャープ＆フラットに統一
+   ========================================================================== */
+[data-theme="minimal-light"] .rounded-xl,
+[data-theme="minimal-dark"] .rounded-xl,
+[data-theme="minimal-light"] .rounded-2xl,
+[data-theme="minimal-dark"] .rounded-2xl {
+  border-radius: 0.375rem !important;
+}
+
+[data-theme="minimal-light"] .rounded-lg,
+[data-theme="minimal-dark"] .rounded-lg {
+  border-radius: 0.25rem !important;
+}
+
+/* ==========================================================================
+   本文・コメント内の課題キーリンク ＆ メンションチップの強調を抑えて文章に馴染ませる
+   ========================================================================== */
+[data-theme="minimal-light"] .issue-key-autolink,
+[data-theme="minimal-dark"] .issue-key-autolink {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 2px !important;
+  margin: 0 1px !important;
+  color: var(--min-text) !important;
+  font-weight: 500 !important;
+  text-decoration: underline;
+  text-decoration-color: var(--min-border);
+  text-underline-offset: 2px;
+}
+
+[data-theme="minimal-light"] .issue-key-autolink:hover,
+[data-theme="minimal-dark"] .issue-key-autolink:hover {
+  background: var(--min-surface-hover) !important;
+  text-decoration-color: var(--min-text);
+}
+
+[data-theme="minimal-light"] .issue-key-autolink-icon,
+[data-theme="minimal-dark"] .issue-key-autolink-icon {
+  display: none !important;
+}
+
+[data-theme="minimal-light"] .mention-chip,
+[data-theme="minimal-dark"] .mention-chip {
+  background: var(--min-surface-hover) !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--min-text) !important;
+  padding: 1px 5px !important;
+  font-size: 12.5px !important;
+}
+
+[data-theme="minimal-light"] .mention-chip-dot,
+[data-theme="minimal-dark"] .mention-chip-dot {
+  display: none !important;
+}
+
+/* ==========================================================================
+   管理ページ（minimal-admin-page）＆ 検索ページ（minimal-search-page）のフラット統一
+   ========================================================================== */
+[data-theme="minimal-light"] .minimal-admin-page > section,
+[data-theme="minimal-dark"] .minimal-admin-page > section,
+[data-theme="minimal-light"] .minimal-admin-page > form,
+[data-theme="minimal-dark"] .minimal-admin-page > form,
+[data-theme="minimal-light"] .minimal-search-page > section,
+[data-theme="minimal-dark"] .minimal-search-page > section {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--min-border) !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 1.75rem !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page > section > div:first-child,
+[data-theme="minimal-dark"] .minimal-admin-page > section > div:first-child,
+[data-theme="minimal-light"] .minimal-admin-page > form > div:first-child,
+[data-theme="minimal-dark"] .minimal-admin-page > form > div:first-child {
+  background: transparent !important;
+  border-color: var(--min-border-subtle) !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page > section > div:nth-child(2),
+[data-theme="minimal-dark"] .minimal-admin-page > section > div:nth-child(2),
+[data-theme="minimal-light"] .minimal-admin-page > section > div:nth-child(3),
+[data-theme="minimal-dark"] .minimal-admin-page > section > div:nth-child(3),
+[data-theme="minimal-light"] .minimal-admin-page > section > form,
+[data-theme="minimal-dark"] .minimal-admin-page > section > form,
+[data-theme="minimal-light"] .minimal-admin-page > form > div:nth-child(2),
+[data-theme="minimal-dark"] .minimal-admin-page > form > div:nth-child(2) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* 管理ページの見出し装飾アイコンを非表示（書かなくてもわかる装飾を排除） */
+[data-theme="minimal-light"] .minimal-admin-page h2 svg,
+[data-theme="minimal-dark"] .minimal-admin-page h2 svg,
+[data-theme="minimal-light"] .minimal-admin-page h3 svg,
+[data-theme="minimal-dark"] .minimal-admin-page h3 svg,
+[data-theme="minimal-light"] .minimal-admin-page > section > div:first-child > div > svg,
+[data-theme="minimal-dark"] .minimal-admin-page > section > div:first-child > div > svg,
+[data-theme="minimal-light"] .minimal-admin-page > form > div:first-child > div > svg,
+[data-theme="minimal-dark"] .minimal-admin-page > form > div:first-child > div > svg,
+[data-theme="minimal-light"] .minimal-admin-page .admin-heading-icon,
+[data-theme="minimal-dark"] .minimal-admin-page .admin-heading-icon {
+  display: none !important;
+}
+
+/* 管理ページ内部の各カード・ボタン・バッジ・リスト項目のフラット化 */
+[data-theme="minimal-light"] .minimal-admin-page .shadow-xs,
+[data-theme="minimal-dark"] .minimal-admin-page .shadow-xs,
+[data-theme="minimal-light"] .minimal-admin-page .shadow-2xs,
+[data-theme="minimal-dark"] .minimal-admin-page .shadow-2xs,
+[data-theme="minimal-light"] .minimal-admin-page .shadow-sm,
+[data-theme="minimal-dark"] .minimal-admin-page .shadow-sm,
+[data-theme="minimal-light"] .minimal-admin-page .shadow-md,
+[data-theme="minimal-dark"] .minimal-admin-page .shadow-md,
+[data-theme="minimal-light"] .minimal-admin-page .shadow-inner,
+[data-theme="minimal-dark"] .minimal-admin-page .shadow-inner {
+  box-shadow: none !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page .rounded-xl,
+[data-theme="minimal-dark"] .minimal-admin-page .rounded-xl {
+  border-radius: 0.375rem !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page button.bg-indigo-50\/70,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-indigo-50\/70,
+[data-theme="minimal-light"] .minimal-admin-page button.bg-violet-50\/70,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-violet-50\/70,
+[data-theme="minimal-light"] .minimal-admin-page button.bg-slate-50,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-slate-50 {
+  background-color: transparent !important;
+  border-color: var(--min-border) !important;
+  color: var(--min-text-secondary) !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page button.bg-indigo-50\/70:hover,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-indigo-50\/70:hover,
+[data-theme="minimal-light"] .minimal-admin-page button.bg-violet-50\/70:hover,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-violet-50\/70:hover,
+[data-theme="minimal-light"] .minimal-admin-page button.bg-slate-50:hover,
+[data-theme="minimal-dark"] .minimal-admin-page button.bg-slate-50:hover {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text) !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page .rounded-full:not(.toggle-track),
+[data-theme="minimal-dark"] .minimal-admin-page .rounded-full:not(.toggle-track) {
+  border-radius: 0.25rem !important;
+}
+
+[data-theme="minimal-light"] .minimal-admin-page .bg-amber-100,
+[data-theme="minimal-dark"] .minimal-admin-page .bg-amber-100,
+[data-theme="minimal-light"] .minimal-admin-page .bg-purple-100,
+[data-theme="minimal-dark"] .minimal-admin-page .bg-purple-100 {
+  background-color: var(--min-surface-hover) !important;
+  color: var(--min-text-secondary) !important;
+  border-color: var(--min-border) !important;
+}
+
+
+
+
+
+

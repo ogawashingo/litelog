@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Trash2, ExternalLink, X } from "lucide-react";
 import { Notification } from "@/types";
@@ -12,9 +13,13 @@ import { NOTIFICATIONS_UPDATED_EVENT } from "@/lib/clientEvents";
 
 interface NotificationDropdownProps {
   onSelectIssue?: (issueKey: string) => void;
+  placement?: "header" | "sidebar";
 }
 
-export default function NotificationDropdown({ onSelectIssue }: NotificationDropdownProps) {
+export default function NotificationDropdown({
+  onSelectIssue,
+  placement = "header",
+}: NotificationDropdownProps) {
   const router = useRouter();
   const { currentUser, settings } = useUser();
   const [isOpen, setIsOpen] = useState(false);
@@ -22,6 +27,7 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const portalPanelRef = useRef<HTMLDivElement>(null);
 
   // 通知一覧・未読件数の取得
   const fetchNotifications = useCallback(async () => {
@@ -72,7 +78,10 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
     if (!isOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const inTrigger = dropdownRef.current?.contains(target);
+      const inPanel = portalPanelRef.current?.contains(target);
+      if (!inTrigger && !inPanel) {
         setIsOpen(false);
       }
     };
@@ -166,12 +175,18 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
 
   return (
     <div ref={dropdownRef} className="relative shrink-0">
-      {/* ベルアイコンボタン（チリンチリン揺れるスイング＆弾性スプリング） */}
+      {/* ベルアイコンボタン（サイドバー配置時はテーマ変数色、ヘッダー配置時は白系） */}
       <button
         type="button"
         onClick={handleToggle}
         className={`relative p-2 rounded-lg transition-all cursor-pointer flex items-center justify-center group spring-bounce ${
-          isOpen ? "bg-white/20 text-white" : "text-white/80 hover:text-white hover:bg-white/10"
+          placement === "sidebar"
+            ? isOpen
+              ? "bg-[var(--min-surface-hover)] text-[var(--min-text)]"
+              : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
+            : isOpen
+            ? "bg-white/20 text-white"
+            : "text-white/80 hover:text-white hover:bg-white/10"
         }`}
         title="通知"
         aria-label="通知一覧を開く"
@@ -179,14 +194,20 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
       >
         <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2] group-hover:animate-bell-swing" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-slate-900 shadow-xs animate-in zoom-in-75">
+          <span
+            className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center border-2 shadow-xs animate-in zoom-in-75 ${
+              placement === "sidebar"
+                ? "bg-[var(--min-danger)] text-white border-[var(--min-sidebar-bg)]"
+                : "bg-rose-500 text-white border-slate-900 font-extrabold"
+            }`}
+          >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* モバイル表示時の半透明背景オーバーレイ（タップでドロップダウンを閉じる） */}
-      {isOpen && (
+      {/* モバイル表示時の半透明背景オーバーレイ（ヘッダー配置時のみ） */}
+      {isOpen && placement !== "sidebar" && (
         <div
           className="fixed inset-0 bg-black/25 z-40 sm:hidden animate-in fade-in duration-150"
           onClick={() => setIsOpen(false)}
@@ -194,13 +215,19 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
         />
       )}
 
-      {/* ドロップダウンメニュー（スマホでは画面中央寄せ・左右マージン確保で画面外はみ出しを完全防止） */}
-      {isOpen && (
-        <div
-          className="fixed top-[calc(var(--app-header-height,3.5rem)+0.5rem)] left-2.5 right-2.5 max-w-md mx-auto sm:max-w-none sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] sm:max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 text-slate-800 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
-          role="dialog"
-          aria-label="通知一覧"
-        >
+      {/* ドロップダウンメニュー（サイドバー配置時は Portal で body 直下に最前面描画し、はみ出しを完全防止） */}
+      {isOpen && (() => {
+        const panel = (
+          <div
+            ref={portalPanelRef}
+            className={
+              placement === "sidebar"
+                ? "minimal-popover-panel fixed left-3 right-3 bottom-3 max-w-md mx-auto md:mx-0 md:left-[calc(var(--min-sidebar-width,240px)+8px)] md:right-auto md:bottom-4 md:w-96 max-h-[min(560px,calc(100dvh-2rem))] flex flex-col bg-[var(--min-surface)] rounded-lg shadow-xl border border-[var(--min-border)] z-[100] text-[var(--min-text)] overflow-hidden"
+                : "fixed top-[calc(var(--app-header-height,3.5rem)+0.5rem)] left-2.5 right-2.5 max-w-md mx-auto sm:max-w-none sm:absolute sm:top-full sm:left-auto sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] sm:max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 text-slate-800 animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
+            }
+            role="dialog"
+            aria-label="通知一覧"
+          >
           {/* ヘッダー */}
           <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
@@ -274,24 +301,29 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
                         : "hover:bg-slate-50/80 text-slate-600"
                     }`}
                   >
-                    {/* 送信者アバター */}
-                    <div className="relative shrink-0 mt-0.5">
-                      <div
-                        style={{ backgroundColor: n.sender_color || "#4f46e5" }}
-                        className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-2xs shrink-0"
-                      >
-                        {getUserInitials(n.sender_name || "メンバー")}
+                    {/* 送信者アバター（サイドバー新UIでは重複する丸アイコンを非表示） */}
+                    {placement !== "sidebar" && (
+                      <div className="relative shrink-0 mt-0.5">
+                        <div
+                          style={{ backgroundColor: n.sender_color || "#4f46e5" }}
+                          className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-2xs shrink-0"
+                        >
+                          {getUserInitials(n.sender_name || "メンバー")}
+                        </div>
+                        {isUnread && (
+                          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white" />
+                        )}
                       </div>
-                      {isUnread && (
-                        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white" />
-                      )}
-                    </div>
+                    )}
 
                     {/* 通知内容 */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1 mb-0.5">
-                        <span className="text-xs font-bold text-slate-900 truncate">
-                          {n.sender_name || "メンバー"}
+                        <span className="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
+                          {placement === "sidebar" && isUnread && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--min-danger)] shrink-0" />
+                          )}
+                          <span className="truncate">{n.sender_name || "メンバー"}</span>
                         </span>
                         <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">
                           {formatTimestamp(n.created_at, settings)}
@@ -357,7 +389,12 @@ export default function NotificationDropdown({ onSelectIssue }: NotificationDrop
             )}
           </div>
         </div>
-      )}
+        );
+        if (placement === "sidebar" && typeof document !== "undefined") {
+          return createPortal(panel, document.body);
+        }
+        return panel;
+      })()}
     </div>
   );
 }

@@ -89,7 +89,7 @@ export default function GanttChart({
   // 折りたたまれている親課題IDのSet
   const [collapsedParentIds, setCollapsedParentIds] = useState<Set<number>>(new Set());
 
-  const { users, currentUser, settings, effectiveWeekStart, effectiveShowHolidays } =
+  const { users, currentUser, settings, effectiveWeekStart, effectiveShowHolidays, isMinimalUi } =
     useUser();
   const [reviewTargetIssue, setReviewTargetIssue] = useState<Issue | null>(null);
   const weekStart = effectiveWeekStart || settings.weekStart || "monday";
@@ -360,10 +360,14 @@ export default function GanttChart({
           onResetSplitter={handleResetSplitter}
         />
 
-        {/* ガントチャート本体エリア（左右分割レイアウト） */}
+        {/* ガントチャート本体エリア（新UIでは外箱・角丸なしのフルフラット構成） */}
         <div
           ref={chartContainerRef}
-          className={`bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden flex relative ${
+          className={`${
+            isMinimalUi
+              ? "bg-[var(--min-bg)] border-b border-[var(--min-border)]"
+              : "bg-white rounded-lg shadow-xs border border-gray-200"
+          } overflow-hidden flex relative ${
             isResizingLeftPane ? "select-none cursor-col-resize" : ""
           }`}
         >
@@ -392,11 +396,19 @@ export default function GanttChart({
             <div
               onMouseDown={handleSplitterMouseDown}
               onDoubleClick={handleResetSplitter}
-              className={`w-1.5 hover:w-2 shrink-0 cursor-col-resize select-none relative z-30 transition-all flex items-center justify-center border-l border-r border-slate-200 ${
-                isResizingLeftPane
-                  ? "bg-indigo-600 border-indigo-600"
-                  : "bg-slate-100 hover:bg-indigo-400 hover:border-indigo-400"
-              }`}
+              className={
+                isMinimalUi
+                  ? `w-1 hover:w-1.5 shrink-0 cursor-col-resize select-none relative z-30 transition-all flex items-center justify-center ${
+                      isResizingLeftPane
+                        ? "bg-[var(--min-text-muted)]"
+                        : "bg-[var(--min-border)] hover:bg-[var(--min-text-muted)]/60"
+                    }`
+                  : `w-1.5 hover:w-2 shrink-0 cursor-col-resize select-none relative z-30 transition-all flex items-center justify-center border-l border-r border-slate-200 ${
+                      isResizingLeftPane
+                        ? "bg-indigo-600 border-indigo-600"
+                        : "bg-slate-100 hover:bg-indigo-400 hover:border-indigo-400"
+                    }`
+              }
               title="左右にドラッグして一覧テーブルの幅を変更（ダブルクリックで既定幅にリセット）"
             >
               <div className="w-0.5 h-6 bg-slate-400 rounded-full pointer-events-none" />

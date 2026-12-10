@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } fr
 import { useSearchParams, useRouter } from "next/navigation";
 import { ChevronDown, Folder, EyeOff } from "lucide-react";
 import Header from "@/components/Header";
+import MinimalSidebar from "@/components/MinimalSidebar";
 import IssueList from "@/components/IssueList";
 import ProjectList from "@/components/ProjectList";
 import ActivityList from "@/components/ActivityList";
@@ -25,7 +26,7 @@ import { notifyNotificationsUpdated } from "@/lib/clientEvents";
 function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { users, currentUser, isAuthReady, refreshUsers } = useUser();
+  const { users, currentUser, isAuthReady, refreshUsers, isMinimalUi } = useUser();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [issues, setIssues] = useState<Issue[]>([]);
@@ -468,6 +469,24 @@ function DashboardContent() {
     return issues.filter((i) => i.project_id === selectedProjectId);
   }, [issues, selectedProjectId]);
 
+  // 選択中プロジェクトおよび新UIヘッダー用の簡易ステータス集計
+  const currentProjectObj = useMemo(
+    () => (selectedProjectId ? projects.find((p) => p.id === selectedProjectId) || null : null),
+    [projects, selectedProjectId]
+  );
+
+  const minimalSummaryCounts = useMemo(() => {
+    let open = 0;
+    let inProgress = 0;
+    let resolved = 0;
+    for (const issue of filteredIssues) {
+      if (issue.status === "open") open++;
+      else if (issue.status === "in_progress") inProgress++;
+      else if (issue.status === "resolved") resolved++;
+    }
+    return { open, inProgress, resolved };
+  }, [filteredIssues]);
+
   // 詳細モーダルを閉じる
   const handleCloseDetail = useCallback(() => {
     setIsDetailOpen(false);
@@ -484,20 +503,66 @@ function DashboardContent() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col font-sans">
-      {/* グローバルヘッダー */}
-      <Header
-        activeNav="dashboard"
-        projects={projects}
-        selectedProjectId={selectedProjectId}
-        onSelectProject={handleSelectProject}
-        onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
-        onOpenBackup={() => setIsBackupOpen(true)}
-        onSelectIssue={handleSelectIssueByKey}
-      />
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-bg)] text-[var(--min-text)] flex flex-col md:flex-row font-sans"
+          : "min-h-screen bg-transparent flex flex-col font-sans"
+      }
+    >
+      {/* ナビゲーション：新UI（C案）は左サイドバー、現行UIはグローバルヘッダー */}
+      {isMinimalUi ? (
+        <MinimalSidebar
+          activeNav="dashboard"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+          onSelectIssue={handleSelectIssueByKey}
+          onProjectsUpdated={refreshAll}
+        />
+      ) : (
+        <Header
+          activeNav="dashboard"
+          projects={projects}
+          selectedProjectId={selectedProjectId}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+          onSelectIssue={handleSelectIssueByKey}
+        />
+      )}
 
       {/* メインダッシュボードコンテンツ */}
-      <main className="flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5">
+      <main
+        className={
+          isMinimalUi
+            ? "flex-1 min-w-0 max-w-[1600px] w-full mx-auto px-4 sm:px-8 py-6 space-y-6"
+            : "flex-1 max-w-[1800px] w-full mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-5 space-y-5"
+        }
+      >
+        {/* 新UI（C案）専用：見出し＋静かな件数サマリー */}
+        {isMinimalUi && (
+          <header className="pb-1">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <h1 className="text-[22px] font-semibold tracking-tight text-[var(--min-text)] leading-tight">
+                {currentProjectObj ? currentProjectObj.name : "すべての課題"}
+              </h1>
+              {currentProjectObj && (
+                <span className="font-mono text-[13px] text-[var(--min-text-subtle)]">
+                  {currentProjectObj.key}
+                </span>
+              )}
+            </div>
+            <p className="text-[13px] text-[var(--min-text-muted)] mt-1 tabular-nums">
+              未対応 {minimalSummaryCounts.open} · 処理中 {minimalSummaryCounts.inProgress} · 処理済み{" "}
+              {minimalSummaryCounts.resolved}
+            </p>
+          </header>
+        )}
+
         {/* メインエリア: 課題一覧を全幅で表示し、件名や担当者の視認性を確保 */}
         <div>
           <IssueList
@@ -518,59 +583,99 @@ function DashboardContent() {
           />
         </div>
 
-        {/* サブエリア: プロジェクト一覧 ＆ 最近の更新を2カラムで配置（スマホ画面ではプロジェクト一覧を折りたたみアコーディオンで提供し、縦長化を抑えつつミュート・ピン留め操作を可能にする） */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* スマホ・iPhone幅（md未満）: デフォルト閉じ状態の折りたたみアコーディオン */}
-          <details className="md:hidden app-disclosure bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 overflow-hidden">
-            <summary className="flex items-center justify-between gap-2 px-3.5 py-3 cursor-pointer select-none hover:bg-slate-50/70 transition-colors">
-              <span className="flex items-center gap-2 min-w-0">
-                <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 app-disclosure-chevron" />
-                <Folder className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span className="font-bold text-slate-800 text-sm truncate">プロジェクト一覧</span>
-                <span className="text-xs font-medium text-slate-500 shrink-0">
-                  ({activeProjectCount})
-                </span>
-              </span>
-              {mutedProjectKeys.length > 0 && (
-                <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0"
-                  title={`視界ミュート中: ${mutedProjectKeys.join(", ")}`}
-                >
-                  <EyeOff className="w-3 h-3" />
-                  <span>ミュート {mutedProjectKeys.length}</span>
-                </span>
-              )}
-            </summary>
-            <ProjectList
+        {/* サブエリア: 新UIでは左サイドバーにプロジェクト一覧があるため、メイン下部は「最近の更新」＋折りたたみ「プロジェクト管理」に圧縮 */}
+        {isMinimalUi ? (
+          <div className="space-y-4">
+            <ActivityList
+              activities={activities}
+              issues={filteredIssues}
               projects={projects}
               selectedProjectId={selectedProjectId}
-              onSelectProject={handleSelectProject}
-              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-              onUpdated={refreshAll}
-              embedded
+              onSelectIssue={handleSelectIssue}
+              targetHeight={null}
             />
-          </details>
 
-          {/* PC・タブレット幅（md以上）: 常時展開表示（高さ監視して最近の更新と同期） */}
-          <div ref={projectListRef} className="hidden md:block">
-            <ProjectList
+            <details className="app-disclosure pt-2">
+              <summary className="flex items-center justify-between gap-2 px-0 py-2 border-b border-[var(--min-border)] cursor-pointer select-none hover:opacity-80 transition-opacity text-sm">
+                <span className="flex items-center gap-2 min-w-0 text-[var(--min-text)] font-semibold tracking-tight">
+                  <ChevronDown className="w-4 h-4 text-[var(--min-text-muted)] shrink-0 app-disclosure-chevron" />
+                  <span>プロジェクト管理・ミュート設定</span>
+                  <span className="text-xs font-normal text-[var(--min-text-subtle)] tabular-nums">
+                    ({activeProjectCount})
+                  </span>
+                </span>
+                {mutedProjectKeys.length > 0 && (
+                  <span className="text-[11px] text-[var(--min-text-muted)] shrink-0 tabular-nums">
+                    ミュート {mutedProjectKeys.length}
+                  </span>
+                )}
+              </summary>
+              <div className="pt-2">
+                <ProjectList
+                  projects={projects}
+                  selectedProjectId={selectedProjectId}
+                  onSelectProject={handleSelectProject}
+                  onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                  onUpdated={refreshAll}
+                  embedded
+                />
+              </div>
+            </details>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* スマホ・iPhone幅（md未満）: デフォルト閉じ状態の折りたたみアコーディオン */}
+            <details className="md:hidden app-disclosure bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 overflow-hidden">
+              <summary className="flex items-center justify-between gap-2 px-3.5 py-3 cursor-pointer select-none hover:bg-slate-50/70 transition-colors">
+                <span className="flex items-center gap-2 min-w-0">
+                  <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 app-disclosure-chevron" />
+                  <Folder className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <span className="font-bold text-slate-800 text-sm truncate">プロジェクト一覧</span>
+                  <span className="text-xs font-medium text-slate-500 shrink-0">
+                    ({activeProjectCount})
+                  </span>
+                </span>
+                {mutedProjectKeys.length > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0"
+                    title={`視界ミュート中: ${mutedProjectKeys.join(", ")}`}
+                  >
+                    <EyeOff className="w-3 h-3" />
+                    <span>ミュート {mutedProjectKeys.length}</span>
+                  </span>
+                )}
+              </summary>
+              <ProjectList
+                projects={projects}
+                selectedProjectId={selectedProjectId}
+                onSelectProject={handleSelectProject}
+                onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                onUpdated={refreshAll}
+                embedded
+              />
+            </details>
+
+            {/* PC・タブレット幅（md以上）: 常時展開表示（高さ監視して最近の更新と同期） */}
+            <div ref={projectListRef} className="hidden md:block">
+              <ProjectList
+                projects={projects}
+                selectedProjectId={selectedProjectId}
+                onSelectProject={handleSelectProject}
+                onOpenCreateProject={() => setIsCreateProjectOpen(true)}
+                onUpdated={refreshAll}
+              />
+            </div>
+
+            <ActivityList
+              activities={activities}
+              issues={filteredIssues}
               projects={projects}
               selectedProjectId={selectedProjectId}
-              onSelectProject={handleSelectProject}
-              onOpenCreateProject={() => setIsCreateProjectOpen(true)}
-              onUpdated={refreshAll}
+              onSelectIssue={handleSelectIssue}
+              targetHeight={projectListHeight}
             />
           </div>
-
-          <ActivityList
-            activities={activities}
-            issues={filteredIssues}
-            projects={projects}
-            selectedProjectId={selectedProjectId}
-            onSelectIssue={handleSelectIssue}
-            targetHeight={projectListHeight}
-          />
-        </div>
+        )}
       </main>
 
       {/* 課題追加モーダル */}

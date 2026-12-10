@@ -157,12 +157,12 @@ export default function CommentReactionBar({
               disabled={disabled || !currentUserId || togglingStamp === group.stamp}
               onClick={() => handleToggleStamp(group.stamp)}
               title={tooltipText}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs border transition-all select-none spring-bounce ${
-                disabled ? "cursor-default opacity-85" : "cursor-pointer hover:scale-105 hover:shadow-2xs active:scale-95"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs border transition-colors select-none ${
+                disabled ? "cursor-default opacity-85" : "cursor-pointer"
               } ${
                 group.hasReacted
-                  ? "bg-indigo-50/90 border-indigo-300 text-indigo-700 font-bold shadow-2xs"
-                  : "bg-white border-slate-200/90 text-slate-600 font-medium hover:bg-slate-100 hover:border-slate-300"
+                  ? "bg-[var(--min-surface-hover)] border-[var(--min-text-muted)] text-[var(--min-text)] font-semibold"
+                  : "bg-[var(--min-surface)] border-[var(--min-border)] text-[var(--min-text-secondary)] font-medium hover:bg-[var(--min-surface-hover)]"
               }`}
             >
               <span className={`text-sm leading-none transition-transform ${isJustPopped ? "animate-stamp-pop inline-block" : ""}`}>
@@ -195,10 +195,10 @@ export default function CommentReactionBar({
           <button
             type="button"
             onClick={() => setIsPickerOpen((prev) => !prev)}
-            className={`inline-flex items-center justify-center p-1 rounded-full border transition-all cursor-pointer select-none spring-bounce ${
+            className={`inline-flex items-center justify-center p-1 rounded-full border transition-colors cursor-pointer select-none ${
               isPickerOpen
-                ? "bg-indigo-50 border-indigo-300 text-indigo-700 font-semibold scale-110"
-                : "bg-white/80 border-slate-200/80 text-slate-400 hover:text-slate-700 hover:bg-white hover:border-slate-300 hover:scale-110"
+                ? "bg-[var(--min-surface-hover)] border-[var(--min-text-muted)] text-[var(--min-text)]"
+                : "bg-[var(--min-surface)] border-[var(--min-border)] text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
             }`}
             title="リアクションを追加"
           >
@@ -206,7 +206,7 @@ export default function CommentReactionBar({
           </button>
 
           {isPickerOpen && (
-            <div className="absolute left-0 bottom-full mb-1.5 z-40 bg-white border border-slate-200 rounded-xl shadow-xl p-1 flex items-center gap-1 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute left-0 bottom-full mb-1.5 z-40 bg-[var(--min-surface)] border border-[var(--min-border)] rounded-md shadow-lg p-1 flex items-center gap-1">
               {COMMENT_STAMP_OPTIONS.map((opt) => {
                 const isSelected = myReactedStamps.has(opt.stamp);
                 return (
@@ -215,10 +215,10 @@ export default function CommentReactionBar({
                     type="button"
                     onClick={() => handleToggleStamp(opt.stamp)}
                     title={opt.label}
-                    className={`flex items-center justify-center w-8 h-8 rounded-lg text-lg transition-all cursor-pointer spring-bounce ${
+                    className={`flex items-center justify-center w-8 h-8 rounded text-lg transition-colors cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-300 scale-110"
-                        : "hover:bg-slate-100 hover:scale-125 active:scale-90"
+                        ? "bg-[var(--min-surface-hover)] ring-1 ring-[var(--min-text-muted)]"
+                        : "hover:bg-[var(--min-surface-hover)]"
                     }`}
                   >
                     <span>{opt.stamp}</span>

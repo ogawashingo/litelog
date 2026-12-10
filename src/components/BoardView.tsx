@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { Search, Archive } from "lucide-react";
+import { Search, Archive, SlidersHorizontal } from "lucide-react";
 import { Project, Issue, IssueStatus, IssueType, IssuePriority, IssueResolution, RESOLUTION_LABELS, isArchivedProject, canManageIssues } from "@/types";
 import { createApiError } from "@/lib/clientError";
 import IssueDetailModal from "./IssueDetailModal";
@@ -28,13 +28,34 @@ export default function BoardView({
   onUpdateStatus,
   onRefresh,
 }: BoardViewProps) {
-  const { users, currentUser } = useUser();
+  const { users, currentUser, isMinimalUi } = useUser();
 
   // フィルター用State
   const [searchQuery, setSearchQuery] = useState("");
   const [filterAssignee, setFilterAssignee] = useState<string>("all");
   const [filterType, setFilterType] = useState<IssueType | "all">("all");
   const [filterPriority, setFilterPriority] = useState<IssuePriority | "all">("all");
+  const [isMinimalFilterOpen, setIsMinimalFilterOpen] = useState(false);
+  const minimalFilterRef = useRef<HTMLDivElement>(null);
+
+  // 新UI用フィルターポップオーバーの外クリック・Escapeで閉じる
+  useEffect(() => {
+    if (!isMinimalFilterOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (minimalFilterRef.current && !minimalFilterRef.current.contains(e.target as Node)) {
+        setIsMinimalFilterOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMinimalFilterOpen(false);
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMinimalFilterOpen]);
 
   // 全課題における親・子の関連マップを事前構築
   const { parentMap, childrenMap } = useMemo(() => {
@@ -337,97 +358,224 @@ export default function BoardView({
         </div>
       )}
 
-      {/* ボードヘッダー / フィルターツールバー（PC・タブレットでは画面スクロール時も上部に固定表示） */}
+      {/* ボードヘッダー / フィルターツールバー（新UIでは枠・影なしのフラットヘッダー） */}
       <div
         ref={toolbarRef}
-        className="md:sticky md:top-[var(--app-header-height,56px)] z-20 bg-white/95 backdrop-blur-md rounded-xl shadow-sm border border-indigo-100/80 p-3 sm:p-4 transition-shadow"
+        className={
+          isMinimalUi
+            ? "md:sticky md:top-[var(--app-header-height,0px)] z-20 bg-[var(--min-bg)] border-b border-[var(--min-border)] px-0 pt-0 pb-3"
+            : "md:sticky md:top-[var(--app-header-height,56px)] z-20 bg-white/95 backdrop-blur-md rounded-xl shadow-sm border border-indigo-100/80 p-3 sm:p-4 transition-shadow"
+        }
       >
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          {/* 左側: プロジェクト情報（カラー・タイトル・キー・アーカイブバッジ・件数） */}
+          {/* 左側: プロジェクト情報 */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="w-3.5 h-6 rounded-sm shrink-0"
-              style={{ backgroundColor: currentProject?.color || "#4f46e5" }}
-            />
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2 min-w-0">
+            {!isMinimalUi && (
+              <div
+                className="w-3.5 h-6 rounded-sm shrink-0"
+                style={{ backgroundColor: currentProject?.color || "#4f46e5" }}
+              />
+            )}
+            <h2
+              className={
+                isMinimalUi
+                  ? "text-[22px] font-semibold tracking-tight leading-tight text-[var(--min-text)] flex items-baseline gap-2.5 min-w-0"
+                  : "text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2 min-w-0"
+              }
+            >
               <span className="truncate">{currentProject ? currentProject.name : "すべてのプロジェクト"}</span>
               {currentProject && (
-                <span className="text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 shrink-0">
+                <span
+                  className={
+                    isMinimalUi
+                      ? "font-mono text-[13px] font-normal text-[var(--min-text-subtle)] tabular-nums shrink-0"
+                      : "text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 shrink-0"
+                  }
+                >
                   {currentProject.key}
                 </span>
               )}
               {isArchived && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700 border border-slate-300 shrink-0">
-                  <Archive className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">
+                  {!isMinimalUi && <Archive className="w-3 h-3" />}
                   <span>アーカイブ</span>
                 </span>
               )}
             </h2>
-            <span className="text-xs text-slate-400 font-medium whitespace-nowrap shrink-0 hidden sm:inline ml-1">
-              ({filteredIssues.length}件)
-            </span>
           </div>
 
-          {/* 右側: 検索・フィルターツールバー（横1行にスマートに整列） */}
+          {/* 右側: 検索・フィルターツールバー（新UI時は詳細フィルターを「絞り込み」1つに格納） */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {/* 検索入力 */}
             <div className="relative min-w-[130px] flex-1 sm:flex-none sm:w-40 lg:w-44 xl:w-48">
-              <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="課題を検索..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-sm pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className={
+                  isMinimalUi
+                    ? "w-full text-[13px] pl-8 pr-3 py-1 border border-[var(--min-border)] rounded bg-[var(--min-surface-subtle)] text-[var(--min-text)] placeholder:text-[var(--min-text-subtle)] focus:outline-hidden focus:border-[var(--min-text-muted)]"
+                    : "w-full text-sm pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                }
               />
             </div>
 
-            {/* 担当者フィルター */}
-            <select
-              value={filterAssignee}
-              onChange={(e) => setFilterAssignee(e.target.value)}
-              className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="all">担当者: すべて ({assigneeCounts.totalCount}件)</option>
-              {currentUser && (
-                <option value="me">
-                  担当者: 自分 ({currentUser.name}) ({assigneeCounts.myCount}件)
-                </option>
-              )}
-              <option value="unassigned">
-                担当者: 未割当 ({assigneeCounts.unassignedCount}件)
-              </option>
-              {users.map((u) => (
-                <option key={u.id} value={String(u.id)}>
-                  担当者: {u.name} ({assigneeCounts.userCountMap[u.id] || 0}件)
-                </option>
-              ))}
-            </select>
+            {isMinimalUi ? (
+              <div className="relative" ref={minimalFilterRef}>
+                {(() => {
+                  const activeCount =
+                    (filterAssignee !== "all" ? 1 : 0) +
+                    (filterType !== "all" ? 1 : 0) +
+                    (filterPriority !== "all" ? 1 : 0);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsMinimalFilterOpen((v) => !v)}
+                        aria-expanded={isMinimalFilterOpen}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[13px] transition-colors cursor-pointer ${
+                          isMinimalFilterOpen || activeCount > 0
+                            ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
+                            : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]"
+                        }`}
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>絞り込み</span>
+                        {activeCount > 0 && (
+                          <span className="text-[11px] px-1.5 rounded bg-[var(--min-accent)] text-[var(--min-accent-fg)] tabular-nums">
+                            {activeCount}
+                          </span>
+                        )}
+                      </button>
 
-            {/* 種別フィルター */}
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value as IssueType | "all")}
-              className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="all">種別: すべて</option>
-              <option value="task">タスク</option>
-              <option value="bug">バグ</option>
-              <option value="request">要望</option>
-              <option value="other">その他</option>
-            </select>
+                      {isMinimalFilterOpen && (
+                        <div className="absolute right-0 top-9 z-30 w-72 rounded bg-[var(--min-surface)] border border-[var(--min-border)] shadow-lg p-3.5 space-y-3 text-xs text-[var(--min-text)]">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium">ボード絞り込み</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFilterAssignee("all");
+                                setFilterType("all");
+                                setFilterPriority("all");
+                              }}
+                              className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                            >
+                              リセット
+                            </button>
+                          </div>
+                          <div className="space-y-2">
+                            <label className="block space-y-1">
+                              <span className="text-[11px] text-[var(--min-text-muted)]">担当者</span>
+                              <select
+                                value={filterAssignee}
+                                onChange={(e) => setFilterAssignee(e.target.value)}
+                                className="w-full px-2 py-1.5 rounded border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                              >
+                                <option value="all">すべて ({assigneeCounts.totalCount})</option>
+                                {currentUser && (
+                                  <option value="me">自分 ({assigneeCounts.myCount})</option>
+                                )}
+                                <option value="unassigned">
+                                  未割当 ({assigneeCounts.unassignedCount})
+                                </option>
+                                {users.map((u) => (
+                                  <option key={u.id} value={String(u.id)}>
+                                    {u.name} ({assigneeCounts.userCountMap[u.id] || 0})
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                              <label className="space-y-1">
+                                <span className="text-[11px] text-[var(--min-text-muted)]">種別</span>
+                                <select
+                                  value={filterType}
+                                  onChange={(e) => setFilterType(e.target.value as IssueType | "all")}
+                                  className="w-full px-2 py-1.5 rounded border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                                >
+                                  <option value="all">すべて</option>
+                                  <option value="task">タスク</option>
+                                  <option value="bug">バグ</option>
+                                  <option value="request">要望</option>
+                                  <option value="other">その他</option>
+                                </select>
+                              </label>
+                              <label className="space-y-1">
+                                <span className="text-[11px] text-[var(--min-text-muted)]">優先度</span>
+                                <select
+                                  value={filterPriority}
+                                  onChange={(e) =>
+                                    setFilterPriority(e.target.value as IssuePriority | "all")
+                                  }
+                                  className="w-full px-2 py-1.5 rounded border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                                >
+                                  <option value="all">すべて</option>
+                                  <option value="high">高</option>
+                                  <option value="medium">中</option>
+                                  <option value="low">低</option>
+                                </select>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
+              <>
+                {/* 担当者フィルター */}
+                <select
+                  value={filterAssignee}
+                  onChange={(e) => setFilterAssignee(e.target.value)}
+                  className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">担当者: すべて ({assigneeCounts.totalCount}件)</option>
+                  {currentUser && (
+                    <option value="me">
+                      担当者: 自分 ({currentUser.name}) ({assigneeCounts.myCount}件)
+                    </option>
+                  )}
+                  <option value="unassigned">
+                    担当者: 未割当 ({assigneeCounts.unassignedCount}件)
+                  </option>
+                  {users.map((u) => (
+                    <option key={u.id} value={String(u.id)}>
+                      担当者: {u.name} ({assigneeCounts.userCountMap[u.id] || 0}件)
+                    </option>
+                  ))}
+                </select>
 
-            {/* 優先度フィルター */}
-            <select
-              value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value as IssuePriority | "all")}
-              className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="all">優先度: すべて</option>
-              <option value="high">高</option>
-              <option value="medium">中</option>
-              <option value="low">低</option>
-            </select>
+                {/* 種別フィルター */}
+                <select
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value as IssueType | "all")}
+                  className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">種別: すべて</option>
+                  <option value="task">タスク</option>
+                  <option value="bug">バグ</option>
+                  <option value="request">要望</option>
+                  <option value="other">その他</option>
+                </select>
+
+                {/* 優先度フィルター */}
+                <select
+                  value={filterPriority}
+                  onChange={(e) => setFilterPriority(e.target.value as IssuePriority | "all")}
+                  className="text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">優先度: すべて</option>
+                  <option value="high">高</option>
+                  <option value="medium">中</option>
+                  <option value="low">低</option>
+                </select>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -445,6 +593,12 @@ export default function BoardView({
         {BOARD_COLUMNS.map((col) => {
           const columnIssues = columnIssuesMap.get(col.status) || [];
           const isOver = dragOverColumn === col.status;
+          const minimalDotColor: Record<IssueStatus, string> = {
+            open: "bg-[#C84B31]",
+            in_progress: "bg-[#D97706]",
+            resolved: "bg-[#2E7D5B]",
+            closed: "bg-[#A8A29E]",
+          };
 
           return (
             <div
@@ -452,31 +606,66 @@ export default function BoardView({
               onDragOver={(e) => handleDragOver(e, col.status)}
               onDragLeave={(e) => handleDragLeave(e, col.status)}
               onDrop={(e) => handleDrop(e, col.status)}
-              className={`flex flex-col bg-slate-50/90 rounded-xl border-t-4 border border-indigo-100/80 md:min-h-[300px] transition-all duration-150 ${
-                col.headerBorder
-              } ${isOver ? "bg-indigo-50/70 ring-2 ring-indigo-500 border-indigo-400" : ""}`}
+              className={
+                isMinimalUi
+                  ? `flex flex-col bg-[var(--min-surface-subtle)] rounded-md border border-[var(--min-border-subtle)] md:min-h-[300px] transition-colors duration-150 ${
+                      isOver ? "border-[var(--min-text-muted)] bg-[var(--min-surface-hover)]" : ""
+                    }`
+                  : `flex flex-col bg-slate-50/90 rounded-xl border-t-4 border border-indigo-100/80 md:min-h-[300px] transition-all duration-150 ${
+                      col.headerBorder
+                    } ${isOver ? "bg-indigo-50/70 ring-2 ring-indigo-500 border-indigo-400" : ""}`
+              }
             >
-              {/* レーンヘッダー（PC・タブレットではスクロール時もツールバー直下に留まりカラム見出しが隠れるのを防止、スマホでは自然にスクロール） */}
-              <div className="flex items-center justify-between p-3 border-b border-slate-200/80 bg-white rounded-t-lg md:sticky md:top-[var(--board-lane-header-top)] md:z-10 shadow-2xs">
+              {/* レーンヘッダー */}
+              <div
+                className={
+                  isMinimalUi
+                    ? "flex items-center justify-between px-3 py-2.5 border-b border-[var(--min-border-subtle)] bg-[var(--min-surface-subtle)] rounded-t-md md:sticky md:top-[var(--board-lane-header-top)] md:z-10"
+                    : "flex items-center justify-between p-3 border-b border-slate-200/80 bg-white rounded-t-lg md:sticky md:top-[var(--board-lane-header-top)] md:z-10 shadow-2xs"
+                }
+              >
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-base text-slate-800">{col.title}</span>
+                  {isMinimalUi && (
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${minimalDotColor[col.status]}`} />
+                  )}
                   <span
-                    className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${col.badgeBg} ${col.badgeText}`}
+                    className={
+                      isMinimalUi
+                        ? "font-medium text-[13px] text-[var(--min-text)]"
+                        : "font-bold text-base text-slate-800"
+                    }
+                  >
+                    {col.title}
+                  </span>
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "text-xs text-[var(--min-text-subtle)] tabular-nums"
+                        : `text-xs font-bold px-2.5 py-0.5 rounded-full ${col.badgeBg} ${col.badgeText}`
+                    }
                   >
                     {columnIssues.length}
                   </span>
                 </div>
               </div>
 
-              {/* カード一覧（スマホでは画面全体で自然にスクロールできるよう内部スクロール・高さ制限を解除、PC・タブレットでは列別スクロール） */}
-              <div className="p-2.5 space-y-2.5 flex-1 md:overflow-y-auto md:overscroll-y-contain md:max-h-[var(--board-lane-list-max-h)]">
+              {/* カード一覧 */}
+              <div className="p-2 space-y-2 flex-1 md:overflow-y-auto md:overscroll-y-contain md:max-h-[var(--board-lane-list-max-h)]">
                 {columnIssues.length === 0 ? (
                   <div
-                    className={`h-28 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-3 text-center transition-colors ${
-                      isOver
-                        ? "border-indigo-400 bg-indigo-100/30 text-indigo-700"
-                        : "border-slate-300 text-slate-400"
-                    }`}
+                    className={
+                      isMinimalUi
+                        ? `h-24 border border-dashed rounded-md flex flex-col items-center justify-center p-3 text-center transition-colors ${
+                            isOver
+                              ? "border-[var(--min-text-muted)] text-[var(--min-text)]"
+                              : "border-[var(--min-border)] text-[var(--min-text-subtle)]"
+                          }`
+                        : `h-28 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-3 text-center transition-colors ${
+                            isOver
+                              ? "border-indigo-400 bg-indigo-100/30 text-indigo-700"
+                              : "border-slate-300 text-slate-400"
+                          }`
+                    }
                   >
                     <p className="text-sm">
                       {isOver ? "ここにドロップして移動" : "課題はありません"}

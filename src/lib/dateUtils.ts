@@ -12,7 +12,7 @@ export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
   hour12: false,
   activityTimeStyle: "both",
   timeOffsetMinutes: 0,
-  theme: "cosmic",
+  theme: "minimal-light",
   weekStart: "monday",
   showHolidays: true,
   announcementEnabled: false,

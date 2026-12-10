@@ -128,7 +128,7 @@ export default function IssueEditFormSection({
             value={editTitle}
             onChange={(e) => onChangeEditTitle(e.target.value)}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-base font-bold focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-            placeholder="2〜3日で完了できる件名"
+            placeholder="件名を入力"
           />
         </div>
 
@@ -264,11 +264,20 @@ export default function IssueEditFormSection({
               className="w-full bg-white border border-slate-300 rounded px-2 py-1.5 focus:ring-2 focus:ring-indigo-500"
             >
               <option value="">親課題なし</option>
-              {availableParents.map((p) => (
-                <option key={p.id} value={String(p.id)}>
-                  [{p.issue_key}] {p.title}
-                </option>
-              ))}
+              {availableParents
+                .filter(
+                  (p) => p.status !== "closed" || String(p.id) === String(editParentId)
+                )
+                .map((p) => {
+                // ネイティブプルダウンが横長に広がりすぎないよう件名を省略
+                const shortTitle =
+                  p.title.length > 28 ? `${p.title.slice(0, 28)}…` : p.title;
+                return (
+                  <option key={p.id} value={String(p.id)} title={`[${p.issue_key}] ${p.title}`}>
+                    [{p.issue_key}] {shortTitle}
+                  </option>
+                );
+              })}
             </select>
           </div>
         </div>
@@ -436,12 +445,22 @@ export default function IssueEditFormSection({
         >
           <option value="">親課題なし（単独課題）</option>
           {availableParents
-            .filter((p) => !p.parent_id && p.id !== issueId)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                [{p.issue_key}] {p.title}
-              </option>
-            ))}
+            .filter(
+              (p) =>
+                !p.parent_id &&
+                p.id !== issueId &&
+                (p.status !== "closed" || String(p.id) === String(editParentId))
+            )
+            .map((p) => {
+              // ネイティブプルダウンが横長に広がりすぎないよう件名を省略
+              const shortTitle =
+                p.title.length > 28 ? `${p.title.slice(0, 28)}…` : p.title;
+              return (
+                <option key={p.id} value={p.id} title={`[${p.issue_key}] ${p.title}`}>
+                  [{p.issue_key}] {shortTitle}
+                </option>
+              );
+            })}
         </select>
       </div>
 

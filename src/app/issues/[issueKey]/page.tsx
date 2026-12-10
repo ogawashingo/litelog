@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, AlertCircle, Archive } from "lucide-react";
 import Header from "@/components/Header";
+import MinimalSidebar from "@/components/MinimalSidebar";
 import CreateIssueModal from "@/components/CreateIssueModal";
 import BackupModal from "@/components/BackupModal";
 import CompleteIssueModal from "@/components/CompleteIssueModal";
@@ -23,7 +24,7 @@ import IssueDetailModalsBundle from "@/components/issue-detail/IssueDetailModals
 export default function IssueDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { users, currentUser, refreshUsers, settings } = useUser();
+  const { users, currentUser, refreshUsers, settings, isMinimalUi } = useUser();
   const issueKeyParam = (params?.issueKey as string) || "";
 
   // 課題・ページ固有State
@@ -96,30 +97,63 @@ export default function IssueDetailPage() {
   const isProjectArchived = isArchivedProject(issue) || isArchivedProject(currentProject);
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col font-sans">
-      {/* 共通ヘッダー */}
-      <Header
-        projects={projects}
-        selectedProjectId={issue?.project_id || null}
-        onSelectProject={(id) => {
-          setStoredProjectId(id);
-          if (!id) {
-            router.push("/");
-          } else {
-            const found = projects.find((p) => p.id === id);
-            if (found) {
-              router.push(`/board/${encodeURIComponent(found.key)}`);
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-bg)] text-[var(--min-text)] flex flex-col md:flex-row font-sans"
+          : "min-h-screen bg-transparent flex flex-col font-sans"
+      }
+    >
+      {/* ナビゲーション：新UIは左サイドバー、現行UIは共通ヘッダー */}
+      {isMinimalUi ? (
+        <MinimalSidebar
+          activeNav="issue"
+          projects={projects}
+          selectedProjectId={issue?.project_id || null}
+          onSelectProject={(id) => {
+            setStoredProjectId(id);
+            if (!id) {
+              router.push("/");
+            } else {
+              router.push(`/?projectId=${id}`);
             }
-          }
-        }}
-        onOpenCreateIssue={() => {
-          setCreateIssueDefaultParentId(null);
-          setIsCreateIssueOpen(true);
-        }}
-        onOpenBackup={() => setIsBackupOpen(true)}
-      />
+          }}
+          onOpenCreateIssue={() => {
+            setCreateIssueDefaultParentId(null);
+            setIsCreateIssueOpen(true);
+          }}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      ) : (
+        <Header
+          projects={projects}
+          selectedProjectId={issue?.project_id || null}
+          onSelectProject={(id) => {
+            setStoredProjectId(id);
+            if (!id) {
+              router.push("/");
+            } else {
+              const found = projects.find((p) => p.id === id);
+              if (found) {
+                router.push(`/board/${encodeURIComponent(found.key)}`);
+              }
+            }
+          }}
+          onOpenCreateIssue={() => {
+            setCreateIssueDefaultParentId(null);
+            setIsCreateIssueOpen(true);
+          }}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      )}
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-3 sm:py-4 space-y-3">
+      <main
+        className={
+          isMinimalUi
+            ? "flex-1 min-w-0 max-w-4xl w-full mx-auto px-4 sm:px-8 py-5 space-y-4"
+            : "flex-1 max-w-5xl w-full mx-auto px-4 py-3 sm:py-4 space-y-3"
+        }
+      >
         {/* アーカイブ済みプロジェクトのリードオンリー注意バナー */}
         {!isLoading && issue && isProjectArchived && (
           <div className="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl shadow-xs flex items-center gap-2.5 text-xs font-semibold animate-in fade-in duration-150">
@@ -164,11 +198,29 @@ export default function IssueDetailPage() {
 
         {/* 課題詳細本体 */}
         {!isLoading && issue && (
-          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-            {/* 詳細カードヘッダー（スクロール時にも画面上部に追従固定） */}
-            <div className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 shadow-2xs">
+          <div
+            className={
+              isMinimalUi
+                ? "bg-transparent"
+                : "bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden"
+            }
+          >
+            {/* 詳細ヘッダー（新UIではフラット＆ヘアライン） */}
+            <div
+              className={
+                isMinimalUi
+                  ? "sticky top-0 z-20 bg-[var(--min-bg)] border-b border-[var(--min-border)]"
+                  : "sticky top-0 z-20 bg-slate-50 border-b border-slate-200 shadow-2xs"
+              }
+            >
               {/* 上段: メタバッジ・キー・操作アクション */}
-              <div className="px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60">
+              <div
+                className={
+                  isMinimalUi
+                    ? "px-0 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--min-border-subtle)]"
+                    : "px-4 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60"
+                }
+              >
                 <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                   <TypeBadge
                     type={ctrl.isEditing ? ctrl.editType : issue.issue_type}
@@ -256,7 +308,7 @@ export default function IssueDetailPage() {
             </div>
 
             {/* 詳細コンテンツ */}
-            <div className="p-4 sm:px-5 sm:py-4 space-y-4">
+            <div className={isMinimalUi ? "px-0 py-5 space-y-5" : "p-4 sm:px-5 sm:py-4 space-y-4"}>
               <IssueDetailBodySections
                 variant="page"
                 issue={issue}

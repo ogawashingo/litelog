@@ -20,10 +20,10 @@ export default function BackupManagementSection({
   onOpenBackup,
 }: BackupManagementSectionProps) {
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col justify-between space-y-4">
+    <section className="bg-white rounded-xl shadow-xs border border-indigo-100/80 p-5 flex flex-col justify-between space-y-4">
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Database className="w-5 h-5 text-indigo-600" />
+          <Database className="admin-heading-icon w-5 h-5 text-indigo-600" />
           <h3 className="font-bold text-slate-800 text-base">
             データバックアップ ＆ 復元
           </h3>
@@ -56,11 +56,10 @@ export default function BackupManagementSection({
           }
           onOpenBackup();
         }}
-        className="w-full py-2.5 px-4 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
+        className="w-full py-2.5 px-4 rounded-md border border-[var(--min-border)] bg-transparent hover:bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
       >
-        <Database className="w-4 h-4 text-indigo-700" />
         <span>バックアップ・復元モーダルを開く</span>
       </button>
-    </div>
+    </section>
   );
 }

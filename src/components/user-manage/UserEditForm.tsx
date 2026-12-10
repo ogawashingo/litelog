@@ -4,7 +4,6 @@
 import React from "react";
 import { Trash2, Check, Shield, Crown, ClipboardCheck, Mail } from "lucide-react";
 import { User, Project, WeekStartDay, UserRoleType, isAdminUser } from "@/types";
-import { getUserInitials } from "@/lib/userUtils";
 import AvatarColorPicker from "../AvatarColorPicker";
 import ProjectSelector from "./ProjectSelector";
 
@@ -83,14 +82,7 @@ export default function UserEditForm({
     <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
       {/* 編集ヘッダー: 編集対象のアカウント情報を目立つ形で明示 */}
       <div className="flex items-center justify-between pb-3.5 border-b border-slate-200">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            style={{ backgroundColor: editColor || "#4f46e5" }}
-            className="w-10 h-10 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs"
-          >
-            {getUserInitials(editName)}
-          </div>
-          <div className="min-w-0">
+        <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-sm font-bold text-slate-800 truncate">
                 {editName || "メンバー"} を編集中
@@ -111,7 +103,6 @@ export default function UserEditForm({
             <p className="text-[11px] text-slate-500 mt-0.5">
               所属プロジェクト（参加・脱退）、権限ロール、表示設定を変更して「保存」を押してください
             </p>
-          </div>
         </div>
 
         <button

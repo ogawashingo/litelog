@@ -6,6 +6,7 @@ import Link from "next/link";
 import { GitBranch, Plus } from "lucide-react";
 import { Issue, IssueType, User } from "@/types";
 import { TypeBadge, StatusBadge } from "@/components/IssueBadge";
+import { useUser } from "@/components/UserContext";
 import { formatDueDateDisplay } from "@/lib/dateUtils";
 
 interface IssueChildSectionProps {
@@ -49,6 +50,7 @@ export default function IssueChildSection({
   onSwitchIssue,
   onOpenDetailedChildCreate,
 }: IssueChildSectionProps) {
+  const { isMinimalUi } = useUser();
   const isModal = variant === "modal";
 
   return (
@@ -62,17 +64,17 @@ export default function IssueChildSection({
       <div className="flex items-center justify-between">
         {isModal ? (
           <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+            {!isMinimalUi && <GitBranch className="w-3.5 h-3.5 text-indigo-600" />}
             <span>子課題 ({childrenIssues.length})</span>
           </h4>
         ) : (
           <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <GitBranch className="w-3.5 h-3.5 text-indigo-600" />
+            {!isMinimalUi && <GitBranch className="w-3.5 h-3.5 text-indigo-600" />}
             <span>子課題 ({childrenIssues.length})</span>
           </h3>
         )}
         <div className="flex items-center gap-2">
-          {isModal && childrenIssues.length > 0 && !isAddingChild && (
+          {!isMinimalUi && isModal && childrenIssues.length > 0 && !isAddingChild && (
             <span className="text-[11px] text-slate-400">クリックで子課題を開く</span>
           )}
           {!isProjectArchived && !isAddingChild && (
@@ -95,7 +97,13 @@ export default function IssueChildSection({
       {/* 子課題一覧 */}
       {childrenIssues.length > 0 && (
         isModal ? (
-          <div className="bg-slate-50 border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden">
+          <div
+            className={
+              isMinimalUi
+                ? "border-t border-b border-[var(--min-border)] divide-y divide-[var(--min-border-subtle)]"
+                : "bg-slate-50 border border-slate-200 rounded-lg divide-y divide-slate-200 overflow-hidden"
+            }
+          >
             {childrenIssues.map((child) => (
               <div
                 key={child.id}
@@ -108,11 +116,17 @@ export default function IssueChildSection({
                     onSwitchIssue?.(child);
                   }
                 }}
-                className="px-3 py-2 flex items-center justify-between text-xs hover:bg-indigo-50/70 transition-colors cursor-pointer group select-none"
+                className={
+                  isMinimalUi
+                    ? "px-1 py-2 flex items-center justify-between gap-2 text-xs hover:bg-[var(--min-surface-subtle)] transition-colors cursor-pointer group select-none"
+                    : "px-3 py-2 flex items-center justify-between text-xs hover:bg-indigo-50/70 transition-colors cursor-pointer group select-none"
+                }
                 title={`子課題 [${child.issue_key}] を開く`}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <TypeBadge type={child.issue_type} showLabel={false} />
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className={isMinimalUi ? "w-10 shrink-0" : "shrink-0"}>
+                    <TypeBadge type={child.issue_type} showLabel={false} />
+                  </span>
                   <a
                     href={`/issues/${child.issue_key}`}
                     onClick={(e) => {
@@ -122,52 +136,120 @@ export default function IssueChildSection({
                         onSwitchIssue?.(child);
                       }
                     }}
-                    className="font-bold text-indigo-700 group-hover:text-indigo-900 group-hover:underline shrink-0"
+                    className={
+                      isMinimalUi
+                        ? "font-mono text-[11px] text-[var(--min-text-muted)] group-hover:text-[var(--min-text)] group-hover:underline w-20 shrink-0 truncate"
+                        : "font-bold text-indigo-700 group-hover:text-indigo-900 group-hover:underline shrink-0"
+                    }
                   >
                     {child.issue_key}
                   </a>
-                  <span className="text-slate-800 group-hover:text-slate-900 truncate font-medium">
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "text-[var(--min-text)] truncate font-normal"
+                        : "text-slate-800 group-hover:text-slate-900 truncate font-medium"
+                    }
+                  >
                     {child.title}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {child.assignee_name && (
-                    <span className="text-[11px] text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
-                      {child.assignee_name}
-                    </span>
-                  )}
-                  <StatusBadge status={child.status} />
-                  {child.due_date && (
-                    <span className="text-[11px] text-slate-500 font-mono">{formatDueDateDisplay(child.due_date)}</span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {isMinimalUi ? (
+                    <>
+                      <span className="hidden sm:inline-block text-[11px] text-[var(--min-text-muted)] w-20 text-right truncate">
+                        {child.assignee_name || "—"}
+                      </span>
+                      <span className="w-16 shrink-0">
+                        <StatusBadge status={child.status} />
+                      </span>
+                      <span className="hidden md:inline-block text-[11px] text-[var(--min-text-subtle)] font-mono tabular-nums w-20 text-right">
+                        {child.due_date ? formatDueDateDisplay(child.due_date) : "—"}
+                      </span>
+                      <span className="w-4 shrink-0" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      {child.assignee_name && (
+                        <span className="text-[11px] text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                          {child.assignee_name}
+                        </span>
+                      )}
+                      <StatusBadge status={child.status} />
+                      {child.due_date && (
+                        <span className="text-[11px] text-slate-500 font-mono">{formatDueDateDisplay(child.due_date)}</span>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs">
+          <div
+            className={
+              isMinimalUi
+                ? "border-t border-b border-[var(--min-border)] divide-y divide-[var(--min-border-subtle)] text-xs"
+                : "divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden text-xs"
+            }
+          >
             {childrenIssues.map((child) => (
               <Link
                 key={child.id}
                 href={`/issues/${child.issue_key}`}
-                className="px-3 py-2 bg-white hover:bg-indigo-50/60 flex items-center justify-between gap-3 transition-colors group cursor-pointer block"
+                className={
+                  isMinimalUi
+                    ? "px-1 py-2 hover:bg-[var(--min-surface-subtle)] flex items-center justify-between gap-2 transition-colors group cursor-pointer"
+                    : "px-3 py-2 bg-white hover:bg-indigo-50/60 flex items-center justify-between gap-3 transition-colors group cursor-pointer block"
+                }
                 title={`子課題 [${child.issue_key}] を開く`}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <TypeBadge type={child.issue_type} />
-                  <span className="font-mono font-bold text-indigo-600 group-hover:underline shrink-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className={isMinimalUi ? "w-10 shrink-0" : "shrink-0"}>
+                    <TypeBadge type={child.issue_type} />
+                  </span>
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "font-mono text-[11px] text-[var(--min-text-muted)] group-hover:text-[var(--min-text)] group-hover:underline w-20 shrink-0 truncate"
+                        : "font-mono font-bold text-indigo-600 group-hover:underline shrink-0"
+                    }
+                  >
                     {child.issue_key}
                   </span>
-                  <span className="text-slate-800 group-hover:text-indigo-600 font-medium truncate">
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "text-[var(--min-text)] font-normal truncate"
+                        : "text-slate-800 group-hover:text-indigo-600 font-medium truncate"
+                    }
+                  >
                     {child.title}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <StatusBadge status={child.status} />
-                  {child.assignee_name && (
-                    <span className="text-slate-500">
-                      {child.assignee_name}
-                    </span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {isMinimalUi ? (
+                    <>
+                      <span className="hidden sm:inline-block text-[11px] text-[var(--min-text-muted)] w-20 text-right truncate">
+                        {child.assignee_name || "—"}
+                      </span>
+                      <span className="w-16 shrink-0">
+                        <StatusBadge status={child.status} />
+                      </span>
+                      <span className="hidden md:inline-block text-[11px] text-[var(--min-text-subtle)] font-mono tabular-nums w-20 text-right">
+                        {child.due_date ? formatDueDateDisplay(child.due_date) : "—"}
+                      </span>
+                      <span className="w-4 shrink-0" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <StatusBadge status={child.status} />
+                      {child.assignee_name && (
+                        <span className="text-slate-500">
+                          {child.assignee_name}
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
               </Link>

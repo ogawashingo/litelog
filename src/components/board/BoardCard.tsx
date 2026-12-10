@@ -1,7 +1,8 @@
 // かんばんボードの単一課題カードコンポーネント
 "use client";
 
-import React from "react";
+import React, { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   AlertTriangle,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { Issue, User } from "@/types";
 import { PriorityBadge, ResolutionBadge, TypeBadge } from "@/components/IssueBadge";
+import { useUser } from "@/components/UserContext";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
 import RelatedIssuesBadge from "@/components/RelatedIssuesBadge";
 import { getUserInitials } from "@/lib/userUtils";
@@ -48,7 +50,39 @@ export default function BoardCard({
   onSelectIssue,
   onTogglePin,
 }: BoardCardProps) {
+  const { isMinimalUi } = useUser();
   const isClosed = issue.status === "closed";
+
+  // 長い件名のホバー全文プレビュー用ステート（2行を超えて省略されている場合のみ表示）
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [titleTooltipPos, setTitleTooltipPos] = useState<{
+    top: number;
+    left: number;
+    placedBottom: boolean;
+  } | null>(null);
+
+  const handleTitleMouseEnter = () => {
+    const el = titleRef.current;
+    if (!el) return;
+    // 2行以内に収まって省略されていない件名には吹き出しを出さない
+    if (el.scrollHeight <= el.clientHeight + 1) return;
+    const rect = el.getBoundingClientRect();
+    const tooltipWidth = 300;
+    const placedBottom = rect.top < 120;
+    let left = rect.left;
+    if (left + tooltipWidth > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - tooltipWidth - 12);
+    }
+    setTitleTooltipPos({
+      top: placedBottom ? rect.bottom + 6 : rect.top - 6,
+      left,
+      placedBottom,
+    });
+  };
+
+  const handleTitleMouseLeave = () => {
+    setTitleTooltipPos(null);
+  };
   const isPinned = !isClosed && Boolean(issue.is_pinned);
   const isPinningThis = pinningIssueId === issue.id;
   const dueInfo = getBoardDueInfo(issue.due_date, isClosed);
@@ -63,8 +97,10 @@ export default function BoardCard({
   const isChild = Boolean(issue.parent_id);
   const parentIssue = issue.parent_id ? parentMap.get(issue.parent_id) : null;
 
-  // カードの背景色・枠線
-  const cardStyleClass = isPinned
+  // カードの背景色・枠線（新UIでは色塗り・影を廃したフラット＆シャープカード）
+  const cardStyleClass = isMinimalUi
+    ? "bg-[var(--min-surface)] border-[var(--min-border)]"
+    : isPinned
     ? "bg-amber-50/45 border-amber-300/90 ring-1 ring-amber-200/70"
     : isParent && hasUnclosedChildren
     ? "bg-indigo-50/25 border-indigo-200/90 shadow-indigo-50/50"
@@ -76,9 +112,13 @@ export default function BoardCard({
       onDragStart={(e) => !isArchived && onDragStart(e, issue.id)}
       onDragEnd={onDragEnd}
       onClick={() => onSelectIssue(issue)}
-      className={`rounded-xl p-3 border shadow-xs hover:shadow-md transition-all ${
+      className={`${
+        isMinimalUi
+          ? "rounded-md p-3 border transition-colors hover:border-[var(--min-text-muted)]"
+          : "rounded-xl p-3 border shadow-xs hover:shadow-md transition-all hover:border-indigo-400"
+      } ${
         isArchived ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
-      } hover:border-indigo-400 group relative ${cardStyleClass} ${
+      } group relative ${cardStyleClass} ${
         isDragging ? "opacity-40 scale-95 border-indigo-500 shadow-lg" : ""
       }`}
     >
@@ -189,39 +229,84 @@ export default function BoardCard({
         </div>
       </div>
 
-      {/* カード件名 */}
-      <h4 className="text-sm font-semibold text-slate-800 line-clamp-2 leading-snug mb-2 group-hover:text-indigo-900 transition-colors">
+      {/* カード件名（2行で省略された場合のみホバーで即座に件名全文の吹き出しを表示） */}
+      <h4
+        ref={titleRef}
+        onMouseEnter={handleTitleMouseEnter}
+        onMouseLeave={handleTitleMouseLeave}
+        className={`text-sm line-clamp-2 leading-snug mb-2 transition-colors ${
+          isMinimalUi
+            ? "font-medium text-[var(--min-text)]"
+            : "font-semibold text-slate-800 group-hover:text-indigo-900"
+        }`}
+      >
         {issue.title}
       </h4>
 
+      {titleTooltipPos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              top: titleTooltipPos.top,
+              left: titleTooltipPos.left,
+              transform: titleTooltipPos.placedBottom ? "none" : "translateY(-100%)",
+            }}
+            className={`fixed z-[100] w-[300px] max-w-[calc(100vw-24px)] p-2.5 rounded-lg shadow-xl border text-xs leading-relaxed break-words pointer-events-none ${
+              isMinimalUi
+                ? "bg-[var(--min-surface)] border-[var(--min-border)] text-[var(--min-text)]"
+                : "bg-white border-slate-200 text-slate-800"
+            }`}
+          >
+            {issue.title}
+          </div>,
+          document.body
+        )}
+
       {/* カード下部: 期限日・担当者アバター */}
       <div className="flex items-center justify-between gap-1.5 text-xs pt-2 border-t border-slate-100 text-slate-500">
-        {/* 期限日 ＆ コメントバッジ */}
+        {/* 期限日 ＆ コメントバッジ（新UIではカレンダー・警告アイコンを撤廃しテキストのみ） */}
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           {dueInfo ? (
             <span
-              className={`flex items-center gap-1 shrink-0 ${dueInfo.color}`}
+              className={`flex items-center gap-1 shrink-0 ${
+                isMinimalUi
+                  ? dueInfo.isOverdue
+                    ? "text-[var(--min-danger)] font-medium font-mono tabular-nums"
+                    : dueInfo.isToday
+                    ? "text-[var(--min-warning)] font-medium font-mono tabular-nums"
+                    : "text-[var(--min-text-muted)] font-mono tabular-nums"
+                  : dueInfo.color
+              }`}
               title={dueInfo.fullDate}
             >
-              {dueInfo.isOverdue ? (
-                <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-              ) : dueInfo.isToday ? (
-                <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              ) : (
-                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              )}
+              {!isMinimalUi &&
+                (dueInfo.isOverdue ? (
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                ) : dueInfo.isToday ? (
+                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                ) : (
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                ))}
               <span className="whitespace-nowrap">{dueInfo.label}</span>
             </span>
           ) : issue.status === "in_progress" ? (
             <span
-              className="flex items-center gap-1 shrink-0 text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-dashed border-orange-300 whitespace-nowrap"
+              className={
+                isMinimalUi
+                  ? "text-xs text-[var(--min-warning)] shrink-0 whitespace-nowrap"
+                  : "flex items-center gap-1 shrink-0 text-orange-700 font-semibold bg-orange-50 px-1.5 py-0.5 rounded border border-dashed border-orange-300 whitespace-nowrap"
+              }
               title="処理中の課題に期限日が未設定です（設定を推奨）"
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+              {!isMinimalUi && <AlertTriangle className="w-3.5 h-3.5 text-orange-600 shrink-0" />}
               <span>期限日なし</span>
             </span>
           ) : (
-            <span className="text-slate-400 text-xs shrink-0 whitespace-nowrap">期限日なし</span>
+            <span className="text-slate-400 text-xs shrink-0 whitespace-nowrap">
+              {isMinimalUi ? "—" : "期限日なし"}
+            </span>
           )}
 
           {/* コメント件数バッジ ＆ ホバープレビュー */}
@@ -269,24 +354,32 @@ export default function BoardCard({
           )}
         </div>
 
-        {/* 担当者アイコン・表示名 */}
+        {/* 担当者表示（新UIでは丸アイコンを撤廃し、名前テキストのみ） */}
         <div
           className="flex items-center gap-1 shrink-0 ml-auto"
           title={issue.assignee_name ? `担当者: ${issue.assignee_name}` : "担当者: 未割当"}
         >
-          <div
-            style={{
-              backgroundColor: issue.assignee_id
-                ? issue.assignee_color || "#4f46e5"
-                : "#cbd5e1",
-            }}
-            className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shadow-2xs shrink-0"
-          >
-            {getUserInitials(issue.assignee_name)}
-          </div>
-          <span className="text-xs text-slate-600 font-medium max-w-[65px] truncate hidden 2xl:inline">
-            {issue.assignee_name || "未割当"}
-          </span>
+          {isMinimalUi ? (
+            <span className="text-xs text-[var(--min-text-muted)] max-w-[96px] truncate">
+              {issue.assignee_name || "未割当"}
+            </span>
+          ) : (
+            <>
+              <div
+                style={{
+                  backgroundColor: issue.assignee_id
+                    ? issue.assignee_color || "#4f46e5"
+                    : "#cbd5e1",
+                }}
+                className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shadow-2xs shrink-0"
+              >
+                {getUserInitials(issue.assignee_name)}
+              </div>
+              <span className="text-xs text-slate-600 font-medium max-w-[65px] truncate hidden 2xl:inline">
+                {issue.assignee_name || "未割当"}
+              </span>
+            </>
+          )}
         </div>
       </div>
     </div>

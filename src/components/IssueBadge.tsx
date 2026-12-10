@@ -4,6 +4,7 @@
 import React from "react";
 import { CheckSquare, Bug, Sparkles, HelpCircle, ArrowUp, ArrowRight, ArrowDown, ChevronDown } from "lucide-react";
 import { IssueType, IssueStatus, IssuePriority, IssueResolution } from "@/types";
+import { useUser } from "./UserContext";
 
 // 種別情報マッピング（オリジナル・コズミックカラーパレット）
 export const ISSUE_TYPE_CONFIG: Record<
@@ -101,10 +102,35 @@ export function TypeBadge({
   onChange?: (nextType: IssueType) => void;
   disabled?: boolean;
 }) {
+  const { isMinimalUi } = useUser();
   const config = ISSUE_TYPE_CONFIG[type] || ISSUE_TYPE_CONFIG.task;
   const Icon = config.icon;
 
   if (onChange && !disabled && showLabel) {
+    if (isMinimalUi) {
+      return (
+        <div
+          className="relative inline-flex items-center whitespace-nowrap shrink-0 rounded text-xs font-medium bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] border border-[var(--min-border)] transition-colors hover:text-[var(--min-text)]"
+          title={`種別: ${config.label}（クリックして変更）`}
+        >
+          <select
+            name="issueType"
+            aria-label="課題の種別"
+            value={type}
+            onChange={(e) => onChange(e.target.value as IssueType)}
+            onClick={(e) => e.stopPropagation()}
+            className="compact-select type-badge-select appearance-none bg-transparent text-inherit text-xs font-medium pl-2 pr-5 py-0.5 cursor-pointer rounded focus:outline-hidden"
+          >
+            <option value="task">タスク</option>
+            <option value="bug">バグ</option>
+            <option value="request">要望</option>
+            <option value="other">その他</option>
+          </select>
+          <ChevronDown className="w-3 h-3 right-1.5 absolute shrink-0 pointer-events-none opacity-60" />
+        </div>
+      );
+    }
+
     return (
       <div
         className={`relative inline-flex items-center whitespace-nowrap shrink-0 rounded-md text-xs font-semibold ${config.bg} ${config.text} shadow-2xs transition-opacity hover:opacity-95`}
@@ -137,6 +163,17 @@ export function TypeBadge({
     );
   }
 
+  if (isMinimalUi) {
+    return (
+      <span
+        className="inline-flex items-center whitespace-nowrap shrink-0 text-[11px] font-normal text-[var(--min-text-muted)]"
+        title={config.label}
+      >
+        {config.label}
+      </span>
+    );
+  }
+
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
@@ -150,9 +187,26 @@ export function TypeBadge({
   );
 }
 
-// ステータスバッジ（高さをh-6・最小幅を統一して一覧表示での視認性を確保）
+// ステータスバッジ（新UIでは丸ピル枠を廃し、極小の4色ドット＋フラットテキストに統一）
 export function StatusBadge({ status }: { status: IssueStatus }) {
+  const { isMinimalUi } = useUser();
   const config = ISSUE_STATUS_CONFIG[status] || ISSUE_STATUS_CONFIG.open;
+
+  if (isMinimalUi) {
+    const dotColor: Record<IssueStatus, string> = {
+      open: "bg-[#C84B31]",
+      in_progress: "bg-[#D97706]",
+      resolved: "bg-[#2E7D5B]",
+      closed: "bg-[#A8A29E]",
+    };
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-xs font-medium text-[var(--min-text)]">
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor[status] || dotColor.open}`} />
+        <span>{config.label}</span>
+      </span>
+    );
+  }
+
   return (
     <span
       className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 h-6 min-w-[4.5rem] px-2.5 rounded-full text-xs leading-none font-semibold border ${config.bg} ${config.text} ${config.border}`}
@@ -164,8 +218,22 @@ export function StatusBadge({ status }: { status: IssueStatus }) {
 
 // 優先度バッジ
 export function PriorityBadge({ priority }: { priority: IssuePriority }) {
+  const { isMinimalUi } = useUser();
   const config = ISSUE_PRIORITY_CONFIG[priority] || ISSUE_PRIORITY_CONFIG.medium;
   const Icon = config.icon;
+  if (isMinimalUi) {
+    return (
+      <span
+        className={`inline-flex items-center whitespace-nowrap shrink-0 text-xs ${
+          priority === "high"
+            ? "text-[var(--min-danger)] font-semibold"
+            : "text-[var(--min-text-muted)] font-normal"
+        }`}
+      >
+        {config.label}
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 text-xs ${config.text}`}>
       <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -211,7 +279,7 @@ export const ISSUE_RESOLUTION_CONFIG: Record<
   },
 };
 
-// 完了理由バッジ
+// 完了理由バッジ（ライト・ダーク両対応の落ち着いたフラット表示）
 export function ResolutionBadge({
   resolution,
   className = "",
@@ -224,7 +292,7 @@ export function ResolutionBadge({
   if (!config) return null;
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap shrink-0 px-2 py-0.5 rounded text-xs font-medium border ${config.bg} ${config.text} ${config.border} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap shrink-0 px-1.5 py-0.5 rounded text-[11px] font-medium border bg-[var(--min-surface-subtle)] text-[var(--min-text-muted)] border-[var(--min-border)] ${className}`}
       title={`完了理由: ${config.label}`}
     >
       {config.label}

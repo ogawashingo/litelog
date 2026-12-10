@@ -31,7 +31,7 @@ export default function IssueDetailModal({
   onDeleted,
   onSelectIssue,
 }: IssueDetailModalProps) {
-  const { users, currentUser, refreshUsers, settings } = useUser();
+  const { users, currentUser, refreshUsers, settings, isMinimalUi } = useUser();
 
   // モーダル内部で最新の課題状態を保持（保存・即時変更時に即座に反映）
   const [currentIssue, setCurrentIssue] = useState<Issue | null>(issue);
@@ -235,11 +235,21 @@ export default function IssueDetailModal({
       onClick={onClose}
     >
       <div
-        className="bg-white sm:rounded-xl shadow-2xl border border-gray-200 w-full max-w-full sm:max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
+        className={
+          isMinimalUi
+            ? "bg-[var(--min-surface)] sm:rounded-lg shadow-2xl border border-[var(--min-border)] w-full max-w-full sm:max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
+            : "bg-white sm:rounded-xl shadow-2xl border border-gray-200 w-full max-w-full sm:max-w-4xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
+        }
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ヘッダー（スマホでは上段に「戻る・種別・課題ID・✕」、下段に操作アクションを配置し課題IDの見切れを防止） */}
-        <div className="bg-gray-100 border-b border-gray-200 px-3 sm:px-6 py-2 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between shrink-0 gap-1.5 sm:gap-2 max-w-full overflow-hidden">
+        {/* ヘッダー（新UI時はフラットな白／ダーク背景＆「…」メニューが切れないよう overflow-visible） */}
+        <div
+          className={
+            isMinimalUi
+              ? "bg-[var(--min-surface)] border-b border-[var(--min-border)] px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between shrink-0 gap-1.5 sm:gap-2 max-w-full overflow-visible relative z-30"
+              : "bg-gray-100 border-b border-gray-200 px-3 sm:px-6 py-2 sm:py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between shrink-0 gap-1.5 sm:gap-2 max-w-full overflow-hidden"
+          }
+        >
           {/* 上段（PCでは左側）: モバイル用「戻る」ボタン ＆ 種別・キー・プロジェクト名 ＆ モバイル用閉じる✕ボタン */}
           <div className="flex items-center justify-between gap-2 min-w-0 sm:flex-1">
             <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 flex-wrap sm:flex-nowrap">
@@ -273,7 +283,13 @@ export default function IssueDetailModal({
                 {activeIssue.issue_key}
               </span>
               {activeIssue.project_name && (
-                <span className="hidden sm:inline-block text-xs bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 truncate max-w-[160px] md:max-w-none">
+                <span
+                  className={
+                    isMinimalUi
+                      ? "hidden sm:inline-block text-xs text-[var(--min-text-muted)] truncate max-w-[160px] md:max-w-none"
+                      : "hidden sm:inline-block text-xs bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-600 truncate max-w-[160px] md:max-w-none"
+                  }
+                >
                   {activeIssue.project_name}
                 </span>
               )}

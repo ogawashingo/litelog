@@ -5,6 +5,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { usePathname, useRouter } from "next/navigation";
 import { User, SystemSettings, ThemeId, WeekStartDay } from "@/types";
 import { DEFAULT_SYSTEM_SETTINGS } from "@/lib/dateUtils";
+import { isMinimalTheme } from "@/lib/themeConfig";
 import UserManageModal from "./UserManageModal";
 import PasswordChangeModal from "./PasswordChangeModal";
 
@@ -38,6 +39,9 @@ interface UserContextValue {
   previewTheme: ThemeId | null;
   setPreviewTheme: (theme: ThemeId | null) => void;
   currentTheme: ThemeId;
+  isMinimalUi: boolean;
+  switchThemeQuick: (nextTheme: ThemeId) => Promise<void>;
+  getLastClassicTheme: () => ThemeId;
 }
 
 const UserContext = createContext<UserContextValue>({
@@ -62,11 +66,15 @@ const UserContext = createContext<UserContextValue>({
   updateSettings: async () => DEFAULT_SYSTEM_SETTINGS,
   previewTheme: null,
   setPreviewTheme: () => {},
-  currentTheme: "cosmic",
+  currentTheme: "minimal-light",
+  isMinimalUi: true,
+  switchThemeQuick: async () => {},
+  getLastClassicTheme: () => "minimal-light",
 });
 
 const STORAGE_KEY = "litelog_current_user_id";
 const THEME_STORAGE_KEY = "litelog_theme";
+const LAST_CLASSIC_THEME_KEY = "litelog_last_classic_theme";
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -90,8 +98,25 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     return null;
   });
 
-  // 現在有効なテーマ（プレビュー指定があればそれを最優先、なければ保存済みテーマ）
-  const currentTheme: ThemeId = previewTheme || settings.theme || storedTheme || "cosmic";
+  // 現在有効なテーマ（ミニマル・ライト／ダークの2種類へ正規化）
+  const rawTheme: ThemeId = previewTheme || settings.theme || storedTheme || "minimal-light";
+  const currentTheme: ThemeId = isMinimalTheme(rawTheme) ? rawTheme : "minimal-light";
+  const isMinimalUi = true;
+
+  // 現行テーマへ戻すための直前テーマ取得
+  const getLastClassicTheme = useCallback((): ThemeId => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem(LAST_CLASSIC_THEME_KEY) as ThemeId | null;
+        if (saved && !isMinimalTheme(saved)) {
+          return saved;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return "cosmic";
+  }, []);
 
   // HTMLのroot要素にテーマ用データ属性を反映
   useEffect(() => {
@@ -462,6 +487,28 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         previewTheme,
         setPreviewTheme,
         currentTheme,
+        isMinimalUi,
+        switchThemeQuick: async (nextTheme: ThemeId) => {
+          // 現行テーマから新UIへ切り替える際、戻れるように直前の現行テーマを記憶
+          if (!isMinimalTheme(currentTheme) && isMinimalTheme(nextTheme)) {
+            try {
+              localStorage.setItem(LAST_CLASSIC_THEME_KEY, currentTheme);
+            } catch {
+              // ignore
+            }
+          }
+          // 即時反映（チラつき防止）
+          setPreviewTheme(nextTheme);
+          if (currentUser?.is_admin === 1) {
+            try {
+              await updateSettings({ theme: nextTheme });
+              setPreviewTheme(null);
+            } catch {
+              // 保存失敗時は手元プレビューのまま維持
+            }
+          }
+        },
+        getLastClassicTheme,
       }}
     >
       {children}
@@ -481,6 +528,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       <PasswordChangeModal
         isOpen={isPasswordModalOpen}
         currentUser={currentUser}
+        isMinimalUi={isMinimalUi}
         onClose={() => setIsPasswordModalOpen(false)}
         onSuccess={refreshUsers}
         onLogout={async () => {

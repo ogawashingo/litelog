@@ -4,12 +4,8 @@
 import React, { useState, useEffect } from "react";
 import {
   Clock,
-  Globe,
   Check,
   RotateCcw,
-  ArrowRight,
-  Calendar,
-  Sliders,
 } from "lucide-react";
 import {
   SystemSettings,
@@ -137,17 +133,6 @@ export default function TimezoneSettingsSection({
     }
   };
 
-  // オフセット分数の加減算ヘルパー
-  const adjustOffset = (deltaMinutes: number) => {
-    setDraftSettings((prev) => ({
-      ...prev,
-      timeOffsetMinutes: Math.max(
-        -1440,
-        Math.min(1440, (prev.timeOffsetMinutes || 0) + deltaMinutes)
-      ),
-    }));
-  };
-
   const selectedTzInfo =
     TIMEZONE_OPTIONS.find((t) => t.value === draftSettings.timezone) || {
       value: draftSettings.timezone,
@@ -180,70 +165,63 @@ export default function TimezoneSettingsSection({
         </span>
       </div>
 
+      {/* リアルタイム時刻＆変換プレビュー（3列均等・フラット＆フォント統一） */}
       <div className="p-6 space-y-6">
-        {/* リアルタイム時刻＆変換プレビューパネル */}
-        <div className="app-header text-white rounded-xl p-5 shadow-inner">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div className="bg-[var(--min-surface-subtle)] border border-[var(--min-border)] text-[var(--min-text)] rounded-md">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--min-border-subtle)]">
             {/* 現在の表示時刻 */}
-            <div className="space-y-1">
-              <span className="text-xs text-indigo-200 font-semibold flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-amber-300" />
-                現在の表示時刻（リアルタイムプレビュー）
-              </span>
+            <div className="px-4 py-3 space-y-1">
+              <div className="text-[11px] text-[var(--min-text-subtle)]">
+                現在の表示時刻
+              </div>
               <div
-                className="text-2xl sm:text-3xl font-mono font-bold tracking-tight text-white"
+                className="text-sm font-mono font-semibold text-[var(--min-text)] tabular-nums whitespace-nowrap"
                 suppressHydrationWarning
               >
                 {mounted ? formattedNow : "--:--:--"}
               </div>
-              <div className="text-xs text-indigo-200">
-                タイムゾーン: <strong>{selectedTzInfo.label}</strong>{" "}
+              <div className="text-[11px] text-[var(--min-text-muted)] truncate">
+                {selectedTzInfo.label}
                 {draftSettings.timeOffsetMinutes !== 0 && (
-                  <span className="ml-1 bg-amber-400/20 text-amber-200 px-1.5 py-0.5 rounded text-xs">
-                    手動補正:{" "}
-                    {draftSettings.timeOffsetMinutes > 0
+                  <span className="ml-1.5 font-mono">
+                    ({draftSettings.timeOffsetMinutes > 0
                       ? `+${draftSettings.timeOffsetMinutes}分`
-                      : `${draftSettings.timeOffsetMinutes}分`}
+                      : `${draftSettings.timeOffsetMinutes}分`})
                   </span>
                 )}
               </div>
             </div>
 
-            {/* UTCからの変換比較 */}
-            <div className="bg-black/25 rounded-lg p-3.5 space-y-1.5 border border-white/10 text-xs">
-              <div className="text-xs text-indigo-200 font-semibold">
-                DB内部タイムスタンプ (UTC) からの変換例
+            {/* UTCからの変換例 */}
+            <div className="px-4 py-3 space-y-1">
+              <div className="text-[11px] text-[var(--min-text-subtle)]">
+                UTC からの変換例
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-xs text-indigo-100/90">
-                <span>UTC: 2026-11-12 03:53:22</span>
+              <div
+                className="text-sm font-mono font-semibold text-[var(--min-text)] tabular-nums whitespace-nowrap"
+                suppressHydrationWarning
+              >
+                {mounted ? formattedSampleFixed : "--"}
               </div>
-              <div className="flex items-center gap-1.5 font-mono text-sm font-bold text-amber-300">
-                <ArrowRight className="w-4 h-4 shrink-0" />
-                <span suppressHydrationWarning>{mounted ? formattedSampleFixed : "--"}</span>
-              </div>
-              <div className="text-xs text-indigo-200/90 pt-0.5">
-                現在UTC時刻:{" "}
-                <span className="font-mono" suppressHydrationWarning>
-                  {mounted ? utcSampleString : "--"}
-                </span>
+              <div className="text-[11px] text-[var(--min-text-muted)] font-mono tabular-nums truncate">
+                UTC 2026-11-12 03:53:22 / 現在{" "}
+                <span suppressHydrationWarning>{mounted ? utcSampleString : "--"}</span>
               </div>
             </div>
 
-            {/* アクティビティ表示プレビュー */}
-            <div className="bg-black/25 rounded-lg p-3.5 space-y-1.5 border border-white/10 text-xs">
-              <div className="text-xs text-indigo-200 font-semibold">
-                「最近の更新」での表示プレビュー
+            {/* 「最近の更新」での表示例 */}
+            <div className="px-4 py-3 space-y-1">
+              <div className="text-[11px] text-[var(--min-text-subtle)]">
+                「最近の更新」での表示例
               </div>
-              <div className="bg-white/95 text-slate-800 rounded p-2.5 text-xs space-y-1 shadow-2xs">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-900 text-xs">山田 太郎</span>
-                  <span className="text-xs text-slate-500" suppressHydrationWarning>
-                    {mounted ? formattedActivityPreview : "--"}
-                  </span>
-                </div>
-                <div className="text-slate-600 text-xs truncate">
-                  <span className="font-bold text-indigo-700">[MYPRJ-1]</span> ガントチャートは実装済
-                </div>
+              <div
+                className="text-sm font-medium text-[var(--min-text)] tabular-nums truncate"
+                suppressHydrationWarning
+              >
+                {mounted ? formattedActivityPreview : "--"}
+              </div>
+              <div className="text-[11px] text-[var(--min-text-muted)] truncate">
+                山田 太郎 · <span className="font-mono">MYPRJ-1</span> ガントチャートは実装済
               </div>
             </div>
           </div>
@@ -251,59 +229,56 @@ export default function TimezoneSettingsSection({
 
         {/* 1. タイムゾーン選択 */}
         <div className="space-y-2">
-          <label className="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <Globe className="w-4 h-4 text-indigo-600" />
-            <span>1. 表示タイムゾーン</span>
+          <label className="block text-sm font-bold text-slate-800">
+            1. 表示タイムゾーン
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-            <div className="sm:col-span-7">
-              <select
-                value={draftSettings.timezone}
-                onChange={(e) =>
-                  setDraftSettings((prev) => ({ ...prev, timezone: e.target.value }))
-                }
-                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-              >
-                {TIMEZONE_OPTIONS.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.label} — {tz.offsetLabel}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:col-span-5 flex flex-wrap gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <select
+              value={draftSettings.timezone}
+              onChange={(e) =>
+                setDraftSettings((prev) => ({ ...prev, timezone: e.target.value }))
+              }
+              className="flex-1 min-w-0 bg-white border border-slate-300 rounded-md px-3 py-2 text-sm text-slate-900 font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+            >
+              {TIMEZONE_OPTIONS.map((tz) => (
+                <option key={tz.value} value={tz.value}>
+                  {tz.label} — {tz.offsetLabel}
+                </option>
+              ))}
+            </select>
+            <div className="grid grid-cols-3 gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() =>
                   setDraftSettings((prev) => ({ ...prev, timezone: "Asia/Tokyo" }))
                 }
-                className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors cursor-pointer ${
+                className={`px-3 py-2 rounded-md text-xs font-medium border whitespace-nowrap transition-colors cursor-pointer ${
                   draftSettings.timezone === "Asia/Tokyo"
                     ? "bg-indigo-600 text-white border-indigo-600"
                     : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
                 }`}
               >
-                日本標準時 (JST)
+                JST (日本)
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setDraftSettings((prev) => ({ ...prev, timezone: "UTC" }))
                 }
-                className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors cursor-pointer ${
+                className={`px-3 py-2 rounded-md text-xs font-medium border whitespace-nowrap transition-colors cursor-pointer ${
                   draftSettings.timezone === "UTC"
                     ? "bg-indigo-600 text-white border-indigo-600"
                     : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
                 }`}
               >
-                UTC (協定世界時)
+                UTC
               </button>
               <button
                 type="button"
                 onClick={() =>
                   setDraftSettings((prev) => ({ ...prev, timezone: "local" }))
                 }
-                className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors cursor-pointer ${
+                className={`px-3 py-2 rounded-md text-xs font-medium border whitespace-nowrap transition-colors cursor-pointer ${
                   draftSettings.timezone === "local"
                     ? "bg-indigo-600 text-white border-indigo-600"
                     : "bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100"
@@ -319,9 +294,8 @@ export default function TimezoneSettingsSection({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
           {/* 日時フォーマット */}
           <div className="space-y-2">
-            <label className="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <Calendar className="w-4 h-4 text-indigo-600" />
-              <span>2. 日時フォーマット</span>
+            <label className="block text-sm font-bold text-slate-800">
+              2. 日時フォーマット
             </label>
             <div className="space-y-2">
               {FORMAT_OPTIONS.map((opt) => {
@@ -457,9 +431,8 @@ export default function TimezoneSettingsSection({
 
         {/* 5. カレンダーの週開始曜日（期日・日付ピッカー表示） */}
         <div className="pt-4 border-t border-slate-100 space-y-2">
-          <label className="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-indigo-600" />
-            <span>5. カレンダーの週開始曜日（システム共通デフォルト設定）</span>
+          <label className="block text-sm font-bold text-slate-800">
+            5. カレンダーの週開始曜日（システム共通デフォルト設定）
           </label>
           <p className="text-xs sm:text-sm text-slate-500">
             期日・開始日選択カレンダーのシステム共通デフォルトです。各個人ごとの設定は、各個人のマイアカウント画面やメンバー編集モーダルで個別に選べます。
@@ -545,9 +518,8 @@ export default function TimezoneSettingsSection({
 
         {/* 6. 日本の祝日表示（システム共通デフォルト設定） */}
         <div className="pt-4 border-t border-slate-100 space-y-2">
-          <label className="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-indigo-600" />
-            <span>6. 日本の祝日表示（システム共通デフォルト設定）</span>
+          <label className="block text-sm font-bold text-slate-800">
+            6. 日本の祝日表示（システム共通デフォルト設定）
           </label>
           <p className="text-xs sm:text-sm text-slate-500">
             期日や開始日を選択するカレンダーおよびガントチャートで、日本の国民の祝日を赤字・祝日名ツールチップ付きで表示するかどうかのシステム共通デフォルトです。
@@ -600,91 +572,6 @@ export default function TimezoneSettingsSection({
                 祝日の赤字判定を行わず、土日のみを休日の配色として扱います。
               </div>
             </button>
-          </div>
-        </div>
-
-        {/* 7. 手動時刻オフセット補正 */}
-        <div className="pt-4 border-t border-slate-100 space-y-2">
-          <label className="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
-            <Sliders className="w-4 h-4 text-indigo-600" />
-            <span>7. 時刻の手動オフセット補正（分単位の微調整）</span>
-          </label>
-          <p className="text-xs sm:text-sm text-slate-500">
-            サーバー時計のズレを補正したい場合や、任意の時刻オフセットを加算・減算したい場合に設定します（通常は 0分 のままで問題ありません）。
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => adjustOffset(-60)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              -1時間 (-60分)
-            </button>
-            <button
-              type="button"
-              onClick={() => adjustOffset(-10)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              -10分
-            </button>
-            <button
-              type="button"
-              onClick={() => adjustOffset(-1)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              -1分
-            </button>
-
-            <div className="flex items-center gap-1.5 px-2">
-              <input
-                type="number"
-                min={-1440}
-                max={1440}
-                value={draftSettings.timeOffsetMinutes}
-                onChange={(e) =>
-                  setDraftSettings((prev) => ({
-                    ...prev,
-                    timeOffsetMinutes: Number(e.target.value) || 0,
-                  }))
-                }
-                className="w-24 bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-center font-mono text-sm font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
-              />
-              <span className="text-sm font-medium text-slate-600">分</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => adjustOffset(1)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              +1分
-            </button>
-            <button
-              type="button"
-              onClick={() => adjustOffset(10)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              +10分
-            </button>
-            <button
-              type="button"
-              onClick={() => adjustOffset(60)}
-              className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-            >
-              +1時間 (+60分)
-            </button>
-
-            {draftSettings.timeOffsetMinutes !== 0 && (
-              <button
-                type="button"
-                onClick={() =>
-                  setDraftSettings((prev) => ({ ...prev, timeOffsetMinutes: 0 }))
-                }
-                className="px-3 py-1.5 rounded bg-slate-100 hover:bg-slate-200 text-sm font-medium text-slate-600 cursor-pointer"
-              >
-                0分にリセット
-              </button>
-            )}
           </div>
         </div>
 

@@ -3,7 +3,6 @@
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
-  Bell,
   Users,
   CheckSquare,
   Square,
@@ -14,7 +13,6 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { User } from "@/types";
-import { getUserInitials } from "@/lib/userUtils";
 
 interface NotifyUserSelectorProps {
   users: User[];
@@ -176,7 +174,6 @@ export default function NotifyUserSelector({
       {/* 上段ヘッダー: ラベル ＆ 一括操作リンク */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <Bell className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
           <span className="text-xs font-bold text-slate-700">{label}</span>
           {selectedUserIds.length > 0 && (
             <span className="px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
@@ -226,45 +223,31 @@ export default function NotifyUserSelector({
 
       {/* 選択済みメンバー・自動通知メンバーのチップ一覧 ＆ 「+ メンバー追加」ボタン */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {/* 自動通知されるメンバー（緑系チップで分かりやすく表示） */}
+        {/* 自動通知されるメンバー */}
         {autoUsers.map((user) => (
           <div
             key={`auto-${user.id}`}
-            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs shadow-2xs select-none"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--min-surface)] border border-[var(--min-border)] text-[var(--min-text-secondary)] text-xs select-none"
             title={`${user.name}（担当者または作成者のため自動通知）`}
           >
-            <span
-              style={{ backgroundColor: user.color || "#059669" }}
-              className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0"
-            >
-              {getUserInitials(user.name)}
-            </span>
             <span className="font-medium text-[11px] truncate max-w-[120px]">{user.name}</span>
-            <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold">
-              自動
-            </span>
+            <span className="text-[10px] text-[var(--min-text-subtle)]">自動</span>
           </div>
         ))}
 
-        {/* 手動選択されたメンバー（青系チップで✕ボタン付き） */}
+        {/* 手動選択されたメンバー（✕ボタン付き） */}
         {selectedUsers
           .filter((u) => !autoSet.has(u.id))
           .map((user) => (
             <div
               key={user.id}
-              className="inline-flex items-center gap-1 pl-1.5 pr-1 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs shadow-2xs group hover:bg-indigo-100/70 transition-colors select-none"
+              className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded bg-[var(--min-surface-hover)] border border-[var(--min-border)] text-[var(--min-text)] text-xs transition-colors select-none"
             >
-              <span
-                style={{ backgroundColor: user.color || "#4f46e5" }}
-                className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0"
-              >
-                {getUserInitials(user.name)}
-              </span>
-              <span className="font-semibold text-[11px] truncate max-w-[120px]">{user.name}</span>
+              <span className="font-medium text-[11px] truncate max-w-[120px]">{user.name}</span>
               <button
                 type="button"
                 onClick={(e) => handleRemoveUser(user.id, e)}
-                className="w-4 h-4 rounded-full flex items-center justify-center text-indigo-400 hover:text-indigo-800 hover:bg-indigo-200/60 transition-colors cursor-pointer"
+                className="w-4 h-4 rounded flex items-center justify-center text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-border)] transition-colors cursor-pointer"
                 title={`${user.name} の選択を解除`}
                 aria-label={`${user.name} の選択を解除`}
               >
@@ -278,10 +261,10 @@ export default function NotifyUserSelector({
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer select-none ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer select-none ${
               isOpen
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white border border-dashed border-indigo-300 text-indigo-700 hover:bg-indigo-50 hover:border-indigo-400 shadow-2xs"
+                ? "bg-[var(--min-accent)] text-[var(--min-accent-fg)]"
+                : "bg-[var(--min-surface)] border border-[var(--min-border)] text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)]"
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -356,46 +339,38 @@ export default function NotifyUserSelector({
                             : "hover:bg-slate-50"
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <div
-                            style={{ backgroundColor: user.color || "#4f46e5" }}
-                            className="w-6 h-6 rounded-full text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs"
-                          >
-                            {getUserInitials(user.name)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span
-                                className={`text-xs truncate ${
-                                  isSelected
-                                    ? "font-bold text-indigo-900"
-                                    : "font-semibold text-slate-800"
-                                }`}
-                              >
-                                {user.name}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={`text-xs truncate ${
+                                isSelected
+                                  ? "font-semibold text-[var(--min-text)]"
+                                  : "font-medium text-[var(--min-text)]"
+                              }`}
+                            >
+                              {user.name}
+                            </span>
+                            {user.login_id && (
+                              <span className="text-[11px] font-mono text-[var(--min-text-subtle)] truncate">
+                                @{user.login_id}
                               </span>
-                              {user.login_id && (
-                                <span className="text-[11px] font-mono text-indigo-600/80 truncate">
-                                  @{user.login_id}
-                                </span>
-                              )}
-                              {isAuto && (
-                                <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-100 text-emerald-700 font-bold shrink-0">
-                                  自動
-                                </span>
-                              )}
-                              {!isAuto && isParticipant && (
-                                <span className="text-[9px] px-1 py-0.2 rounded bg-indigo-100 text-indigo-700 font-semibold shrink-0">
-                                  参加者
-                                </span>
-                              )}
-                            </div>
-                            {user.role && (
-                              <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                                {user.role}
-                              </div>
+                            )}
+                            {isAuto && (
+                              <span className="text-[10px] px-1 py-0.2 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] font-medium shrink-0">
+                                自動
+                              </span>
+                            )}
+                            {!isAuto && isParticipant && (
+                              <span className="text-[10px] px-1 py-0.2 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] font-medium shrink-0">
+                                参加者
+                              </span>
                             )}
                           </div>
+                          {user.role && (
+                            <div className="text-[10px] text-[var(--min-text-muted)] truncate mt-0.5">
+                              {user.role}
+                            </div>
+                          )}
                         </div>
 
                         {/* チェック状態アイコン */}

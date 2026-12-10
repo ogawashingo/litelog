@@ -12,6 +12,7 @@ import {
   User,
 } from "@/types";
 import { ISSUE_STATUS_CONFIG } from "@/components/IssueBadge";
+import { useUser } from "@/components/UserContext";
 import { getUserInitials } from "@/lib/userUtils";
 import { DatePicker } from "@/components/DatePicker";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
@@ -55,21 +56,39 @@ export default function IssueListTableView({
   onUpdateDueDate,
   onTogglePin,
 }: IssueListTableViewProps) {
+  const { isMinimalUi } = useUser();
+
+  // 新UI（C案）用のステータス極小ドット配色（塗りつぶしピルの代わりに1色ドットで視認性を保つ）
+  const minimalStatusDotColor: Record<IssueStatus, string> = {
+    open: "bg-[#C84B31]",
+    in_progress: "bg-[#D97706]",
+    resolved: "bg-[#2E7D5B]",
+    closed: "bg-[#A8A29E]",
+  };
+
   return (
     <div className="hidden md:block overflow-x-auto">
       <table className="w-full table-fixed min-w-[1020px] text-left text-sm border-collapse">
         <thead>
-          <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider">
+          <tr
+            className={
+              isMinimalUi
+                ? "bg-transparent border-b border-[var(--min-border)] text-[var(--min-text-subtle)] font-medium text-[12px]"
+                : "bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider"
+            }
+          >
             <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">種別</th>
             <th className="py-2.5 px-3">件名</th>
-            <th className="py-2.5 px-2 w-24 text-center whitespace-nowrap">コメント</th>
+            <th className="py-2.5 px-2 w-28 text-left whitespace-nowrap">
+              <span className="sr-only">コメント・関連課題・添付</span>
+            </th>
             <th className="py-2.5 px-2.5 w-36 whitespace-nowrap">担当者</th>
             <th className="py-2.5 px-2.5 w-32 whitespace-nowrap">状態</th>
             <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">優先度</th>
             <th className="py-2.5 px-2.5 w-[264px] whitespace-nowrap">期限日</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className={isMinimalUi ? "divide-y divide-[var(--min-border-subtle)]" : "divide-y divide-slate-100"}>
           {isLoading ? (
             <tr>
               <td colSpan={7} className="py-12 text-center text-slate-400">
@@ -104,8 +123,12 @@ export default function IssueListTableView({
 
               const assigneeColor = issue.assignee_color || "#4f46e5";
 
-              // 行の背景色（左端の太線は廃止し、バッジ・アイコン・背景色で視認性を確保）
-              const rowBgClass = isClosed
+              // 行の背景色（新UIでは色分けを廃止して白／ダーク統一、現行UIは従来の塗り分けを維持）
+              const rowBgClass = isMinimalUi
+                ? isClosed
+                  ? "bg-transparent opacity-55 hover:bg-[var(--min-surface-subtle)]"
+                  : "bg-transparent hover:bg-[var(--min-surface-subtle)]"
+                : isClosed
                 ? "bg-slate-50/60 text-slate-400 hover:bg-slate-100/60"
                 : issueAlert?.level === "critical"
                 ? "bg-rose-50/15 hover:bg-rose-50/35"
@@ -136,15 +159,19 @@ export default function IssueListTableView({
                           onUpdateType?.(issue.id, e.target.value as IssueType);
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className={`appearance-none w-full h-6 text-xs leading-none font-semibold rounded-md px-3.5 text-center [text-align-last:center] border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
-                          issue.issue_type === "task"
-                            ? "bg-indigo-50/90 text-indigo-700 border-indigo-200/70 hover:bg-indigo-100 hover:border-indigo-300"
-                            : issue.issue_type === "bug"
-                            ? "bg-rose-50/90 text-rose-700 border-rose-200/70 hover:bg-rose-100 hover:border-rose-300"
-                            : issue.issue_type === "request"
-                            ? "bg-amber-50/90 text-amber-700 border-amber-200/70 hover:bg-amber-100 hover:border-amber-300"
-                            : "bg-violet-50/90 text-violet-700 border-violet-200/70 hover:bg-violet-100 hover:border-violet-300"
-                        }`}
+                        className={
+                          isMinimalUi
+                            ? "appearance-none w-full h-6 text-xs leading-none font-normal rounded px-2 text-left border border-transparent bg-transparent text-[var(--min-text-muted)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)] cursor-pointer transition-colors focus:outline-hidden"
+                            : `appearance-none w-full h-6 text-xs leading-none font-semibold rounded-md px-3.5 text-center [text-align-last:center] border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                                issue.issue_type === "task"
+                                  ? "bg-indigo-50/90 text-indigo-700 border-indigo-200/70 hover:bg-indigo-100 hover:border-indigo-300"
+                                  : issue.issue_type === "bug"
+                                  ? "bg-rose-50/90 text-rose-700 border-rose-200/70 hover:bg-rose-100 hover:border-rose-300"
+                                  : issue.issue_type === "request"
+                                  ? "bg-amber-50/90 text-amber-700 border-amber-200/70 hover:bg-amber-100 hover:border-amber-300"
+                                  : "bg-violet-50/90 text-violet-700 border-violet-200/70 hover:bg-violet-100 hover:border-violet-300"
+                              }`
+                        }
                         title={`種別: ${
                           issue.issue_type === "task"
                             ? "タスク"
@@ -170,7 +197,9 @@ export default function IssueListTableView({
                       </select>
                       <ChevronDown
                         className={`w-3 h-3 right-1.5 absolute shrink-0 pointer-events-none opacity-0 group-hover/type:opacity-75 group-focus-within/type:opacity-75 transition-opacity ${
-                          issue.issue_type === "task"
+                          isMinimalUi
+                            ? "text-[var(--min-text-muted)]"
+                            : issue.issue_type === "task"
                             ? "text-indigo-700"
                             : issue.issue_type === "bug"
                             ? "text-rose-700"
@@ -269,63 +298,74 @@ export default function IssueListTableView({
                     </div>
                   </td>
 
-                  {/* コメント・関連課題・添付（独立列として縦ラインを揃え、停滞バッジとの干渉を解消） */}
-                  <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-center">
+                  {/* コメント・関連課題・添付（固定幅スロットで縦ラインを揃え、片方のみでもズレない配置） */}
+                  <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-left">
                     {(Boolean(issue.comment_count && issue.comment_count > 0) ||
                       Boolean(issue.related_count && issue.related_count > 0) ||
                       Boolean(issue.attachment_count && issue.attachment_count > 0)) && (
-                      <div className="inline-flex items-center justify-center gap-1">
-                        {Boolean(issue.comment_count && issue.comment_count > 0) && (
-                          <CommentPreviewBadge
-                            issueId={issue.id}
-                            commentCount={issue.comment_count}
-                            latestCommentContent={issue.latest_comment_content}
-                            latestCommentCreatedAt={issue.latest_comment_created_at}
-                            latestCommentUserName={issue.latest_comment_user_name}
-                            latestCommentUserColor={issue.latest_comment_user_color}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onSelectIssue(issue);
-                            }}
-                            placement={index < 2 ? "bottom" : "top"}
-                          />
-                        )}
-                        {Boolean(issue.related_count && issue.related_count > 0) && (
-                          <RelatedIssuesBadge
-                            relatedCount={issue.related_count}
-                            relatedKeys={issue.related_issue_keys}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              onSelectIssue(issue);
-                            }}
-                            placement={index < 2 ? "bottom" : "top"}
-                          />
-                        )}
-                        {Boolean(issue.attachment_count && issue.attachment_count > 0) && (
-                          <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200"
-                            title={`添付ファイル ${issue.attachment_count}件`}
-                          >
-                            <Paperclip className="w-3 h-3 text-slate-500" />
-                            <span>{issue.attachment_count}</span>
-                          </span>
-                        )}
+                      <div className="inline-flex items-center gap-1">
+                        {/* スロット1: コメント数 */}
+                        <span className="inline-flex items-center justify-start w-9 shrink-0">
+                          {Boolean(issue.comment_count && issue.comment_count > 0) && (
+                            <CommentPreviewBadge
+                              issueId={issue.id}
+                              commentCount={issue.comment_count}
+                              latestCommentContent={issue.latest_comment_content}
+                              latestCommentCreatedAt={issue.latest_comment_created_at}
+                              latestCommentUserName={issue.latest_comment_user_name}
+                              latestCommentUserColor={issue.latest_comment_user_color}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onSelectIssue(issue);
+                              }}
+                              placement={index < 2 ? "bottom" : "top"}
+                            />
+                          )}
+                        </span>
+                        {/* スロット2: 関連課題数 */}
+                        <span className="inline-flex items-center justify-start w-9 shrink-0">
+                          {Boolean(issue.related_count && issue.related_count > 0) && (
+                            <RelatedIssuesBadge
+                              relatedCount={issue.related_count}
+                              relatedKeys={issue.related_issue_keys}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onSelectIssue(issue);
+                              }}
+                              placement={index < 2 ? "bottom" : "top"}
+                            />
+                          )}
+                        </span>
+                        {/* スロット3: 添付ファイル数 */}
+                        <span className="inline-flex items-center justify-start w-8 shrink-0">
+                          {Boolean(issue.attachment_count && issue.attachment_count > 0) && (
+                            <span
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200"
+                              title={`添付ファイル ${issue.attachment_count}件`}
+                            >
+                              <Paperclip className="w-3 h-3 text-slate-500" />
+                              <span>{issue.attachment_count}</span>
+                            </span>
+                          )}
+                        </span>
                       </div>
                     )}
                   </td>
 
-                  {/* 担当者 */}
+                  {/* 担当者（新UIでは丸アイコンを外し、名前だけのすっきり表示） */}
                   <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
-                      <div
-                        style={{ backgroundColor: issue.assignee_id ? assigneeColor : "#cbd5e1" }}
-                        className="w-6 h-6 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0"
-                        title={issue.assignee_name || "未割当"}
-                      >
-                        {getUserInitials(issue.assignee_name)}
-                      </div>
+                      {!isMinimalUi && (
+                        <div
+                          style={{ backgroundColor: issue.assignee_id ? assigneeColor : "#cbd5e1" }}
+                          className="w-6 h-6 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0"
+                          title={issue.assignee_name || "未割当"}
+                        >
+                          {getUserInitials(issue.assignee_name)}
+                        </div>
+                      )}
                       <select
                         value={issue.assignee_id || ""}
                         onChange={(e) => {
@@ -333,7 +373,15 @@ export default function IssueListTableView({
                           onUpdateAssignee?.(issue.id, nextId);
                         }}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-sm bg-transparent hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-slate-700 font-medium cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-indigo-500 min-w-0 flex-1 truncate"
+                        className={
+                          isMinimalUi
+                            ? `text-[13px] bg-transparent hover:bg-[var(--min-surface-hover)] border border-transparent rounded px-1 py-0.5 cursor-pointer focus:outline-hidden min-w-0 flex-1 truncate ${
+                                issue.assignee_id
+                                  ? "text-[var(--min-text-secondary)] font-normal"
+                                  : "text-[var(--min-text-subtle)] font-normal"
+                              }`
+                            : "text-sm bg-transparent hover:bg-slate-100 border border-transparent hover:border-slate-300 rounded px-1 py-0.5 text-slate-700 font-medium cursor-pointer focus:outline-hidden focus:ring-1 focus:ring-indigo-500 min-w-0 flex-1 truncate"
+                        }
                       >
                         <option value="">未割当</option>
                         {users.map((u) => (
@@ -349,6 +397,11 @@ export default function IssueListTableView({
                   <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap text-left">
                     <div className="flex flex-col items-stretch gap-1 w-[104px]">
                       <div className="relative flex items-center w-full">
+                        {isMinimalUi && (
+                          <span
+                            className={`w-2 h-2 rounded-full left-2 absolute shrink-0 pointer-events-none ${minimalStatusDotColor[issue.status]}`}
+                          />
+                        )}
                         <select
                           value={issue.status}
                           aria-label="課題の状態"
@@ -363,11 +416,15 @@ export default function IssueListTableView({
                             onUpdateStatus(issue.id, nextStatus);
                           }}
                           onClick={(e) => e.stopPropagation()}
-                          className={`appearance-none w-full h-6 text-xs leading-none font-semibold rounded-full pl-5 pr-5 text-center [text-align-last:center] border cursor-pointer transition-colors ${
-                            ISSUE_STATUS_CONFIG[issue.status].bg
-                          } ${ISSUE_STATUS_CONFIG[issue.status].text} ${
-                            ISSUE_STATUS_CONFIG[issue.status].border
-                          } focus:outline-hidden focus:ring-1 focus:ring-indigo-500`}
+                          className={
+                            isMinimalUi
+                              ? "appearance-none w-full h-6 text-xs leading-none font-medium rounded pl-6 pr-5 text-left border border-transparent bg-transparent text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] cursor-pointer transition-colors focus:outline-hidden"
+                              : `appearance-none w-full h-6 text-xs leading-none font-semibold rounded-full pl-5 pr-5 text-center [text-align-last:center] border cursor-pointer transition-colors ${
+                                  ISSUE_STATUS_CONFIG[issue.status].bg
+                                } ${ISSUE_STATUS_CONFIG[issue.status].text} ${
+                                  ISSUE_STATUS_CONFIG[issue.status].border
+                                } focus:outline-hidden focus:ring-1 focus:ring-indigo-500`
+                          }
                           title={
                             hasUnclosedChildren
                               ? `未完了の子課題が ${unclosedChildrenCount} 件あるため完了にできません`
@@ -397,13 +454,15 @@ export default function IssueListTableView({
                           </option>
                         </select>
                         <ChevronDown
-                          className={`w-3 h-3 right-2 absolute shrink-0 pointer-events-none opacity-75 ${
-                            ISSUE_STATUS_CONFIG[issue.status].text
+                          className={`w-3 h-3 right-2 absolute shrink-0 pointer-events-none ${
+                            isMinimalUi
+                              ? "opacity-40 text-[var(--min-text-muted)]"
+                              : `opacity-75 ${ISSUE_STATUS_CONFIG[issue.status].text}`
                           }`}
                         />
                       </div>
-                      {/* 期限超過以外のアラートバッジ（停滞・未着手・担当未定） */}
-                      {nonOverdueAlert && (
+                      {/* 期限超過以外のアラートバッジ（新UIでは期限列と重複する「明日/本日締切」を非表示） */}
+                      {nonOverdueAlert && (!isMinimalUi || nonOverdueAlert.type !== "unstarted") && (
                         <IssueAlertBadge
                           alert={nonOverdueAlert}
                           size="sm"
@@ -423,13 +482,21 @@ export default function IssueListTableView({
                         onUpdatePriority?.(issue.id, e.target.value as IssuePriority);
                       }}
                       onClick={(e) => e.stopPropagation()}
-                      className={`text-xs font-semibold rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
-                        issue.priority === "high"
-                          ? "text-rose-600 border-rose-300 bg-rose-50/80 hover:bg-rose-100"
-                          : issue.priority === "medium"
-                          ? "text-amber-600 border-amber-300 bg-amber-50/80 hover:bg-amber-100"
-                          : "text-slate-600 border-slate-300 bg-slate-50/80 hover:bg-slate-100"
-                      }`}
+                      className={
+                        isMinimalUi
+                          ? `text-xs rounded px-1.5 py-0.5 border border-transparent bg-transparent hover:bg-[var(--min-surface-hover)] cursor-pointer transition-colors focus:outline-hidden ${
+                              issue.priority === "high"
+                                ? "text-[var(--min-danger)] font-semibold"
+                                : "text-[var(--min-text-muted)] font-normal"
+                            }`
+                          : `text-xs font-semibold rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                              issue.priority === "high"
+                                ? "text-rose-600 border-rose-300 bg-rose-50/80 hover:bg-rose-100"
+                                : issue.priority === "medium"
+                                ? "text-amber-600 border-amber-300 bg-amber-50/80 hover:bg-amber-100"
+                                : "text-slate-600 border-slate-300 bg-slate-50/80 hover:bg-slate-100"
+                            }`
+                      }
                       title={`優先度: ${
                         issue.priority === "high"
                           ? "高"
@@ -453,6 +520,7 @@ export default function IssueListTableView({
                           onUpdateDueDate?.(issue.id, nextDate);
                         }}
                         placeholder="期限日未設定"
+                        variant={isMinimalUi ? "minimal" : "default"}
                         statusHighlight={
                           dueInfo.isOverdue && !isClosed
                             ? "overdue"
@@ -463,13 +531,23 @@ export default function IssueListTableView({
                         badge={
                           issue.due_date ? (
                             <span
-                              className={`text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 ${
-                                dueInfo.isOverdue && !isClosed
-                                  ? "bg-rose-100 text-rose-700 font-bold"
-                                  : dueInfo.isToday && !isClosed
-                                  ? "bg-amber-100 text-amber-700 font-bold"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
+                              className={
+                                isMinimalUi
+                                  ? `text-xs shrink-0 tabular-nums ${
+                                      dueInfo.isOverdue && !isClosed
+                                        ? "text-[var(--min-danger)] font-semibold"
+                                        : (dueInfo.isToday || dueInfo.diffDays === 1) && !isClosed
+                                        ? "text-[var(--min-warning)] font-medium"
+                                        : "text-[var(--min-text-subtle)]"
+                                    }`
+                                  : `text-xs px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                                      dueInfo.isOverdue && !isClosed
+                                        ? "bg-rose-100 text-rose-700 font-bold"
+                                        : dueInfo.isToday && !isClosed
+                                        ? "bg-amber-100 text-amber-700 font-bold"
+                                        : "bg-slate-100 text-slate-600"
+                                    }`
+                              }
                             >
                               {dueInfo.isOverdue
                                 ? `${dueInfo.diffDays}日超過`

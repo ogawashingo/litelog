@@ -87,6 +87,33 @@ export const STATUS_BAR_STYLES: Record<
   },
 };
 
+// 新UI（C案ミニマル）用の彩度を抑えた落ち着いた4色バー配色（左テーブルのステータスドットと同系統で統一）
+export const MINIMAL_STATUS_BAR_STYLES: Record<
+  IssueStatus,
+  { bg: string; border: string; text: string }
+> = {
+  open: {
+    bg: "bg-[#C86B58]",
+    border: "border-[#B55947]",
+    text: "text-white",
+  },
+  in_progress: {
+    bg: "bg-[#C48B3B]",
+    border: "border-[#AE782D]",
+    text: "text-white",
+  },
+  resolved: {
+    bg: "bg-[#4F8A6F]",
+    border: "border-[#3F755C]",
+    text: "text-white",
+  },
+  closed: {
+    bg: "bg-[#9C988F]",
+    border: "border-[#87837A]",
+    text: "text-white",
+  },
+};
+
 // ツリー表示用の平坦化アイテム型
 export interface DisplayRow {
   issue: Issue;

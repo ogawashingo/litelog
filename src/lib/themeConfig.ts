@@ -19,112 +19,54 @@ export interface ThemeConfig {
   };
 }
 
-export const DEFAULT_THEME_ID: ThemeId = "cosmic";
+export const DEFAULT_THEME_ID: ThemeId = "minimal-light";
 
 export const THEME_LIST: ThemeConfig[] = [
   {
-    id: "cosmic",
-    name: "コズミック・グラデーション",
-    englishName: "Cosmic Gradient",
-    description: "インディゴ〜バイオレット〜パープルの鮮やかな多層グラデーションと光彩背景。先進的でクリエイティブな世界観。",
-    hasGradient: true,
-    badge: "初期デフォルト・華やか",
-    palette: {
-      header: "linear-gradient(to right, #1e1b4b, #312e81, #4c1d95)",
-      headerBorder: "rgba(129, 140, 248, 0.25)",
-      primaryBtn: "linear-gradient(to right, #f43f5e, #f59e0b)",
-      accent: "#6366f1",
-      subAccent: "#f43f5e",
-      background: "#f3f4f9",
-      previewBorder: "#c7d2fe",
-    },
-  },
-  {
-    id: "monochrome",
-    name: "シック・モノクロ＆オレンジ",
-    englishName: "Chic Monochrome",
-    description: "グラデーション一切なし！マットブラックとクールホワイト、鮮烈なビビッドオレンジのコントラスト。洗練されたミニマルデザイン。",
+    id: "minimal-light",
+    name: "ミニマル・ライト",
+    englishName: "Minimal Light",
+    description: "ウォームストーンとインク黒による静謐なライトデザイン。左サイドバー＋ヘアラインリストで作業に集中できます。",
     hasGradient: false,
-    badge: "おすすめ・グラデなし",
+    badge: "ライト",
     palette: {
-      header: "#18181b",
-      headerBorder: "#27272a",
-      primaryBtn: "#ea580c",
-      accent: "#ea580c",
-      subAccent: "#f97316",
-      background: "#f4f4f5",
-      previewBorder: "#d4d4d8",
+      header: "#f7f6f2",
+      headerBorder: "#e8e6df",
+      primaryBtn: "#171716",
+      accent: "#171716",
+      subAccent: "#c84b31",
+      background: "#ffffff",
+      previewBorder: "#e5e3dc",
     },
   },
   {
-    id: "forest",
-    name: "北欧フォレスト＆ミント",
-    englishName: "Nordic Forest",
-    description: "深みのあるフォレストグリーンと爽やかなミント。グラデーションなしの落ち着いたトーンで、長時間のタスク管理でも目が疲れにくいデザイン。",
+    id: "minimal-dark",
+    name: "ミニマル・ダーク",
+    englishName: "Minimal Dark",
+    description: "深いチャコールとオフホワイト文字による落ち着いたダークデザイン。目に優しい低コントラスト境界と左サイドバー構成です。",
     hasGradient: false,
-    badge: "目に優しい・グラデなし",
+    badge: "ダーク",
     palette: {
-      header: "#064e3b",
-      headerBorder: "rgba(52, 211, 153, 0.25)",
-      primaryBtn: "#059669",
-      accent: "#059669",
-      subAccent: "#10b981",
-      background: "#f0fdf4",
-      previewBorder: "#a7f3d0",
-    },
-  },
-  {
-    id: "navy",
-    name: "モダン・ネイビー＆シアン",
-    englishName: "Modern Navy",
-    description: "信頼感のあるディープネイビーとシャープなシアンブルー。王道ビジネスシーンに最適なクリーンで知的なフラットデザイン。",
-    hasGradient: false,
-    badge: "ビジネス・グラデなし",
-    palette: {
-      header: "#0f172a",
-      headerBorder: "rgba(56, 189, 248, 0.2)",
-      primaryBtn: "#0284c7",
-      accent: "#0284c7",
-      subAccent: "#38bdf8",
-      background: "#f8fafc",
-      previewBorder: "#cbd5e1",
-    },
-  },
-  {
-    id: "sunset",
-    name: "サンセット・コーラル＆アンバー",
-    englishName: "Sunset Warmth",
-    description: "夕暮れのような温かみのある深紅・テラコッタ・アンバーのグラデーション。ポジティブで活気あるチームワークに最適。",
-    hasGradient: true,
-    badge: "温かみ・グラデあり",
-    palette: {
-      header: "linear-gradient(to right, #831843, #9a3412, #c2410c)",
-      headerBorder: "rgba(251, 146, 60, 0.25)",
-      primaryBtn: "linear-gradient(to right, #e11d48, #ea580c)",
-      accent: "#ea580c",
-      subAccent: "#f59e0b",
-      background: "#fff7ed",
-      previewBorder: "#fed7aa",
-    },
-  },
-  {
-    id: "dark",
-    name: "ミッドナイト・サイバーダーク",
-    englishName: "Midnight Dark",
-    description: "漆黒とダークスレートの背景に、ネオンバイオレット＆シアンが映える開発者向けスタイリッシュダークテーマ。",
-    hasGradient: true,
-    badge: "ダークモード",
-    palette: {
-      header: "#09090b",
-      headerBorder: "#27272a",
-      primaryBtn: "linear-gradient(to right, #6366f1, #8b5cf6)",
-      accent: "#6366f1",
-      subAccent: "#a855f7",
-      background: "#0f172a",
-      previewBorder: "#334155",
+      header: "#161615",
+      headerBorder: "#2a2926",
+      primaryBtn: "#eceae4",
+      accent: "#eceae4",
+      subAccent: "#e06c53",
+      background: "#111110",
+      previewBorder: "#2a2926",
     },
   },
 ];
+
+// 新UI（C案ミニマルレイアウト）対象テーマかどうかを判定するヘルパー
+export function isMinimalTheme(id: ThemeId | string | undefined): boolean {
+  return id === "minimal-light" || id === "minimal-dark";
+}
+
+// ダーク系テーマかどうかを判定するヘルパー
+export function isDarkTheme(id: ThemeId | string | undefined): boolean {
+  return id === "dark" || id === "minimal-dark";
+}
 
 // テーマIDからテーマ設定を取得するヘルパー
 export function getThemeConfig(id: ThemeId | string | undefined): ThemeConfig {

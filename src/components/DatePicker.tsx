@@ -37,6 +37,8 @@ export interface DatePickerProps {
   triggerClassName?: string;
   /** カスタムトリガーボタンの title 属性 */
   triggerTitle?: string;
+  /** トリガー表示バリエーション（minimal: 一覧テーブル用の枠なしフラット表示） */
+  variant?: "default" | "minimal";
 }
 
 export function DatePicker({
@@ -53,6 +55,7 @@ export function DatePicker({
   triggerContent,
   triggerClassName = "",
   triggerTitle,
+  variant = "default",
 }: DatePickerProps) {
   const {
     settings,
@@ -252,6 +255,18 @@ export function DatePicker({
 
   // ステータスに応じた色設定
   const getTriggerStyle = () => {
+    if (variant === "minimal") {
+      if (statusHighlight === "overdue") {
+        return "border-transparent bg-transparent text-[var(--min-danger)] font-medium hover:bg-[var(--min-surface-hover)]";
+      }
+      if (statusHighlight === "today") {
+        return "border-transparent bg-transparent text-[var(--min-text)] font-medium hover:bg-[var(--min-surface-hover)]";
+      }
+      if (value) {
+        return "border-transparent bg-transparent text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]";
+      }
+      return "border-transparent bg-transparent text-[var(--min-text-subtle)] hover:bg-[var(--min-surface-hover)]";
+    }
     if (statusHighlight === "overdue") {
       return "border-rose-300 bg-rose-50/80 text-rose-700 font-bold hover:bg-rose-100/80";
     }
@@ -299,24 +314,36 @@ export function DatePicker({
           tabIndex={disabled ? -1 : 0}
           aria-label={ariaLabel || placeholder}
           aria-expanded={isOpen}
-          className={`flex items-center gap-1.5 text-sm py-1.5 px-3 border rounded-lg cursor-pointer transition-colors select-none ${
+          className={`group/dp flex items-center gap-1.5 border cursor-pointer transition-colors select-none ${
+            variant === "minimal"
+              ? "text-[13px] py-1 px-1.5 rounded"
+              : "text-sm py-1.5 px-3 rounded-lg"
+          } ${
             fullWidth ? "w-full justify-between" : ""
           } ${getTriggerStyle()} ${
             disabled ? "opacity-60 cursor-not-allowed" : ""
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0">
-            <CalendarIcon className="w-3.5 h-3.5 shrink-0 opacity-70" />
-            <span className="font-mono truncate">{value ? formatDueDateDisplay(value) : placeholder}</span>
+            {variant !== "minimal" && (
+              <CalendarIcon className="w-3.5 h-3.5 shrink-0 opacity-70" />
+            )}
+            <span className="font-mono tabular-nums truncate">
+              {value ? formatDueDateDisplay(value) : variant === "minimal" ? "—" : placeholder}
+            </span>
           </div>
 
-          {/* クリアボタン（値が設定されており、disabledでない場合） */}
+          {/* クリアボタン（minimal時はホバー時のみ表示し、普段の視界をクリーンに保つ） */}
           {value && allowClear && !disabled && (
             <button
               type="button"
               onClick={handleClear}
               title="日付を解除"
-              className="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-slate-200/60 transition-colors ml-1 cursor-pointer shrink-0"
+              className={`text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-slate-200/60 transition-all ml-0.5 cursor-pointer shrink-0 ${
+                variant === "minimal"
+                  ? "opacity-0 group-hover/dp:opacity-100 focus:opacity-100"
+                  : ""
+              }`}
             >
               <X className="w-3.5 h-3.5" />
             </button>

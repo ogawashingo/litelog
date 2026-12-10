@@ -3,7 +3,6 @@
 
 import React from "react";
 import { User } from "@/types";
-import { getUserInitials } from "@/lib/userUtils";
 
 interface MentionSuggestPopupProps {
   query: string;
@@ -59,12 +58,6 @@ export default function MentionSuggestPopup({
                   : "text-slate-700 hover:bg-slate-50"
               }`}
             >
-              <div
-                style={{ backgroundColor: user.color || "#4f46e5" }}
-                className="w-6 h-6 rounded-full text-white flex items-center justify-center font-bold text-[10px] shrink-0 shadow-2xs"
-              >
-                {getUserInitials(user.name)}
-              </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span

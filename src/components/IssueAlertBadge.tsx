@@ -4,6 +4,7 @@
 import React from "react";
 import { AlertTriangle, Hourglass, Zap, UserX } from "lucide-react";
 import { IssueAlert, IssueAlertType } from "@/lib/issueAlerts";
+import { useUser } from "./UserContext";
 
 interface IssueAlertBadgeProps {
   alert: IssueAlert | null;
@@ -22,6 +23,7 @@ export default function IssueAlertBadge({
   compact = false,
   className = "",
 }: IssueAlertBadgeProps) {
+  const { isMinimalUi } = useUser();
   if (!alert) return null;
 
   // アラート種類に応じたアイコン
@@ -66,6 +68,25 @@ export default function IssueAlertBadge({
 
   // compact指定時はステータスとの重複を避けた短縮ラベルを優先表示
   const displayLabel = compact ? (alert.compactLabel ?? alert.label) : alert.label;
+
+  // 新UI（C案）ではピル枠・背景塗り・アイコンを廃し、静かなテキストのみで表示
+  if (isMinimalUi) {
+    const minimalColorClass =
+      alert.level === "critical"
+        ? "text-[var(--min-danger)] font-semibold"
+        : alert.level === "warning"
+        ? "text-[var(--min-warning)] font-medium"
+        : "text-[var(--min-text-subtle)] font-normal";
+
+    return (
+      <span
+        className={`inline-flex items-center whitespace-nowrap shrink-0 text-[11px] leading-tight pl-2 ${minimalColorClass} ${className}`}
+        title={alert.description}
+      >
+        <span className="truncate">{displayLabel}</span>
+      </span>
+    );
+  }
 
   return (
     <span

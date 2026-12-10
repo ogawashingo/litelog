@@ -15,10 +15,11 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useUser } from "@/components/UserContext";
+import LitelogMark from "@/components/LitelogMark";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login, verify2fa, setupAdmin } = useUser();
+  const { login, verify2fa, setupAdmin, isMinimalUi } = useUser();
 
   const [isCheckingSetup, setIsCheckingSetup] = useState(true);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -152,26 +153,56 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col justify-center items-center p-4 font-sans">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-indigo-100/80 overflow-hidden">
-        {/* ヘッダーバナー（テーマ連動） */}
-        <div className="app-header px-6 py-7 text-white text-center relative overflow-hidden">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 via-amber-400 to-violet-500 p-[2px] mx-auto mb-3 shadow-lg shadow-rose-500/25">
-            <div className="w-full h-full rounded-[14px] bg-[#1e1b4b]/90 flex items-center justify-center">
-              {needsSetup ? (
-                <ShieldCheck className="w-6 h-6 text-amber-300" />
-              ) : (
-                <Sparkles className="w-6 h-6 text-amber-300" />
-              )}
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-sidebar-bg)] text-[var(--min-text)] flex flex-col justify-center items-center p-4 font-sans"
+          : "min-h-screen bg-transparent flex flex-col justify-center items-center p-4 font-sans"
+      }
+    >
+      <div
+        className={
+          isMinimalUi
+            ? "w-full max-w-sm bg-[var(--min-surface)] rounded-md border border-[var(--min-border)] overflow-hidden"
+            : "w-full max-w-md bg-white rounded-2xl shadow-xl border border-indigo-100/80 overflow-hidden"
+        }
+      >
+        {/* ヘッダーバナー（新UIではオリジナルマーク＋タイポグラフィの静かな見出し） */}
+        {isMinimalUi ? (
+          <div className="px-6 pt-7 pb-4 border-b border-[var(--min-border-subtle)]">
+            <div className="flex items-center gap-2.5">
+              <LitelogMark className="w-6 h-6 text-[var(--min-text)] shrink-0" />
+              <h1 className="text-xl font-semibold tracking-tight text-[var(--min-text)]">
+                litelog
+              </h1>
             </div>
-          </div>
-          <h1 className="text-xl font-extrabold tracking-tight">litelog</h1>
-          {needsSetup && (
-            <p className="text-xs text-indigo-200 mt-1">
-              初期セットアップ: 最初の管理者アカウントを作成してください
+            <p className="text-xs text-[var(--min-text-muted)] mt-1.5">
+              {needsSetup
+                ? "初期セットアップ: 最初の管理者アカウントを作成してください"
+                : step === "2fa"
+                ? "認証アプリの6桁コードを入力してください"
+                : "アカウントにサインイン"}
             </p>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="app-header px-6 py-7 text-white text-center relative overflow-hidden">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 via-amber-400 to-violet-500 p-[2px] mx-auto mb-3 shadow-lg shadow-rose-500/25">
+              <div className="w-full h-full rounded-[14px] bg-[#1e1b4b]/90 flex items-center justify-center">
+                {needsSetup ? (
+                  <ShieldCheck className="w-6 h-6 text-amber-300" />
+                ) : (
+                  <Sparkles className="w-6 h-6 text-amber-300" />
+                )}
+              </div>
+            </div>
+            <h1 className="text-xl font-extrabold tracking-tight">litelog</h1>
+            {needsSetup && (
+              <p className="text-xs text-indigo-200 mt-1">
+                初期セットアップ: 最初の管理者アカウントを作成してください
+              </p>
+            )}
+          </div>
+        )}
 
         {/* 状態ロード中の表示 */}
         {isCheckingSetup ? (

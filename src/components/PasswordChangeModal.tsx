@@ -16,6 +16,7 @@ interface PasswordChangeModalProps {
   onClose: () => void;
   onSuccess?: () => void;
   onLogout?: () => void;
+  isMinimalUi?: boolean;
 }
 
 export default function PasswordChangeModal({
@@ -24,6 +25,7 @@ export default function PasswordChangeModal({
   onClose,
   onSuccess,
   onLogout,
+  isMinimalUi = false,
 }: PasswordChangeModalProps) {
   // プロフィール（表示名・テーマ色・カレンダー設定）用State
   const [name, setName] = useState("");
@@ -156,62 +158,100 @@ export default function PasswordChangeModal({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+        className={
+          isMinimalUi
+            ? "bg-[var(--min-surface)] rounded-md shadow-xl border border-[var(--min-border)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+            : "bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
+        }
         onClick={(e) => e.stopPropagation()}
       >
-        {/* モーダルヘッダー（テーマ連動） */}
-        <div className="app-header px-6 py-4 flex items-center justify-between text-white shrink-0">
-          <div className="flex items-center gap-2">
-            <UserIcon className="w-5 h-5 app-nav-indicator" />
-            <h3 className="font-bold text-base">マイアカウント設定</h3>
+        {/* モーダルヘッダー（新UIではグラデ・アイコンを廃したフラット見出し） */}
+        {isMinimalUi ? (
+          <div className="px-6 py-4 border-b border-[var(--min-border)] flex items-center justify-between text-[var(--min-text)] shrink-0">
+            <h3 className="font-semibold text-base tracking-tight">マイアカウント設定</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded hover:bg-[var(--min-surface-hover)] transition-colors text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md hover:bg-white/20 transition-colors text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        ) : (
+          <div className="app-header px-6 py-4 flex items-center justify-between text-white shrink-0">
+            <div className="flex items-center gap-2">
+              <UserIcon className="w-5 h-5 app-nav-indicator" />
+              <h3 className="font-bold text-base">マイアカウント設定</h3>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-md hover:bg-white/20 transition-colors text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        )}
 
         {/* フォーム本体 */}
         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5 flex-1">
-          {/* 対象アカウント＆リアルタイムプレビュー */}
-          <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div
-              style={{ backgroundColor: color }}
-              className="w-12 h-12 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm transition-colors"
-            >
-              {getUserInitials(name || currentUser.name)}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-sm text-gray-900 truncate">
+          {/* 対象アカウント（新UIでは丸アバター・箱枠・装飾ピルを外した静かな表示） */}
+          {isMinimalUi ? (
+            <div className="pb-4 border-b border-[var(--min-border-subtle)] space-y-1">
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <span className="font-semibold text-sm text-[var(--min-text)] truncate">
                   {name || currentUser.name}
                 </span>
-                {getUserRoleType(currentUser) === "admin" ? (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full">
-                    <Crown className="w-3 h-3 text-amber-600" />
-                    Admin
-                  </span>
-                ) : getUserRoleType(currentUser) === "pmo" ? (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded-full">
-                    <Shield className="w-3 h-3 text-emerald-600" />
-                    PMO
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full">
-                    <Shield className="w-3 h-3 text-indigo-500" />
-                    一般メンバー
-                  </span>
-                )}
+                <span className="text-[11px] text-[var(--min-text-muted)]">
+                  {getUserRoleType(currentUser) === "admin"
+                    ? "Admin"
+                    : getUserRoleType(currentUser) === "pmo"
+                    ? "PMO"
+                    : "一般メンバー"}
+                </span>
               </div>
-              <div className="text-xs text-gray-500 font-mono mt-0.5">
-                ログインID: <strong className="text-gray-800">{currentUser.login_id}</strong>
-                <span className="ml-2 text-gray-400">({currentUser.role || "メンバー"})</span>
+              <div className="text-xs text-[var(--min-text-muted)] font-mono">
+                ID: {currentUser.login_id}
+                {currentUser.role ? ` · ${currentUser.role}` : ""}
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div
+                style={{ backgroundColor: color }}
+                className="w-12 h-12 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm transition-colors"
+              >
+                {getUserInitials(name || currentUser.name)}
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-sm text-gray-900 truncate">
+                    {name || currentUser.name}
+                  </span>
+                  {getUserRoleType(currentUser) === "admin" ? (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full">
+                      <Crown className="w-3 h-3 text-amber-600" />
+                      Admin
+                    </span>
+                  ) : getUserRoleType(currentUser) === "pmo" ? (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 px-1.5 py-0.5 rounded-full">
+                      <Shield className="w-3 h-3 text-emerald-600" />
+                      PMO
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full">
+                      <Shield className="w-3 h-3 text-indigo-500" />
+                      一般メンバー
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-gray-500 font-mono mt-0.5">
+                  ログインID: <strong className="text-gray-800">{currentUser.login_id}</strong>
+                  <span className="ml-2 text-gray-400">({currentUser.role || "メンバー"})</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* エラーメッセージ */}
           {errorMsg && (
@@ -229,21 +269,23 @@ export default function PasswordChangeModal({
             </div>
           )}
 
-          {/* 1. テーマ色（アバターカラー）設定 */}
-          <div className="space-y-2">
-            <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
-              <Palette className="w-3.5 h-3.5 text-indigo-600" />
-              <span>アイコンの色（テーマカラー）</span>
-            </label>
-            <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
-              <AvatarColorPicker
-                selectedColor={color}
-                onChange={setColor}
-                mode="inline"
-                size="md"
-              />
+          {/* 1. テーマ色（アバターカラー）設定（新UIでは丸アイコンを撤廃しているため非表示） */}
+          {!isMinimalUi && (
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
+                <Palette className="w-3.5 h-3.5 text-indigo-600" />
+                <span>アイコンの色（テーマカラー）</span>
+              </label>
+              <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                <AvatarColorPicker
+                  selectedColor={color}
+                  onChange={setColor}
+                  mode="inline"
+                  size="md"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 2. 表示名（氏名）設定 */}
           <div>
@@ -262,23 +304,37 @@ export default function PasswordChangeModal({
           {/* 3. カレンダー週開始曜日設定 */}
           <div>
             <label className="flex items-center gap-1.5 text-xs font-bold text-gray-700 mb-1.5">
-              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              {!isMinimalUi && <Calendar className="w-3.5 h-3.5 text-indigo-600" />}
               <span>カレンダーの週開始曜日（あなたの個人設定）</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setWeekStart("monday")}
-                className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
-                  weekStart === "monday"
-                    ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500"
-                    : "border-gray-200 hover:bg-gray-50 bg-white"
-                }`}
+                className={
+                  isMinimalUi
+                    ? `p-2.5 rounded border text-left transition-colors cursor-pointer ${
+                        weekStart === "monday"
+                          ? "border-[var(--min-text)] bg-[var(--min-surface-hover)]"
+                          : "border-[var(--min-border)] hover:bg-[var(--min-surface-subtle)] bg-transparent"
+                      }`
+                    : `p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                        weekStart === "monday"
+                          ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500"
+                          : "border-gray-200 hover:bg-gray-50 bg-white"
+                      }`
+                }
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-gray-800">月曜始まり</span>
                   {weekStart === "monday" && (
-                    <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded font-semibold">
+                    <span
+                      className={
+                        isMinimalUi
+                          ? "text-[10px] text-[var(--min-text-muted)] font-medium"
+                          : "text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded font-semibold"
+                      }
+                    >
                       選択中
                     </span>
                   )}
@@ -289,16 +345,30 @@ export default function PasswordChangeModal({
               <button
                 type="button"
                 onClick={() => setWeekStart("sunday")}
-                className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
-                  weekStart === "sunday"
-                    ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500"
-                    : "border-gray-200 hover:bg-gray-50 bg-white"
-                }`}
+                className={
+                  isMinimalUi
+                    ? `p-2.5 rounded border text-left transition-colors cursor-pointer ${
+                        weekStart === "sunday"
+                          ? "border-[var(--min-text)] bg-[var(--min-surface-hover)]"
+                          : "border-[var(--min-border)] hover:bg-[var(--min-surface-subtle)] bg-transparent"
+                      }`
+                    : `p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                        weekStart === "sunday"
+                          ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500"
+                          : "border-gray-200 hover:bg-gray-50 bg-white"
+                      }`
+                }
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-gray-800">日曜始まり</span>
                   {weekStart === "sunday" && (
-                    <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded font-semibold">
+                    <span
+                      className={
+                        isMinimalUi
+                          ? "text-[10px] text-[var(--min-text-muted)] font-medium"
+                          : "text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded font-semibold"
+                      }
+                    >
                       選択中
                     </span>
                   )}
@@ -308,7 +378,13 @@ export default function PasswordChangeModal({
             </div>
 
             {/* 日本の祝日表示 ON/OFF */}
-            <label className="mt-2.5 flex items-center justify-between p-2.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-gray-100/70 transition-colors cursor-pointer select-none">
+            <label
+              className={
+                isMinimalUi
+                  ? "mt-2.5 flex items-center justify-between py-2 border-b border-[var(--min-border-subtle)] cursor-pointer select-none"
+                  : "mt-2.5 flex items-center justify-between p-2.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-gray-100/70 transition-colors cursor-pointer select-none"
+              }
+            >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-gray-800">日本の祝日を表示する</span>
                 <span className="text-[10px] text-gray-500">（カレンダーに祝日名と赤字を反映）</span>
@@ -317,7 +393,11 @@ export default function PasswordChangeModal({
                 type="checkbox"
                 checked={showHolidays}
                 onChange={(e) => setShowHolidays(e.target.checked)}
-                className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-[#4f46e5]"
+                className={
+                  isMinimalUi
+                    ? "w-4 h-4 rounded cursor-pointer"
+                    : "w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-[#4f46e5]"
+                }
               />
             </label>
           </div>
@@ -326,7 +406,7 @@ export default function PasswordChangeModal({
           <div className="pt-3 border-t border-gray-200 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-bold text-gray-700">
-                <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                {!isMinimalUi && <KeyRound className="w-3.5 h-3.5 text-amber-600" />}
                 <span>パスワードの変更</span>
               </span>
               <span className="text-[11px] text-gray-400">※変更する場合のみ入力</span>

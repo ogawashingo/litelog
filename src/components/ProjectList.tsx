@@ -33,7 +33,7 @@ export default function ProjectList({
   onUpdated,
   embedded = false,
 }: ProjectListProps) {
-  const { currentUser } = useUser();
+  const { currentUser, isMinimalUi } = useUser();
   const isAdmin = Boolean(currentUser?.is_admin);
 
   // プロジェクト名編集用State（Admin専用）
@@ -220,7 +220,9 @@ export default function ProjectList({
   return (
     <div
       className={
-        embedded
+        isMinimalUi && embedded
+          ? "px-0 pb-2 pt-1"
+          : embedded
           ? "px-3.5 pb-3.5 pt-2.5 border-t border-slate-100"
           : "bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 p-4"
       }
@@ -276,8 +278,8 @@ export default function ProjectList({
         </button>
       </div>
 
-      <div className="space-y-2.5">
-        {/* 各プロジェクトカード */}
+      <div className={isMinimalUi ? "divide-y divide-[var(--min-border-subtle)]" : "space-y-2.5"}>
+        {/* 各プロジェクトカード（新UIでは枠なし・フラット行） */}
         {visibleProjects.map((proj) => {
           const total = proj.total_issues || 0;
           const active = proj.active_issues || 0;
@@ -302,17 +304,27 @@ export default function ProjectList({
                   onSelectProject(isSelected ? null : proj.id);
                 }
               }}
-              className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
-                isSelected
-                  ? "bg-indigo-50/70 border-indigo-400 ring-1 ring-indigo-300 shadow-2xs"
-                  : isArchived
-                  ? "bg-slate-50/60 border-slate-200 hover:border-slate-300 opacity-80"
-                  : isMuted
-                  ? "bg-slate-50/70 border-slate-200/90 hover:border-slate-300"
-                  : isPinned
-                  ? "bg-amber-50/35 border-amber-200/90 hover:border-amber-300 hover:bg-amber-50/60"
-                  : "border-slate-200 hover:border-indigo-200 hover:bg-slate-50/70"
-              }`}
+              className={
+                isMinimalUi
+                  ? `px-1 py-3 cursor-pointer transition-colors ${
+                      isSelected
+                        ? "bg-[var(--min-surface-subtle)]"
+                        : isArchived || isMuted
+                        ? "opacity-65 hover:bg-[var(--min-surface-subtle)]"
+                        : "hover:bg-[var(--min-surface-subtle)]"
+                    }`
+                  : `p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      isSelected
+                        ? "bg-indigo-50/70 border-indigo-400 ring-1 ring-indigo-300 shadow-2xs"
+                        : isArchived
+                        ? "bg-slate-50/60 border-slate-200 hover:border-slate-300 opacity-80"
+                        : isMuted
+                        ? "bg-slate-50/70 border-slate-200/90 hover:border-slate-300"
+                        : isPinned
+                        ? "bg-amber-50/35 border-amber-200/90 hover:border-amber-300 hover:bg-amber-50/60"
+                        : "border-slate-200 hover:border-indigo-200 hover:bg-slate-50/70"
+                    }`
+              }
             >
               {isEditingThis ? (
                 <form
@@ -361,25 +373,47 @@ export default function ProjectList({
               ) : (
                 <div className="flex items-center justify-between mb-2 gap-2">
                   <div className="flex items-center gap-2 min-w-0">
+                    {!isMinimalUi && (
+                      <span
+                        className="w-3 h-3 rounded-full shadow-2xs shrink-0"
+                        style={{ backgroundColor: proj.color || "#4f46e5" }}
+                      />
+                    )}
                     <span
-                      className="w-3 h-3 rounded-full shadow-2xs shrink-0"
-                      style={{ backgroundColor: proj.color || "#4f46e5" }}
-                    />
-                    <span className={`font-bold text-sm truncate ${isArchived ? "text-slate-500" : "text-slate-800"}`}>
+                      className={`text-sm truncate ${
+                        isMinimalUi
+                          ? isArchived
+                            ? "text-[var(--min-text-muted)] font-normal"
+                            : "text-[var(--min-text)] font-medium"
+                          : isArchived
+                          ? "font-bold text-slate-500"
+                          : "font-bold text-slate-800"
+                      }`}
+                    >
                       [{proj.key}] {proj.name}
                     </span>
                     {isArchived && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 shrink-0">
-                        <Archive className="w-3 h-3" />
+                      <span
+                        className={
+                          isMinimalUi
+                            ? "px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--min-surface-hover)] text-[var(--min-text-muted)] shrink-0"
+                            : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700 shrink-0"
+                        }
+                      >
+                        {!isMinimalUi && <Archive className="w-3 h-3" />}
                         <span>アーカイブ</span>
                       </span>
                     )}
                     {isMuted && (
                       <span
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/80 text-slate-600 shrink-0"
+                        className={
+                          isMinimalUi
+                            ? "px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--min-surface-hover)] text-[var(--min-text-muted)] shrink-0"
+                            : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/80 text-slate-600 shrink-0"
+                        }
                         title="「すべての課題」や「最近の更新」から除外中です（クリックして直接開くことはできます）"
                       >
-                        <EyeOff className="w-2.5 h-2.5" />
+                        {!isMinimalUi && <EyeOff className="w-2.5 h-2.5" />}
                         <span>全一覧から除外</span>
                       </span>
                     )}
@@ -518,39 +552,64 @@ export default function ProjectList({
                     href={`/board/${encodeURIComponent(proj.key)}`}
                     onClick={(e) => e.stopPropagation()}
                     title="このプロジェクトのボードを開く"
-                    className="inline-flex items-center gap-1 text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-md font-semibold transition-colors"
+                    className={
+                      isMinimalUi
+                        ? "text-xs text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] px-2 py-1 rounded transition-colors"
+                        : "inline-flex items-center gap-1 text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-md font-semibold transition-colors"
+                    }
                   >
-                    <Kanban className="w-3.5 h-3.5" />
+                    {!isMinimalUi && <Kanban className="w-3.5 h-3.5" />}
                     <span>ボード</span>
                   </Link>
                   <Link
                     href={`/gantt/${encodeURIComponent(proj.key)}`}
                     onClick={(e) => e.stopPropagation()}
                     title="このプロジェクトのガントチャートを開く"
-                    className="hidden md:inline-flex items-center gap-1 text-xs text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2 py-1 rounded-md font-semibold transition-colors"
+                    className={
+                      isMinimalUi
+                        ? "hidden md:inline-block text-xs text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] px-2 py-1 rounded transition-colors"
+                        : "hidden md:inline-flex items-center gap-1 text-xs text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2 py-1 rounded-md font-semibold transition-colors"
+                    }
                   >
-                    <ChartGantt className="w-3.5 h-3.5" />
+                    {!isMinimalUi && <ChartGantt className="w-3.5 h-3.5" />}
                     <span>ガント</span>
                   </Link>
                 </div>
               </div>
-              {/* 参加メンバー一覧（表示のみ） */}
-              <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 mt-2.5">
-                <div className="flex items-center gap-1.5">
-                  <div className="flex -space-x-1.5 overflow-hidden">
-                    {(proj.members || []).slice(0, 5).map((m) => (
-                      <div
-                        key={m.id}
-                        className="w-5.5 h-5.5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ring-1 ring-white"
-                        style={{ backgroundColor: m.color || "#4f46e5" }}
-                        title={`${m.name} (@${m.login_id}) [${m.role || "メンバー"}]`}
-                      >
-                        {getUserInitials(m.name)}
-                      </div>
-                    ))}
-                  </div>
-                  <span className="text-xs text-slate-500 font-medium">
-                    {proj.member_count !== undefined ? `${proj.member_count}名` : ""}
+              {/* 参加メンバー一覧（新UIでは丸アバターを非表示にし、人数とホバー名一覧のみ） */}
+              <div
+                className={
+                  isMinimalUi
+                    ? "flex items-center justify-between pt-1.5"
+                    : "flex items-center justify-between pt-2.5 border-t border-slate-100 mt-2.5"
+                }
+              >
+                <div
+                  className="flex items-center gap-1.5"
+                  title={(proj.members || []).map((m) => m.name).join("、")}
+                >
+                  {!isMinimalUi && (
+                    <div className="flex -space-x-1.5 overflow-hidden">
+                      {(proj.members || []).slice(0, 5).map((m) => (
+                        <div
+                          key={m.id}
+                          className="w-5.5 h-5.5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ring-1 ring-white"
+                          style={{ backgroundColor: m.color || "#4f46e5" }}
+                          title={`${m.name} (@${m.login_id}) [${m.role || "メンバー"}]`}
+                        >
+                          {getUserInitials(m.name)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <span
+                    className={
+                      isMinimalUi
+                        ? "text-xs text-[var(--min-text-subtle)] tabular-nums"
+                        : "text-xs text-slate-500 font-medium"
+                    }
+                  >
+                    {proj.member_count !== undefined ? `メンバー ${proj.member_count}名` : ""}
                   </span>
                 </div>
               </div>

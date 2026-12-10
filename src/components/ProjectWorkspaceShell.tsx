@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import Header from "@/components/Header";
+import MinimalSidebar from "@/components/MinimalSidebar";
 import BoardView from "@/components/BoardView";
 import GanttChart from "@/components/GanttChart";
 import CreateIssueModal from "@/components/CreateIssueModal";
@@ -21,7 +22,7 @@ interface ProjectWorkspaceShellProps {
 
 export default function ProjectWorkspaceShell({ mode, projectKey }: ProjectWorkspaceShellProps) {
   const router = useRouter();
-  const { currentUser, isAuthReady } = useUser();
+  const { currentUser, isAuthReady, isMinimalUi } = useUser();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
@@ -256,17 +257,41 @@ export default function ProjectWorkspaceShell({ mode, projectKey }: ProjectWorks
       : "ガントチャートを準備中...";
 
   return (
-    <div className="min-h-screen bg-transparent flex flex-col font-sans">
-      <Header
-        activeNav={mode}
-        projects={projects}
-        selectedProjectId={activeSelectedProjectId}
-        onSelectProject={handleSelectProject}
-        onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
-        onOpenBackup={() => setIsBackupOpen(true)}
-      />
+    <div
+      className={
+        isMinimalUi
+          ? "min-h-screen bg-[var(--min-bg)] text-[var(--min-text)] flex flex-col md:flex-row font-sans"
+          : "min-h-screen bg-transparent flex flex-col font-sans"
+      }
+    >
+      {isMinimalUi ? (
+        <MinimalSidebar
+          activeNav={mode}
+          projects={projects}
+          selectedProjectId={activeSelectedProjectId}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+          onProjectsUpdated={refreshAll}
+        />
+      ) : (
+        <Header
+          activeNav={mode}
+          projects={projects}
+          selectedProjectId={activeSelectedProjectId}
+          onSelectProject={handleSelectProject}
+          onOpenCreateIssue={() => setIsCreateIssueOpen(true)}
+          onOpenBackup={() => setIsBackupOpen(true)}
+        />
+      )}
 
-      <main className={`flex-1 max-w-[1800px] w-full mx-auto ${mainPaddingClass}`}>
+      <main
+        className={
+          isMinimalUi
+            ? "flex-1 min-w-0 max-w-[1600px] w-full mx-auto px-4 sm:px-8 py-6"
+            : `flex-1 max-w-[1800px] w-full mx-auto ${mainPaddingClass}`
+        }
+      >
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="text-gray-500 text-sm animate-pulse">{loadingMessage}</div>

@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { FileText, X, Plus, Trash2, Edit3, Check, AlertCircle, Save, Sparkles, ArrowLeft } from "lucide-react";
+import { X, Plus, Trash2, Edit3, Check, AlertCircle, Save, Sparkles, ArrowLeft } from "lucide-react";
 import { Project, IssueTemplate, canManageIssues } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
@@ -179,35 +179,28 @@ export default function ProjectTemplatesModal({
   if (!isOpen || !project) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        {/* ヘッダー */}
-        <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 shadow-2xs">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <span>課題テンプレート設定</span>
-                <span
-                  className="px-2 py-0.5 rounded text-[11px] font-semibold text-white shadow-2xs"
-                  style={{ backgroundColor: project.color }}
-                >
-                  {project.key}
-                </span>
-              </h2>
-              <p className="text-xs text-slate-500">
-                {project.name} で共有される課題詳細の定型テンプレートを管理します (PMO/Admin)
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+      <div className="bg-[var(--min-surface)] text-[var(--min-text)] rounded-lg shadow-xl border border-[var(--min-border)] w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        {/* ヘッダー（フラット見出し） */}
+        <div className="px-6 py-4 border-b border-[var(--min-border)] flex items-center justify-between">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-[var(--min-text)] flex items-center gap-2">
+              <span>課題テンプレート設定</span>
+              <span className="px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)]">
+                {project.key}
+              </span>
+            </h2>
+            <p className="text-xs text-[var(--min-text-muted)] mt-0.5">
+              {project.name} で共有される課題詳細の定型テンプレートを管理します
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            aria-label="閉じる"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 

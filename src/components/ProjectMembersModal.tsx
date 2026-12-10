@@ -2,11 +2,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { X, Check, Crown, ClipboardCheck, AlertCircle, Search } from "lucide-react";
+import { X, Check, AlertCircle, Search } from "lucide-react";
 import { Project, User, canManageIssues, isAdminUser } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
-import { getUserInitials } from "@/lib/userUtils";
 
 interface ProjectMemberUser extends User {
   is_member?: boolean;
@@ -168,32 +167,31 @@ export default function ProjectMembersModal({
       onClick={onClose}
     >
       <div
-        className="bg-white sm:rounded-xl shadow-2xl border border-slate-200/90 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col h-full sm:h-auto sm:max-h-[85vh]"
+        className="bg-[var(--min-surface)] text-[var(--min-text)] sm:rounded-lg shadow-xl border border-[var(--min-border)] w-full max-w-xl overflow-hidden flex flex-col h-full sm:h-auto sm:max-h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ヘッダー */}
-        <div className="app-header px-6 py-4 flex items-center justify-between text-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-3.5 h-3.5 rounded-sm shrink-0"
-              style={{ backgroundColor: project.color || "#4f46e5" }}
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-base">プロジェクト参加メンバー</h3>
-                <span className="text-xs px-2 py-0.5 rounded bg-white/20 font-mono font-bold">
-                  {project.key}
-                </span>
-              </div>
-              <p className="text-[11px] text-white/80 line-clamp-1">{project.name}</p>
+        {/* ヘッダー（フラット見出し） */}
+        <div className="px-6 py-4 border-b border-[var(--min-border)] flex items-center justify-between shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-base text-[var(--min-text)]">
+                プロジェクト参加メンバー
+              </h3>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] font-mono font-medium">
+                {project.key}
+              </span>
             </div>
+            <p className="text-xs text-[var(--min-text-muted)] line-clamp-1 mt-0.5">
+              {project.name}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md hover:bg-white/20 transition-colors text-white cursor-pointer"
+            aria-label="閉じる"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -285,40 +283,28 @@ export default function ProjectMembersModal({
                       canManage && !isLockedByPmo ? "cursor-pointer hover:bg-slate-50" : ""
                     } ${isSelected ? "bg-indigo-50/40" : "bg-white"}`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {/* アバター */}
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-2xs"
-                        style={{ backgroundColor: user.color || "#4f46e5" }}
-                      >
-                        {getUserInitials(user.name)}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-slate-800 truncate">
-                            {user.name}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-[var(--min-text)] truncate">
+                          {user.name}
+                        </span>
+                        <span className="text-[11px] text-[var(--min-text-subtle)] font-mono">
+                          @{user.login_id}
+                        </span>
+                        {/* ロールバッジ（フラット・モノクロ） */}
+                        {user.is_admin === 1 || user.role_type === "admin" ? (
+                          <span className="text-[10px] font-medium text-[var(--min-text-secondary)] bg-[var(--min-surface-hover)] border border-[var(--min-border)] px-1.5 py-0.5 rounded">
+                            管理者
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            @{user.login_id}
+                        ) : user.role_type === "pmo" ? (
+                          <span className="text-[10px] font-medium text-[var(--min-text-secondary)] bg-[var(--min-surface-hover)] border border-[var(--min-border)] px-1.5 py-0.5 rounded">
+                            PMO
                           </span>
-                          {/* ロールバッジ */}
-                          {user.is_admin === 1 || user.role_type === "admin" ? (
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded-full">
-                              <Crown className="w-2.5 h-2.5 text-amber-600" />
-                              管理者
-                            </span>
-                          ) : user.role_type === "pmo" ? (
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-purple-800 bg-purple-100 border border-purple-300 px-1.5 py-0.2 rounded-full">
-                              <ClipboardCheck className="w-2.5 h-2.5 text-purple-600" />
-                              PMO
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                          {user.role || "メンバー"}
-                        </p>
+                        ) : null}
                       </div>
+                      <p className="text-[11px] text-[var(--min-text-muted)] truncate mt-0.5">
+                        {user.role || "メンバー"}
+                      </p>
                     </div>
 
                     <div className="shrink-0 pl-2">

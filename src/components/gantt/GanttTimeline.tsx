@@ -4,6 +4,7 @@
 import React from "react";
 import { Plus } from "lucide-react";
 import { Issue } from "@/types";
+import { useUser } from "@/components/UserContext";
 import { getJapaneseHoliday } from "@/lib/holidayUtils";
 import { formatDateString, getWeekendInfo, getWeekdayJa } from "@/lib/dateUtils";
 import {
@@ -14,6 +15,7 @@ import {
   DragState,
   ROW_HEIGHT,
   STATUS_BAR_STYLES,
+  MINIMAL_STATUS_BAR_STYLES,
   calculateRowBarLayout,
   estimateLabelWidth,
 } from "./ganttUtils";
@@ -65,6 +67,7 @@ export default function GanttTimeline({
   onBarMouseDown,
   onSetDefaultDates,
 }: GanttTimelineProps) {
+  const { isMinimalUi } = useUser();
   const totalTimelineWidth = dateRange.length * cellWidth;
 
   return (
@@ -80,16 +83,32 @@ export default function GanttTimeline({
           className="relative min-w-full"
         >
           {/* ---------- タイムラインヘッダー（2段：年月 ＆ 日/週/月ラベル） ---------- */}
-          <div className="sticky top-0 z-20 bg-gray-50 border-b border-gray-200">
+          <div
+            className={`sticky top-0 z-20 border-b ${
+              isMinimalUi
+                ? "bg-[var(--min-bg)] border-[var(--min-border)]"
+                : "bg-gray-50 border-gray-200"
+            }`}
+          >
             {/* 1段目：年月グループ */}
-            <div className="flex border-b border-gray-200 text-xs font-bold text-slate-800 h-[26px]">
+            <div
+              className={`flex border-b text-xs h-[26px] ${
+                isMinimalUi
+                  ? "border-[var(--min-border-subtle)] text-[var(--min-text-secondary)] font-medium"
+                  : "border-gray-200 font-bold text-slate-800"
+              }`}
+            >
               {monthGroups.map((g, idx) => (
                 <div
                   key={idx}
                   style={{ width: `${g.daysCount * cellWidth}px` }}
-                  className="px-2 flex items-center border-r border-gray-300 truncate bg-gray-100/90 text-slate-900 font-extrabold"
+                  className={
+                    isMinimalUi
+                      ? "px-2 flex items-center border-r border-[var(--min-border-subtle)] truncate bg-[var(--min-bg)] text-[var(--min-text)] font-medium"
+                      : "px-2 flex items-center border-r border-gray-300 truncate bg-gray-100/90 text-slate-900 font-extrabold"
+                  }
                 >
-                  <span className="font-extrabold tracking-wide">
+                  <span className={isMinimalUi ? "tabular-nums" : "font-extrabold tracking-wide"}>
                     {g.year}年 {g.month}月
                   </span>
                 </div>
@@ -271,8 +290,8 @@ export default function GanttTimeline({
 
                 const isClosed = issue.status === "closed";
                 const isOverdue = !isClosed && issue.due_date && issue.due_date < todayStr;
-                const styleCfg =
-                  STATUS_BAR_STYLES[issue.status] || STATUS_BAR_STYLES.open;
+                const barStylesMap = isMinimalUi ? MINIMAL_STATUS_BAR_STYLES : STATUS_BAR_STYLES;
+                const styleCfg = barStylesMap[issue.status] || barStylesMap.open;
 
                 // バーの実際の描画座標と幅（左端クリップ時は0起点で境界に密着）
                 const renderLeft = isClippedLeft ? 0 : visibleBarLeft + 1;
@@ -301,7 +320,11 @@ export default function GanttTimeline({
                     onMouseLeave={() => onHoverIssue(null)}
                     style={{ height: `${ROW_HEIGHT}px` }}
                     className={`relative flex items-center transition-colors ${
-                      isHovered ? "bg-indigo-50/40" : ""
+                      isHovered
+                        ? isMinimalUi
+                          ? "bg-[var(--min-surface-hover)]/60"
+                          : "bg-indigo-50/40"
+                        : ""
                     }`}
                   >
                     {isBarVisible ? (
@@ -318,16 +341,24 @@ export default function GanttTimeline({
                             className="absolute flex flex-col justify-start cursor-pointer group/bar z-10"
                             title={`[親課題: ${issue.issue_key}] ${issue.title}\n全体期間: ${effectiveStartDate} 〜 ${effectiveDueDate}\n子課題進捗: ${completedChildrenCount}/${childrenIssues.length} (${progressPercent}%)`}
                           >
-                            {/* 親バー本体（overflow-clipで進捗ゲージを角丸クリップしつつsticky追従を維持） */}
+                            {/* 親バー本体（新UIでは緑を使わず、同系色のウォームチャコール濃淡で進捗を表現） */}
                             <div
-                              className={`w-full h-[22px] bg-indigo-950 relative overflow-clip flex items-center px-2 shadow-xs ${
+                              className={`w-full h-[22px] relative overflow-clip flex items-center px-2 ${
+                                isMinimalUi
+                                  ? "bg-[#78756E]"
+                                  : "bg-indigo-950 shadow-xs"
+                              } ${
                                 isClippedLeft ? "rounded-tl-none" : "rounded-tl-sm"
                               } ${isClippedRight ? "rounded-tr-none" : "rounded-tr-sm"}`}
                             >
                               {/* 進捗ゲージ */}
                               <div
                                 style={{ width: `${progressPercent}%` }}
-                                className="absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-500 to-violet-500 transition-all"
+                                className={
+                                  isMinimalUi
+                                    ? "absolute left-0 top-0 bottom-0 bg-[#2F2E2B] transition-all"
+                                    : "absolute left-0 top-0 bottom-0 bg-gradient-to-r from-indigo-500 to-violet-500 transition-all"
+                                }
                               />
                               {showLabelInside ? (
                                 <span className="sticky left-3 inline-block max-w-full z-10 text-xs font-bold text-white truncate">
@@ -344,12 +375,20 @@ export default function GanttTimeline({
                             {/* 両端の下向き三角形ブラケット装飾（クリップされている端は非表示） */}
                             <div className="flex justify-between w-full">
                               {!isClippedLeft ? (
-                                <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-r-[6px] border-r-transparent" />
+                                <div
+                                  className={`w-0 h-0 border-t-[6px] border-r-[6px] border-r-transparent ${
+                                    isMinimalUi ? "border-t-[#2F2E2B]" : "border-t-indigo-950"
+                                  }`}
+                                />
                               ) : (
                                 <div />
                               )}
                               {!isClippedRight ? (
-                                <div className="w-0 h-0 border-t-[6px] border-t-indigo-950 border-l-[6px] border-l-transparent" />
+                                <div
+                                  className={`w-0 h-0 border-t-[6px] border-l-[6px] border-l-transparent ${
+                                    isMinimalUi ? "border-t-[#2F2E2B]" : "border-t-indigo-950"
+                                  }`}
+                                />
                               ) : (
                                 <div />
                               )}

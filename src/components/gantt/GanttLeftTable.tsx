@@ -5,6 +5,7 @@ import React from "react";
 import { ChevronRight, ChevronDown, CornerDownRight } from "lucide-react";
 import { Issue, IssueStatus } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
+import { useUser } from "@/components/UserContext";
 import { DisplayRow, ROW_HEIGHT } from "./ganttUtils";
 
 interface GanttLeftTableProps {
@@ -34,13 +35,29 @@ export default function GanttLeftTable({
   onOpenDetail,
   onQuickStatusChange,
 }: GanttLeftTableProps) {
+  const { isMinimalUi } = useUser();
+  const minimalStatusDotColor: Record<IssueStatus, string> = {
+    open: "bg-[#C84B31]",
+    in_progress: "bg-[#D97706]",
+    resolved: "bg-[#2E7D5B]",
+    closed: "bg-[#A8A29E]",
+  };
+
   return (
     <div
       style={{ width: `min(${leftPaneWidth}px, 55%)` }}
-      className="shrink-0 flex flex-col bg-white select-none"
+      className={`shrink-0 flex flex-col select-none ${
+        isMinimalUi ? "bg-[var(--min-surface)]" : "bg-white"
+      }`}
     >
       {/* テーブルヘッダー（高さ: 52px = 右側の2段ヘッダーと正確に一致） */}
-      <div className="h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-2 text-xs font-bold text-gray-600">
+      <div
+        className={
+          isMinimalUi
+            ? "h-[52px] bg-[var(--min-surface-subtle)] border-b border-[var(--min-border)] flex items-center px-2 text-xs font-medium text-[var(--min-text-subtle)]"
+            : "h-[52px] bg-gray-50 border-b border-gray-200 flex items-center px-2 text-xs font-bold text-gray-600"
+        }
+      >
         <div className="w-[82px] shrink-0 pr-1.5 text-center">キー</div>
         <div className="flex-1 min-w-0 pr-1.5">件名</div>
         <div className="w-[32px] shrink-0 text-center">担当</div>
@@ -72,11 +89,17 @@ export default function GanttLeftTable({
                 onMouseEnter={() => onHoverIssue(issue.id)}
                 onMouseLeave={() => onHoverIssue(null)}
                 style={{ height: `${ROW_HEIGHT}px` }}
-                className={`group flex items-center px-2 text-sm transition-colors ${
-                  hasChildren ? "bg-slate-50/70 font-semibold" : ""
-                } ${isHovered ? "bg-indigo-50/70" : "hover:bg-slate-50/80"}`}
+                className={
+                  isMinimalUi
+                    ? `group flex items-center px-2 text-sm transition-colors ${
+                        isHovered ? "bg-[var(--min-surface-hover)]" : "hover:bg-[var(--min-surface-subtle)]"
+                      }`
+                    : `group flex items-center px-2 text-sm transition-colors ${
+                        hasChildren ? "bg-slate-50/70 font-semibold" : ""
+                      } ${isHovered ? "bg-indigo-50/70" : "hover:bg-slate-50/80"}`
+                }
               >
-                {/* 課題キー（ダッシュボードと統一したコンパクトなバッジ表示） */}
+                {/* 課題キー（新UIでは枠・背景を廃した等幅テキスト） */}
                 <div className="w-[82px] shrink-0 pr-1.5 flex items-center">
                   <a
                     href={`/issues/${issue.issue_key}`}
@@ -87,11 +110,19 @@ export default function GanttLeftTable({
                       }
                     }}
                     title={issue.issue_key}
-                    className={`w-full text-center px-1 py-0.5 rounded-md border text-[11px] leading-tight font-mono font-semibold truncate cursor-pointer transition-colors ${
-                      isClosed
-                        ? "bg-slate-100/70 text-slate-400 border-slate-200/70 hover:text-slate-600 hover:bg-slate-100"
-                        : "bg-slate-50/90 text-indigo-600 border-slate-200/80 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200"
-                    }`}
+                    className={
+                      isMinimalUi
+                        ? `w-full text-left px-1 py-0.5 text-[11px] leading-tight font-mono truncate cursor-pointer transition-colors ${
+                            isClosed
+                              ? "text-[var(--min-text-subtle)]"
+                              : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:underline"
+                          }`
+                        : `w-full text-center px-1 py-0.5 rounded-md border text-[11px] leading-tight font-mono font-semibold truncate cursor-pointer transition-colors ${
+                            isClosed
+                              ? "bg-slate-100/70 text-slate-400 border-slate-200/70 hover:text-slate-600 hover:bg-slate-100"
+                              : "bg-slate-50/90 text-indigo-600 border-slate-200/80 hover:bg-indigo-50 hover:text-indigo-800 hover:border-indigo-200"
+                          }`
+                    }
                   >
                     {issue.issue_key}
                   </a>
@@ -141,10 +172,16 @@ export default function GanttLeftTable({
                     </button>
                   </div>
 
-                  {/* 親課題の場合、子課題件数バッジを表示 */}
+                  {/* 親課題の場合、子課題件数を表示 */}
                   {withParentRelation && depth === 0 && hasChildren && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[11px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold">
+                      <span
+                        className={
+                          isMinimalUi
+                            ? "text-[11px] text-[var(--min-text-subtle)] tabular-nums"
+                            : "text-[11px] bg-indigo-100 text-indigo-800 px-1.5 py-0.2 rounded-full font-bold"
+                        }
+                      >
                         {childrenIssues.length}
                       </span>
                     </div>
@@ -152,43 +189,66 @@ export default function GanttLeftTable({
                 </div>
 
                 {/* 担当者アバター */}
+                {/* 担当者（新UIでは丸背景を外し、控えめなテキスト表示） */}
                 <div className="w-[32px] shrink-0 flex items-center justify-center">
-                  <div
-                    style={{
-                      backgroundColor: issue.assignee_id
-                        ? issue.assignee_color || "#4f46e5"
-                        : "#cbd5e1",
-                    }}
-                    className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold"
-                    title={
-                      issue.assignee_name ? `担当: ${issue.assignee_name}` : "担当: 未割当"
-                    }
-                  >
-                    {getUserInitials(issue.assignee_name)}
-                  </div>
+                  {isMinimalUi ? (
+                    <span
+                      className="text-[11px] text-[var(--min-text-muted)] truncate"
+                      title={
+                        issue.assignee_name ? `担当: ${issue.assignee_name}` : "担当: 未割当"
+                      }
+                    >
+                      {issue.assignee_name ? getUserInitials(issue.assignee_name) : "—"}
+                    </span>
+                  ) : (
+                    <div
+                      style={{
+                        backgroundColor: issue.assignee_id
+                          ? issue.assignee_color || "#4f46e5"
+                          : "#cbd5e1",
+                      }}
+                      className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold"
+                      title={
+                        issue.assignee_name ? `担当: ${issue.assignee_name}` : "担当: 未割当"
+                      }
+                    >
+                      {getUserInitials(issue.assignee_name)}
+                    </div>
+                  )}
                 </div>
 
-                {/* 状態変更セレクター */}
-                <div className="w-[64px] shrink-0 text-center">
-                  <select
-                    value={issue.status}
-                    onChange={(e) =>
-                      onQuickStatusChange(issue.id, e.target.value as IssueStatus)
-                    }
-                    className="w-full text-xs font-semibold bg-white border border-slate-300 rounded px-0.5 py-0.5 text-slate-700 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-                    title={
-                      hasUnclosedChildren
-                        ? `未完了の子課題が ${unclosedChildren.length} 件あるため完了にできません`
-                        : undefined
-                    }
-                  >
-                    <option value="open">未対応</option>
-                    <option value="in_progress">処理中</option>
-                    <option value="resolved">処理済み</option>
-                    <option value="closed" disabled={hasUnclosedChildren}>
-                      完了{hasUnclosedChildren ? " (不可)" : ""}
-                    </option>
-                  </select>
+                {/* 状態変更セレクター（新UIでは極小ドット＋枠なしフラットセレクト） */}
+                <div className="w-[70px] shrink-0 text-center">
+                  <div className="relative flex items-center w-full">
+                    {isMinimalUi && (
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full left-1 absolute shrink-0 pointer-events-none ${minimalStatusDotColor[issue.status]}`}
+                      />
+                    )}
+                    <select
+                      value={issue.status}
+                      onChange={(e) =>
+                        onQuickStatusChange(issue.id, e.target.value as IssueStatus)
+                      }
+                      className={
+                        isMinimalUi
+                          ? "appearance-none w-full text-[11px] font-medium bg-transparent border border-transparent hover:bg-[var(--min-surface-hover)] rounded pl-3.5 pr-1 py-0.5 text-[var(--min-text)] focus:outline-hidden cursor-pointer"
+                          : "w-full text-xs font-semibold bg-white border border-slate-300 rounded px-0.5 py-0.5 text-slate-700 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                      }
+                      title={
+                        hasUnclosedChildren
+                          ? `未完了の子課題が ${unclosedChildren.length} 件あるため完了にできません`
+                          : undefined
+                      }
+                    >
+                      <option value="open">未対応</option>
+                      <option value="in_progress">処理中</option>
+                      <option value="resolved">処理済み</option>
+                      <option value="closed" disabled={hasUnclosedChildren}>
+                        完了{hasUnclosedChildren ? " (不可)" : ""}
+                      </option>
+                    </select>
+                  </div>
                 </div>
               </div>
             );

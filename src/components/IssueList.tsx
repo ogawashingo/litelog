@@ -60,7 +60,7 @@ export default function IssueList({
   includeMutedProjects = false,
   onToggleIncludeMutedProjects,
 }: IssueListProps) {
-  const { users, currentUser, settings } = useUser();
+  const { users, currentUser, settings, isMinimalUi } = useUser();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("all"); // "all" | "me" | "unassigned" | userId文字列
@@ -229,7 +229,11 @@ export default function IssueList({
   return (
     <div
       ref={listContainerRef}
-      className="bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 overflow-hidden"
+      className={
+        isMinimalUi
+          ? "bg-transparent overflow-visible"
+          : "bg-white/95 backdrop-blur-xs rounded-xl shadow-xs border border-indigo-100/80 overflow-hidden"
+      }
     >
       {/* リストヘッダー & フィルターコントロール */}
       <IssueListHeader

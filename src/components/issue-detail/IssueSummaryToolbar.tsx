@@ -14,6 +14,7 @@ import {
   canManageIssues,
 } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
+import { useUser } from "@/components/UserContext";
 import { formatTimestamp, formatDueDateDisplay } from "@/lib/dateUtils";
 import ResolutionSelect from "@/components/ResolutionSelect";
 import UserSelect from "@/components/UserSelect";
@@ -65,7 +66,19 @@ export default function IssueSummaryToolbar({
   onQuickPriorityChange,
   onQuickDueDateChange,
 }: IssueSummaryToolbarProps) {
+  const { isMinimalUi } = useUser();
   const isModal = variant === "modal";
+  const minimalStatusDotColor: Record<IssueStatus, string> = {
+    open: "bg-[#C84B31]",
+    in_progress: "bg-[#D97706]",
+    resolved: "bg-[#2E7D5B]",
+    closed: "bg-[#A8A29E]",
+  };
+  const minimalControlClass = `relative h-7 flex items-center gap-1.5 rounded px-2 transition-colors ${
+    isProjectArchived
+      ? "opacity-60"
+      : "hover:bg-[var(--min-surface-hover)]"
+  }`;
   const pillBg = isModal ? "bg-white" : "bg-slate-50";
 
   // ネイティブ <select> のOS依存の上寄りズレ・矢印重複を防ぐための表示ラベル
@@ -155,14 +168,28 @@ export default function IssueSummaryToolbar({
 
       {/* 下段: 全属性スリムツールバー（状態・完了理由・担当者・優先度・期間・登録日時） */}
       <div className="flex items-center gap-2 flex-wrap text-xs pt-0.5">
-        {/* 状態セレクター（見た目用span＋透明select重ねでOS依存の縦ズレ・二重矢印を解消） */}
+        {/* 状態セレクター（新UIでは極小ドット＋枠なしフラット） */}
         <div
-          className={`relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
-            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
-          }`}
+          className={
+            isMinimalUi
+              ? minimalControlClass
+              : `relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+                  isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+                }`
+          }
         >
-          <span className="text-[10px] text-slate-500 font-bold shrink-0">状態:</span>
-          <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
+          {isMinimalUi ? (
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${minimalStatusDotColor[activeIssue.status]}`}
+            />
+          ) : (
+            <span className="text-[10px] text-slate-500 font-bold shrink-0">状態:</span>
+          )}
+          <span
+            className={`text-xs whitespace-nowrap ${
+              isMinimalUi ? "font-medium text-[var(--min-text)]" : "font-bold text-slate-800"
+            }`}
+          >
             {statusLabels[activeIssue.status]}
           </span>
           <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 ml-0.5" />
@@ -221,39 +248,45 @@ export default function IssueSummaryToolbar({
           </select>
         </div>
 
-        {/* 完了理由セレクター（完了時のみ活性、アーカイブ時は非活性） */}
-        <div
-          className={`h-8 flex items-center gap-1 rounded-lg px-1.5 transition-colors ${
-            activeIssue.status === "closed" && !isProjectArchived
-              ? `${pillBg} border border-slate-300 shadow-2xs`
-              : "opacity-50"
-          }`}
-        >
-          <span className="text-[10px] text-slate-500 font-medium shrink-0">完了理由:</span>
-          <ResolutionSelect
-            value={activeIssue.status === "closed" ? activeIssue.resolution : null}
-            onChange={(nextRes) => onQuickResolutionChange(nextRes)}
-            disabled={isProjectArchived || activeIssue.status !== "closed"}
-            size="sm"
-            placeholder="--"
-          />
-          {Boolean(
-            activeIssue.resolution_history_count && activeIssue.resolution_history_count > 0
-          ) && (
-            <button
-              type="button"
-              onClick={() => onOpenHistory("all")}
-              className="text-[9px] text-indigo-600 hover:text-indigo-800 hover:underline bg-indigo-50 px-1 py-0.2 rounded cursor-pointer font-medium"
-              title="クリックして完了理由の変更履歴を確認"
-            >
-              ({activeIssue.resolution_history_count})
-            </button>
-          )}
-        </div>
+        {/* 完了理由セレクター（新UIでは完了時のみ表示して無駄を削減） */}
+        {(!isMinimalUi || activeIssue.status === "closed") && (
+          <div
+            className={
+              isMinimalUi
+                ? "h-7 flex items-center gap-1 rounded px-1.5 transition-colors hover:bg-[var(--min-surface-hover)]"
+                : `h-8 flex items-center gap-1 rounded-lg px-1.5 transition-colors ${
+                    activeIssue.status === "closed" && !isProjectArchived
+                      ? `${pillBg} border border-slate-300 shadow-2xs`
+                      : "opacity-50"
+                  }`
+            }
+          >
+            <span className="text-[10px] text-slate-500 font-medium shrink-0">完了理由:</span>
+            <ResolutionSelect
+              value={activeIssue.status === "closed" ? activeIssue.resolution : null}
+              onChange={(nextRes) => onQuickResolutionChange(nextRes)}
+              disabled={isProjectArchived || activeIssue.status !== "closed"}
+              size="sm"
+              placeholder="--"
+            />
+            {Boolean(
+              activeIssue.resolution_history_count && activeIssue.resolution_history_count > 0
+            ) && (
+              <button
+                type="button"
+                onClick={() => onOpenHistory("all")}
+                className="text-[9px] text-indigo-600 hover:text-indigo-800 hover:underline bg-indigo-50 px-1 py-0.2 rounded cursor-pointer font-medium"
+                title="クリックして完了理由の変更履歴を確認"
+              >
+                ({activeIssue.resolution_history_count})
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 担当者セレクター */}
         {isModal ? (
-          <div className="w-[140px] sm:w-[170px]">
+          <div className={isMinimalUi ? "w-auto max-w-[170px]" : "w-[140px] sm:w-[170px]"}>
             <UserSelect
               users={candidateUsers}
               value={activeIssue.assignee_id}
@@ -262,21 +295,28 @@ export default function IssueSummaryToolbar({
               currentUserId={currentUser?.id}
               placeholder="未割当"
               size="sm"
-              className="w-full [&>button]:h-8 [&>button]:py-0"
+              variant={isMinimalUi ? "minimal" : "default"}
+              className={isMinimalUi ? "w-full [&>button]:h-7 [&>button]:py-0" : "w-full [&>button]:h-8 [&>button]:py-0"}
             />
           </div>
         ) : (
           <div
-            className={`relative h-8 flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 shadow-2xs max-w-[140px] sm:max-w-[170px] transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
-              isProjectArchived ? "opacity-70" : "hover:border-slate-400"
-            }`}
+            className={
+              isMinimalUi
+                ? `${minimalControlClass} max-w-[160px]`
+                : `relative h-8 flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2 shadow-2xs max-w-[140px] sm:max-w-[170px] transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+                    isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+                  }`
+            }
           >
-            <div
-              style={{ backgroundColor: currentAssignee?.color || "#9ca3af" }}
-              className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[8px] font-bold shrink-0"
-            >
-              {getUserInitials(currentAssignee?.name)}
-            </div>
+            {!isMinimalUi && (
+              <div
+                style={{ backgroundColor: currentAssignee?.color || "#9ca3af" }}
+                className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[8px] font-bold shrink-0"
+              >
+                {getUserInitials(currentAssignee?.name)}
+              </div>
+            )}
             <span className="text-xs font-medium text-slate-800 truncate min-w-0 flex-1">
               {currentAssignee?.name || "未割当"}
             </span>
@@ -302,18 +342,28 @@ export default function IssueSummaryToolbar({
 
         {/* 優先度セレクター */}
         <div
-          className={`relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
-            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
-          }`}
+          className={
+            isMinimalUi
+              ? minimalControlClass
+              : `relative h-8 flex items-center gap-1 ${pillBg} border border-slate-300 rounded-lg px-2 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+                  isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+                }`
+          }
         >
-          <span className="text-[10px] text-slate-500 font-bold shrink-0">優先度:</span>
+          <span className={isMinimalUi ? "text-[11px] text-[var(--min-text-muted)] shrink-0" : "text-[10px] text-slate-500 font-bold shrink-0"}>
+            優先度:
+          </span>
           <span
-            className={`text-xs font-bold whitespace-nowrap ${
-              activeIssue.priority === "high"
-                ? "text-rose-600"
+            className={`text-xs whitespace-nowrap ${
+              isMinimalUi
+                ? activeIssue.priority === "high"
+                  ? "text-[var(--min-danger)] font-semibold"
+                  : "text-[var(--min-text)] font-medium"
+                : activeIssue.priority === "high"
+                ? "text-rose-600 font-bold"
                 : activeIssue.priority === "medium"
-                ? "text-amber-600"
-                : "text-slate-600"
+                ? "text-amber-600 font-bold"
+                : "text-slate-600 font-bold"
             }`}
           >
             {priorityLabels[activeIssue.priority]}
@@ -336,9 +386,13 @@ export default function IssueSummaryToolbar({
 
         {/* 期限日（または期間）：クリックでカレンダーポップアップを表示して即時変更 */}
         <div
-          className={`h-8 flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
-            isProjectArchived ? "opacity-70" : "hover:border-slate-400"
-          }`}
+          className={
+            isMinimalUi
+              ? minimalControlClass
+              : `h-8 flex items-center gap-1.5 ${pillBg} border border-slate-300 rounded-lg px-2.5 shadow-2xs transition-colors focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/30 ${
+                  isProjectArchived ? "opacity-70" : "hover:border-slate-400"
+                }`
+          }
         >
           <DatePicker
             value={activeIssue.due_date}
@@ -357,15 +411,21 @@ export default function IssueSummaryToolbar({
             }`}
             triggerContent={
               <>
-                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-[10px] text-slate-500 font-medium">期限日:</span>
+                {!isMinimalUi && <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                <span className={isMinimalUi ? "text-[11px] text-[var(--min-text-muted)]" : "text-[10px] text-slate-500 font-medium"}>
+                  期限日:
+                </span>
                 <span
-                  className={`font-semibold ${
+                  className={`font-mono tabular-nums ${
                     activeIssue.due_date &&
                     new Date(activeIssue.due_date) < new Date() &&
                     activeIssue.status !== "closed"
-                      ? "text-rose-600 font-bold"
-                      : "text-slate-800"
+                      ? isMinimalUi
+                        ? "text-[var(--min-danger)] font-semibold"
+                        : "text-rose-600 font-bold"
+                      : isMinimalUi
+                      ? "text-[var(--min-text)] font-medium"
+                      : "text-slate-800 font-semibold"
                   }`}
                 >
                   {activeIssue.start_date ? `${formatDueDateDisplay(activeIssue.start_date)} 〜 ` : ""}
@@ -401,8 +461,8 @@ export default function IssueSummaryToolbar({
             true
           )}\n更新: ${formatTimestamp(activeIssue.updated_at, settings, true)}`}
         >
-          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>
+          {!isMinimalUi && <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+          <span className="tabular-nums">
             登録: {formatTimestamp(activeIssue.created_at, settings, true)}
             {creatorName && (
               <span className="ml-1 text-slate-500">

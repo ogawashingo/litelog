@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, CheckSquare, Bug, Sparkles, HelpCircle, Calendar, Plus, GitBranch, UserCheck, ArrowLeft, AlertTriangle, Check } from "lucide-react";
+import { X, Calendar, GitBranch, UserCheck, ArrowLeft, AlertTriangle, Check } from "lucide-react";
 import { Project, Issue, IssueType, IssueStatus, IssuePriority, IssueResolution, canManageIssues } from "@/types";
 import { createApiError, getSafeErrorMessage } from "@/lib/clientError";
 import { useUser } from "./UserContext";
@@ -296,33 +296,32 @@ export default function CreateIssueModal({
       onClick={onClose}
     >
       <div
-        className="bg-white sm:rounded-xl shadow-2xl border border-slate-200/90 w-full max-w-full sm:max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
+        className="bg-[var(--min-surface)] text-[var(--min-text)] sm:rounded-lg shadow-xl border border-[var(--min-border)] w-full max-w-full sm:max-w-2xl overflow-hidden h-full sm:h-auto sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* モーダルヘッダー（テーマ連動） */}
-        <div className="app-header px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between text-white shrink-0 max-w-full overflow-hidden">
+        {/* モーダルヘッダー（フラット見出し） */}
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[var(--min-border)] flex items-center justify-between shrink-0 max-w-full overflow-hidden">
           <div className="flex items-center gap-2">
             {/* モバイル用戻るボタン */}
             <button
               type="button"
               onClick={onClose}
-              className="flex items-center gap-1 p-1.5 rounded-lg hover:bg-white/10 active:bg-white/20 text-white font-bold text-xs sm:hidden cursor-pointer"
+              className="flex items-center gap-1 p-1.5 rounded-md hover:bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] font-medium text-xs sm:hidden cursor-pointer"
               title="戻る"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>戻る</span>
             </button>
-            <Plus className="w-5 h-5 stroke-[2.5] app-nav-indicator hidden sm:block" />
-            <h3 className="font-bold text-base sm:text-lg">課題の追加</h3>
+            <h3 className="font-semibold text-base text-[var(--min-text)]">課題の追加</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors cursor-pointer"
+            className="p-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer"
             title="閉じる"
             aria-label="閉じる"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -387,43 +386,46 @@ export default function CreateIssueModal({
               >
                 <option value="">親課題なし（単独課題）</option>
                 {availableParents
-                  .filter((p) => !p.parent_id) // 親課題になれる課題（トップレベル課題）を優先表示
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      [{p.issue_key}] {p.title}
-                    </option>
-                  ))}
+                  .filter((p) => !p.parent_id && p.status !== "closed") // 未完了のトップレベル課題のみを親候補に表示
+                  .map((p) => {
+                    // ネイティブプルダウンが横長に広がりすぎないよう件名を省略
+                    const shortTitle =
+                      p.title.length > 28 ? `${p.title.slice(0, 28)}…` : p.title;
+                    return (
+                      <option key={p.id} value={p.id} title={`[${p.issue_key}] ${p.title}`}>
+                        [{p.issue_key}] {shortTitle}
+                      </option>
+                    );
+                  })}
               </select>
             </div>
           </div>
 
-          {/* 種別の選択（ボタングループ） */}
+          {/* 種別の選択（フラットなモノクロボタングループ） */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               種別 <span className="text-rose-500">*</span>
             </label>
             <div className="grid grid-cols-4 gap-2">
               {[
-                { type: "task" as IssueType, label: "タスク", icon: CheckSquare, activeBg: "bg-indigo-600 text-white" },
-                { type: "bug" as IssueType, label: "バグ", icon: Bug, activeBg: "bg-rose-600 text-white" },
-                { type: "request" as IssueType, label: "要望", icon: Sparkles, activeBg: "bg-amber-500 text-white" },
-                { type: "other" as IssueType, label: "その他", icon: HelpCircle, activeBg: "bg-violet-600 text-white" },
+                { type: "task" as IssueType, label: "タスク" },
+                { type: "bug" as IssueType, label: "バグ" },
+                { type: "request" as IssueType, label: "要望" },
+                { type: "other" as IssueType, label: "その他" },
               ].map((item) => {
-                const Icon = item.icon;
                 const isSelected = issueType === item.type;
                 return (
                   <button
                     key={item.type}
                     type="button"
                     onClick={() => setIssueType(item.type)}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                    className={`py-2 px-3 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
                       isSelected
-                        ? item.activeBg + " shadow-sm border-transparent"
-                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                        ? "bg-[var(--min-accent)] text-[var(--min-accent-fg)] border-[var(--min-accent)] font-semibold"
+                        : "bg-transparent border-[var(--min-border)] text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)]"
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+                    {item.label}
                   </button>
                 );
               })}
@@ -444,7 +446,7 @@ export default function CreateIssueModal({
             </div>
             <input
               type="text"
-              placeholder="2〜3日で完了できる件名"
+              placeholder="件名を入力"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
@@ -597,24 +599,21 @@ export default function CreateIssueModal({
             <button
               type="submit"
               disabled={isSubmitting || isSuccess}
-              className={`px-6 py-2 rounded-lg text-sm font-bold shadow-md hover:shadow-lg transition-all disabled:opacity-75 cursor-pointer spring-bounce btn-shimmer group flex items-center justify-center gap-1.5 min-w-[110px] hover:-translate-y-0.5 ${
+              className={`px-5 py-2 rounded-md text-sm font-semibold transition-colors disabled:opacity-75 cursor-pointer flex items-center justify-center gap-1.5 min-w-[104px] ${
                 isSuccess
-                  ? "bg-emerald-600 text-white shadow-emerald-500/30"
+                  ? "bg-emerald-600 text-white"
                   : "app-primary-btn"
               }`}
             >
               {isSuccess ? (
                 <>
-                  <Check className="w-4 h-4 stroke-[3] animate-check-pop" />
-                  <span>追加完了！</span>
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>追加完了</span>
                 </>
               ) : isSubmitting ? (
                 <span>追加中...</span>
               ) : (
-                <>
-                  <Plus className="w-4 h-4 stroke-[2.5] transition-transform duration-300 group-hover:rotate-90" />
-                  <span>追加する</span>
-                </>
+                <span>追加する</span>
               )}
             </button>
           </div>

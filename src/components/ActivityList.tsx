@@ -114,7 +114,7 @@ export default function ActivityList({
   onSelectIssue,
   targetHeight,
 }: ActivityListProps) {
-  const { settings, currentUser } = useUser();
+  const { settings, currentUser, isMinimalUi } = useUser();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [onlyCompleted, setOnlyCompleted] = useState(false);
@@ -143,6 +143,59 @@ export default function ActivityList({
     actionType: Activity["action_type"],
     isCompletedUpdate = false
   ) => {
+    // 新UI（C案）ではアクション種別ごとの多色バッジを抑え、静かなニュートラル配色に統一
+    if (isMinimalUi) {
+      const minimalBadge =
+        "bg-[var(--min-surface-hover)] text-[var(--min-text-secondary)] border-[var(--min-border)]";
+      if (actionType === "status_changed" && isCompletedUpdate) {
+        return {
+          icon: <CheckCircle2 className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />,
+          particle: "課題を",
+          badgeLabel: "完了",
+          badgeClass: `activity-completed-badge ${minimalBadge}`,
+        };
+      }
+      switch (actionType) {
+        case "created":
+          return {
+            icon: <PlusCircle className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />,
+            particle: "課題を",
+            badgeLabel: "課題を追加",
+            badgeClass: minimalBadge,
+          };
+        case "status_changed":
+          return {
+            icon: <CheckCircle className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />,
+            particle: "課題を",
+            badgeLabel: "更新",
+            badgeClass: minimalBadge,
+          };
+        case "commented":
+          return {
+            icon: <MessageSquare className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />,
+            particle: "課題に",
+            badgeLabel: "コメント",
+            badgeClass: minimalBadge,
+          };
+        case "deleted":
+          return {
+            icon: <Trash2 className="w-3.5 h-3.5 text-[var(--min-danger)] shrink-0" />,
+            particle: "課題を",
+            badgeLabel: "削除",
+            badgeClass:
+              "bg-[var(--min-danger-bg)] text-[var(--min-danger)] border-[var(--min-border)]",
+          };
+        case "updated":
+        default:
+          return {
+            icon: <Edit3 className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />,
+            particle: "課題を",
+            badgeLabel: "更新",
+            badgeClass: minimalBadge,
+          };
+      }
+    }
+
     if (actionType === "status_changed" && isCompletedUpdate) {
       return {
         icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />,
@@ -296,23 +349,37 @@ export default function ActivityList({
 
   return (
     <div
-      className={`bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden transition-all ${
-        isSyncHeight ? "lg:flex lg:flex-col lg:h-[var(--sync-height)]" : ""
-      }`}
+      className={
+        isMinimalUi
+          ? "bg-transparent pt-2 transition-all"
+          : `bg-white rounded-lg shadow-xs border border-gray-200 overflow-hidden transition-all ${
+              isSyncHeight ? "lg:flex lg:flex-col lg:h-[var(--sync-height)]" : ""
+            }`
+      }
       style={
-        isSyncHeight
+        !isMinimalUi && isSyncHeight
           ? ({ "--sync-height": `${Math.max(targetHeight, 600)}px` } as React.CSSProperties)
           : undefined
       }
     >
-      {/* ウィジェットヘッダー（本家Backlog風の折りたたみトグル付き） */}
-      <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+      {/* ウィジェットヘッダー（新UIでは枠なし・時計アイコンなしのフラット見出し） */}
+      <div
+        className={
+          isMinimalUi
+            ? "px-0 py-2 border-b border-[var(--min-border)] bg-transparent flex items-center justify-between gap-2 shrink-0"
+            : "px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0"
+        }
+      >
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             title={isCollapsed ? "最近の更新を展開" : "最近の更新を折りたたむ"}
-            className="p-1 rounded-md hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            className={
+              isMinimalUi
+                ? "p-1 rounded hover:bg-[var(--min-surface-hover)] text-[var(--min-text-muted)] hover:text-[var(--min-text)] transition-colors cursor-pointer"
+                : "p-1 rounded-md hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+            }
           >
             {isCollapsed ? (
               <ChevronDown className="w-4 h-4" />
@@ -320,8 +387,16 @@ export default function ActivityList({
               <ChevronUp className="w-4 h-4" />
             )}
           </button>
-          <History className="w-4 h-4 text-indigo-600 shrink-0" />
-          <h3 className="font-bold text-slate-800 text-base">最近の更新</h3>
+          {!isMinimalUi && <History className="w-4 h-4 text-indigo-600 shrink-0" />}
+          <h3
+            className={
+              isMinimalUi
+                ? "font-semibold text-[var(--min-text)] text-sm tracking-tight"
+                : "font-bold text-slate-800 text-base"
+            }
+          >
+            最近の更新
+          </h3>
         </div>
 
         {/* 完了になった更新のみを素早く確認できるトグルフィルタ */}
@@ -335,11 +410,19 @@ export default function ActivityList({
                 ? "すべての更新を表示する"
                 : "完了になった更新だけを表示する"
             }
-            className={`activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
-              onlyCompleted
-                ? "is-active bg-emerald-600 text-white border-emerald-700 shadow-2xs hover:bg-emerald-700"
-                : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-            }`}
+            className={
+              isMinimalUi
+                ? `activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
+                    onlyCompleted
+                      ? "bg-[var(--min-accent)] text-[var(--min-accent-fg)] border-[var(--min-accent)]"
+                      : "bg-transparent text-[var(--min-text-muted)] border-[var(--min-border)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)]"
+                  }`
+                : `activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+                    onlyCompleted
+                      ? "is-active bg-emerald-600 text-white border-emerald-700 shadow-2xs hover:bg-emerald-700"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                  }`
+            }
           >
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>完了のみ</span>
@@ -372,18 +455,32 @@ export default function ActivityList({
           ) : (
             groupedTimeline.map((group) => (
               <div key={group.dateKey} className="timeline">
-                {/* 本家Backlog風の日付見出し (h3.timeline__date: YYYY年M月D日(曜日)) */}
-                <h4 className="timeline__date sticky top-0 z-10 bg-slate-100 border-y border-slate-200/90 px-4 py-1.5 text-sm font-bold text-slate-800 flex items-center justify-between shadow-2xs">
-                  <span className="font-bold text-slate-900">{group.dateLabel}</span>
+                {/* 本家Backlog風の日付見出し（新UIではフラットな区切り見出し） */}
+                <h4
+                  className={
+                    isMinimalUi
+                      ? "timeline__date sticky top-0 z-10 bg-[var(--min-bg)] border-b border-[var(--min-border-subtle)] px-0 py-2 text-xs font-medium text-[var(--min-text-muted)] flex items-center justify-between"
+                      : "timeline__date sticky top-0 z-10 bg-slate-100 border-y border-slate-200/90 px-4 py-1.5 text-sm font-bold text-slate-800 flex items-center justify-between shadow-2xs"
+                  }
+                >
+                  <span className={isMinimalUi ? "text-[var(--min-text-secondary)]" : "font-bold text-slate-900"}>
+                    {group.dateLabel}
+                  </span>
                   <span className="flex items-center gap-2">
                     {group.completedInGroup > 0 && !onlyCompleted && (
-                      <span className="activity-completed-date-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                      <span
+                        className={
+                          isMinimalUi
+                            ? "text-[11px] text-[var(--min-text-muted)] tabular-nums"
+                            : "activity-completed-date-pill inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
+                        }
+                      >
+                        {!isMinimalUi && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                         <span>完了 {group.completedInGroup}</span>
                       </span>
                     )}
-                    <span className="text-xs font-semibold text-slate-500">
-                      {group.items.length} 件の更新
+                    <span className={isMinimalUi ? "text-[11px] text-[var(--min-text-subtle)] tabular-nums" : "text-xs font-semibold text-slate-500"}>
+                      {group.items.length} 件
                     </span>
                   </span>
                 </h4>
@@ -414,41 +511,51 @@ export default function ActivityList({
                         key={act.id}
                         data-testid={`activity-item-${act.id}`}
                         data-completed={isCompletedHighlight ? "true" : undefined}
-                        className={`timeline__stream-item px-4 py-3 text-sm transition-colors ${
-                          isDeleted
-                            ? "is_deleted bg-slate-50/50 text-slate-400"
-                            : isCompletedHighlight
-                              ? "activity-item-completed bg-emerald-50/45 hover:bg-emerald-50/80"
-                              : "hover:bg-indigo-50/30"
-                        }`}
+                        className={
+                          isMinimalUi
+                            ? `timeline__stream-item px-0 py-3 text-[13px] transition-colors ${
+                                isDeleted ? "is_deleted opacity-50" : ""
+                              }`
+                            : `timeline__stream-item px-4 py-3 text-sm transition-colors ${
+                                isDeleted
+                                  ? "is_deleted bg-slate-50/50 text-slate-400"
+                                  : isCompletedHighlight
+                                    ? "activity-item-completed bg-emerald-50/45 hover:bg-emerald-50/80"
+                                    : "hover:bg-indigo-50/30"
+                              }`
+                        }
                       >
                         <div className="stream-update space-y-1.5">
-                          {/* 1段目: 操作者アバター・名前・アクションバッジ・時刻 (stream-update__title) */}
+                          {/* 1段目: 操作者・アクションバッジ・時刻 */}
                           <div className="stream-update__title flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                              {/* ユーザーアバター */}
-                              <span
-                                style={{
-                                  backgroundColor: act.user_color || "#4f46e5",
-                                }}
-                                className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs"
-                                title={act.user_name || "システム"}
-                              >
-                                {getUserInitials(act.user_name || "システム")}
-                              </span>
+                              {/* ユーザーアバター（新UIでは重複する丸アイコンを非表示） */}
+                              {!isMinimalUi && (
+                                <span
+                                  style={{
+                                    backgroundColor: act.user_color || "#4f46e5",
+                                  }}
+                                  className="w-5.5 h-5.5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-2xs"
+                                  title={act.user_name || "システム"}
+                                >
+                                  {getUserInitials(act.user_name || "システム")}
+                                </span>
+                              )}
 
                               {/* 〇〇さんが 課題を [更新] */}
                               <span className="stream-update__text flex items-center gap-1 flex-wrap text-gray-700">
-                                <span className="font-bold text-gray-900">
+                                <span className={isMinimalUi ? "font-medium text-[var(--min-text)]" : "font-bold text-gray-900"}>
                                   {act.user_name || "メンバー"}
                                 </span>
                                 <span className="text-gray-500">
                                   さんが {meta.particle}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold border ${meta.badgeClass}`}
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs border ${
+                                    isMinimalUi ? "font-medium" : "font-bold"
+                                  } ${meta.badgeClass}`}
                                 >
-                                  {meta.icon}
+                                  {!isMinimalUi && meta.icon}
                                   <span>{meta.badgeLabel}</span>
                                 </span>
                               </span>
@@ -456,15 +563,15 @@ export default function ActivityList({
 
                             {/* 相対時刻・絶対時刻ツールチップ (stream-update__meta) */}
                             <span
-                              className="stream-update__meta text-xs text-gray-400 shrink-0"
+                              className="stream-update__meta text-xs text-gray-400 shrink-0 tabular-nums"
                               title={formatTimestamp(act.created_at, settings, true)}
                             >
                               {formatActivityTimestamp(act.created_at, settings)}
                             </span>
                           </div>
 
-                          {/* 2段目: 課題キー + 件名リンク & 変更差分 / コメントプレビュー (stream-update__content) */}
-                          <div className="stream-update__content pl-6 space-y-1.5">
+                          {/* 2段目: 課題キー + 件名リンク & 変更差分 / コメントプレビュー */}
+                          <div className={`stream-update__content space-y-1.5 ${isMinimalUi ? "pl-0" : "pl-6"}`}>
                             {/* 課題サマリー行 (stream-update__summary) */}
                             {issueKey ? (
                               isClickable ? (
@@ -474,23 +581,29 @@ export default function ActivityList({
                                   disabled={isLoadingThis}
                                   title={`クリックして [${issueKey}] の課題詳細を開く`}
                                   className={`stream-update__summary group/link w-full text-left flex items-center gap-1.5 py-0.5 rounded transition-colors cursor-pointer ${
-                                    isCompletedHighlight
+                                    isMinimalUi
+                                      ? "hover:bg-[var(--min-surface-hover)] px-1 -mx-1"
+                                      : isCompletedHighlight
                                       ? "hover:bg-emerald-100/70"
                                       : "hover:bg-indigo-50/70"
                                   }`}
                                 >
                                   <span
-                                    className={`Key font-bold group-hover/link:underline shrink-0 ${
-                                      isCompletedHighlight
-                                        ? "activity-completed-key text-emerald-700 group-hover/link:text-emerald-900"
-                                        : "text-indigo-700 group-hover/link:text-indigo-900"
+                                    className={`Key group-hover/link:underline shrink-0 ${
+                                      isMinimalUi
+                                        ? "font-mono text-xs text-[var(--min-text-muted)] group-hover/link:text-[var(--min-text)]"
+                                        : isCompletedHighlight
+                                        ? "activity-completed-key font-bold text-emerald-700 group-hover/link:text-emerald-900"
+                                        : "font-bold text-indigo-700 group-hover/link:text-indigo-900"
                                     }`}
                                   >
                                     {issueKey}
                                   </span>
                                   <span
                                     className={`truncate ${
-                                      isCompletedHighlight
+                                      isMinimalUi
+                                        ? "font-normal text-[var(--min-text)]"
+                                        : isCompletedHighlight
                                         ? "activity-completed-title font-medium text-slate-800 group-hover/link:text-emerald-900"
                                         : "font-normal text-slate-800 group-hover/link:text-indigo-800"
                                     }`}
@@ -499,7 +612,11 @@ export default function ActivityList({
                                   </span>
                                   <ExternalLink
                                     className={`w-3 h-3 opacity-0 group-hover/link:opacity-100 transition-opacity shrink-0 ml-auto ${
-                                      isCompletedHighlight ? "text-emerald-600" : "text-indigo-600"
+                                      isMinimalUi
+                                        ? "text-[var(--min-text-muted)]"
+                                        : isCompletedHighlight
+                                        ? "text-emerald-600"
+                                        : "text-indigo-600"
                                     }`}
                                   />
                                 </button>

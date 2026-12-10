@@ -1,7 +1,7 @@
 // 課題一覧ヘッダー＆フィルターツールバーコンポーネント
 "use client";
 
-import React from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Search,
   UserCheck,
@@ -14,9 +14,12 @@ import {
   CalendarCheck,
   Eye,
   EyeOff,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { Issue, IssuePriority, IssueStatus, IssueType, User } from "@/types";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
+import { useUser } from "../UserContext";
 import IssueExportMenu from "../IssueExportMenu";
 import { IssueSortBy, QuickViewMode } from "./issueListUtils";
 
@@ -93,6 +96,29 @@ export default function IssueListHeader({
   includeMutedProjects = false,
   onToggleIncludeMutedProjects,
 }: IssueListHeaderProps) {
+  const { isMinimalUi } = useUser();
+  const [isMinimalFilterOpen, setIsMinimalFilterOpen] = useState(false);
+  const minimalFilterRef = useRef<HTMLDivElement>(null);
+
+  // C案用フィルターポップオーバーの外クリック・Escapeキーで閉じる
+  useEffect(() => {
+    if (!isMinimalFilterOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (minimalFilterRef.current && !minimalFilterRef.current.contains(e.target as Node)) {
+        setIsMinimalFilterOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMinimalFilterOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMinimalFilterOpen]);
+
   const mutedCount = mutedProjectKeys.length;
   const mutedKeysLabel = mutedProjectKeys.join(", ");
   const muteToggleTitle = includeMutedProjects
@@ -135,6 +161,313 @@ export default function IssueListHeader({
       </button>
     );
   };
+
+  // 新UI（C案ミニマル）：下線タブ＋検索＋折りたたみ式「絞り込み」ポップオーバー
+  if (isMinimalUi) {
+    const activeFilterCount =
+      (assigneeFilter !== "all" && assigneeFilter !== "me" ? 1 : 0) +
+      (selectedStatus !== "all" ? 1 : 0) +
+      (typeFilter !== "all" ? 1 : 0) +
+      (priorityFilter !== "all" ? 1 : 0) +
+      (isShowingClosed ? 1 : 0);
+
+    const minimalTabs: {
+      id: string;
+      label: string;
+      count?: number;
+      active: boolean;
+      onClick: () => void;
+    }[] = [
+      {
+        id: "all",
+        label: "すべて",
+        active: assigneeFilter === "all" && quickView === "none",
+        onClick: () => {
+          onChangeAssigneeFilter("all");
+          onChangeQuickView("none");
+        },
+      },
+      {
+        id: "me",
+        label: "自分",
+        count: myIssuesCount,
+        active: assigneeFilter === "me" && quickView === "none",
+        onClick: () => {
+          onChangeAssigneeFilter("me");
+          onChangeQuickView("none");
+        },
+      },
+      {
+        id: "today",
+        label: "今日",
+        count: todayMyIssuesCount,
+        active: quickView === "today",
+        onClick: () => {
+          onChangeAssigneeFilter("all");
+          onChangeQuickView("today");
+        },
+      },
+      ...(isPmoOrAdmin
+        ? [
+            {
+              id: "review",
+              label: "レビュー",
+              count: reviewIssuesCount,
+              active: quickView === "review",
+              onClick: () => {
+                onChangeAssigneeFilter("all");
+                onChangeQuickView("review");
+              },
+            },
+          ]
+        : []),
+      {
+        id: "stalled",
+        label: "停滞",
+        count: stalledIssuesCount,
+        active: quickView === "stalled",
+        onClick: () => {
+          onChangeAssigneeFilter("all");
+          onChangeQuickView("stalled");
+        },
+      },
+      {
+        id: "undated",
+        label: "期限なし",
+        count: undatedIssuesCount,
+        active: quickView === "undated",
+        onClick: () => {
+          onChangeAssigneeFilter("all");
+          onChangeQuickView("undated");
+        },
+      },
+      {
+        id: "watched",
+        label: "ウォッチ",
+        count: watchedIssuesCount,
+        active: quickView === "watched",
+        onClick: () => {
+          onChangeAssigneeFilter("all");
+          onChangeQuickView("watched");
+        },
+      },
+    ];
+
+    return (
+      <div className="border-b border-[var(--min-border)] bg-transparent pb-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5">
+          {/* 下線のみの静かなビュー切替タブ */}
+          <div className="flex items-center gap-5 overflow-x-auto text-[13px] -mb-[11px]">
+            {minimalTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={tab.onClick}
+                className={`pb-2.5 border-b-2 whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  tab.active
+                    ? "border-[var(--min-text)] text-[var(--min-text)] font-medium"
+                    : "border-transparent text-[var(--min-text-muted)] hover:text-[var(--min-text)]"
+                }`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && tab.count > 0 && (
+                  <span className="text-[11px] text-[var(--min-text-subtle)] tabular-nums">
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* 右側：検索＋折りたたみ絞り込み＋出力 */}
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[var(--min-text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onChangeSearchQuery(e.target.value)}
+                placeholder="一覧を絞り込み..."
+                className="pl-8 pr-7 py-1 text-[13px] rounded-md bg-[var(--min-surface-subtle)] border border-[var(--min-border)] text-[var(--min-text)] placeholder:text-[var(--min-text-subtle)] w-40 sm:w-48 focus:outline-hidden focus:border-[var(--min-text-muted)]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => onChangeSearchQuery("")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--min-text-subtle)] hover:text-[var(--min-text)] cursor-pointer"
+                  aria-label="絞り込みをクリア"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="relative" ref={minimalFilterRef}>
+              <button
+                type="button"
+                onClick={() => setIsMinimalFilterOpen((v) => !v)}
+                aria-expanded={isMinimalFilterOpen}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] transition-colors cursor-pointer ${
+                  isMinimalFilterOpen || activeFilterCount > 0
+                    ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
+                    : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>絞り込み</span>
+                {activeFilterCount > 0 && (
+                  <span className="text-[11px] px-1.5 py-0.2 rounded bg-[var(--min-accent)] text-[var(--min-accent-fg)] tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {isMinimalFilterOpen && (
+                <div className="absolute right-0 top-9 z-30 w-80 rounded-lg bg-[var(--min-surface)] border border-[var(--min-border)] shadow-lg p-4 space-y-3 text-[13px] text-[var(--min-text)]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">詳細フィルター・表示設定</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeAssigneeFilter("all");
+                        onSelectStatus?.("all");
+                        onChangeTypeFilter("all");
+                        onChangePriorityFilter("all");
+                        onChangeSortBy("due");
+                      }}
+                      className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                    >
+                      リセット
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">担当者</span>
+                      <select
+                        value={assigneeFilter}
+                        onChange={(e) => {
+                          onChangeAssigneeFilter(e.target.value);
+                          if (quickView !== "none") onChangeQuickView("none");
+                        }}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value="all">すべて ({assigneeCounts.totalCount})</option>
+                        {currentUser && <option value="me">自分 ({assigneeCounts.myCount})</option>}
+                        <option value="unassigned">未設定 ({assigneeCounts.unassignedCount})</option>
+                        {users.map((u) => (
+                          <option key={u.id} value={String(u.id)}>
+                            {u.name} ({assigneeCounts.userCountMap[u.id] || 0})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">状態</span>
+                      <select
+                        value={selectedStatus}
+                        onChange={(e) => onSelectStatus?.(e.target.value as IssueStatus | "all")}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value="all">すべて</option>
+                        <option value="open">未対応</option>
+                        <option value="in_progress">処理中</option>
+                        <option value="resolved">処理済み</option>
+                        <option value="closed">完了</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">種別</span>
+                      <select
+                        value={typeFilter}
+                        onChange={(e) => onChangeTypeFilter(e.target.value as IssueType | "all")}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value="all">すべて</option>
+                        <option value="task">タスク</option>
+                        <option value="bug">バグ</option>
+                        <option value="request">要望</option>
+                        <option value="other">その他</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">優先度</span>
+                      <select
+                        value={priorityFilter}
+                        onChange={(e) => onChangePriorityFilter(e.target.value as IssuePriority | "all")}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value="all">すべて</option>
+                        <option value="high">高</option>
+                        <option value="medium">中</option>
+                        <option value="low">低</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">並び順</span>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => onChangeSortBy(e.target.value as IssueSortBy)}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value="due">期限日順</option>
+                        <option value="updated">更新順</option>
+                        <option value="priority">優先度順</option>
+                      </select>
+                    </label>
+
+                    <label className="space-y-1">
+                      <span className="text-[11px] text-[var(--min-text-muted)]">表示件数</span>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => onChangePageSize(Number(e.target.value))}
+                        className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
+                      >
+                        <option value={25}>25件</option>
+                        <option value={50}>50件</option>
+                        <option value={100}>100件</option>
+                        <option value={0}>全件</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="pt-2 border-t border-[var(--min-border-subtle)] space-y-2">
+                    <label className="flex items-center gap-2 text-xs text-[var(--min-text-secondary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isShowingClosed}
+                        onChange={onToggleShowClosed}
+                        className="rounded cursor-pointer"
+                      />
+                      <span>完了した課題を含める</span>
+                    </label>
+                    {mutedCount > 0 && onToggleIncludeMutedProjects && (
+                      <label className="flex items-center gap-2 text-xs text-[var(--min-text-secondary)] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={includeMutedProjects}
+                          onChange={onToggleIncludeMutedProjects}
+                          className="rounded cursor-pointer"
+                        />
+                        <span>ミュート中のプロジェクト ({mutedCount}) も含める</span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <IssueExportMenu issues={exportIssues} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="issue-list-header p-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/40 via-white to-violet-50/40 flex flex-wrap items-center justify-between gap-3">
       {/* タイトル・クイック切替タブ */}

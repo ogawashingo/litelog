@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { Search, ChevronDown, Check, X, User as UserIcon } from "lucide-react";
 import { User } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
+import { useUser } from "./UserContext";
 
 interface UserSelectProps {
   users: User[];
@@ -15,6 +16,8 @@ interface UserSelectProps {
   disabled?: boolean;
   className?: string;
   size?: "sm" | "md";
+  /** 表示バリエーション（minimal: ツールバー用の枠なしフラット表示） */
+  variant?: "default" | "minimal";
 }
 
 export default function UserSelect({
@@ -26,7 +29,9 @@ export default function UserSelect({
   disabled = false,
   className = "",
   size = "md",
+  variant = "default",
 }: UserSelectProps) {
+  const { isMinimalUi } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,28 +88,38 @@ export default function UserSelect({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      {/* 選択トリガーボタン */}
+      {/* 選択トリガーボタン（minimal時は枠なしフラット表示） */}
       <button
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between gap-1.5 bg-white border border-slate-300 rounded-lg text-slate-800 transition-all text-left ${
-          size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-2 text-xs"
-        } ${
-          disabled
-            ? "bg-slate-100 opacity-70 cursor-not-allowed"
-            : "hover:border-indigo-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer"
-        }`}
+        className={
+          variant === "minimal"
+            ? `w-full flex items-center justify-between gap-1.5 bg-transparent border border-transparent rounded text-[var(--min-text)] transition-colors text-left px-2 py-1 text-xs ${
+                disabled
+                  ? "opacity-60 cursor-not-allowed"
+                  : "hover:bg-[var(--min-surface-hover)] focus:outline-hidden cursor-pointer"
+              }`
+            : `w-full flex items-center justify-between gap-1.5 bg-white border border-slate-300 rounded-lg text-slate-800 transition-all text-left ${
+                size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-2 text-xs"
+              } ${
+                disabled
+                  ? "bg-slate-100 opacity-70 cursor-not-allowed"
+                  : "hover:border-indigo-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer"
+              }`
+        }
       >
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           {selectedUser ? (
             <>
-              <span
-                style={{ backgroundColor: selectedUser.color || "#4f46e5" }}
-                className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0"
-              >
-                {getUserInitials(selectedUser.name)}
-              </span>
+              {!isMinimalUi && (
+                <span
+                  style={{ backgroundColor: selectedUser.color || "#4f46e5" }}
+                  className="w-4 h-4 rounded-full text-white flex items-center justify-center text-[9px] font-bold shrink-0"
+                >
+                  {getUserInitials(selectedUser.name)}
+                </span>
+              )}
               <span className="truncate font-medium">{selectedUser.name}</span>
               {currentUserId === selectedUser.id && (
                 <span className="text-[10px] text-slate-400 shrink-0">(自分)</span>
@@ -116,7 +131,7 @@ export default function UserSelect({
         </div>
         <ChevronDown
           className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform ${
-            isOpen ? "rotate-180 text-indigo-600" : ""
+            isOpen ? (isMinimalUi ? "rotate-180 text-[var(--min-text)]" : "rotate-180 text-indigo-600") : ""
           }`}
         />
       </button>
@@ -192,12 +207,14 @@ export default function UserSelect({
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        style={{ backgroundColor: user.color || "#4f46e5" }}
-                        className="w-5 h-5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0"
-                      >
-                        {getUserInitials(user.name)}
-                      </span>
+                      {!isMinimalUi && (
+                        <span
+                          style={{ backgroundColor: user.color || "#4f46e5" }}
+                          className="w-5 h-5 rounded-full text-white flex items-center justify-center text-[10px] font-bold shrink-0"
+                        >
+                          {getUserInitials(user.name)}
+                        </span>
+                      )}
                       <div className="min-w-0 truncate">
                         <span className="truncate">{user.name}</span>
                         {isMe && <span className="ml-1 text-[10px] text-slate-400 font-normal">(自分)</span>}

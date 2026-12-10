@@ -1,9 +1,10 @@
 // 課題詳細（モーダル・パーマリンクページ）共通のヘッダーアクションボタン群
 "use client";
 
-import React from "react";
-import { Archive, Check, Copy, Edit2, Eye, Link as LinkIcon, Pin, Trash2 } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { Archive, Check, Copy, Edit2, Eye, Link as LinkIcon, MoreHorizontal, Pin, Trash2 } from "lucide-react";
 import { Issue, User } from "@/types";
+import { useUser } from "@/components/UserContext";
 
 interface IssueDetailHeaderActionsProps {
   variant: "modal" | "page";
@@ -44,11 +45,180 @@ export default function IssueDetailHeaderActions({
   onSaveEdit,
   onDelete,
 }: IssueDetailHeaderActionsProps) {
+  const { isMinimalUi } = useUser();
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  // その他メニューの外側クリック・Escapeで閉じる
+  useEffect(() => {
+    if (!isMoreOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setIsMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMoreOpen(false);
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMoreOpen]);
+
   const isModal = variant === "modal";
   const labelVisibilityClass = isModal ? "hidden sm:inline" : "";
   const buttonPaddingClass = isModal ? "px-2 sm:px-2.5 py-1" : "px-2.5 py-1.5";
   const isWatched = Boolean(issue.is_watched);
   const isPinned = Boolean(issue.is_pinned);
+
+  // 新UI（C案ミニマル）：主操作のみ表に出し、URLコピー・複製・削除は「…」メニューに格納
+  if (isMinimalUi) {
+    return (
+      <div className="flex items-center gap-1">
+        {currentUser && (
+          <button
+            type="button"
+            onClick={onToggleWatch}
+            disabled={isTogglingWatch}
+            className={`inline-flex items-center gap-1 p-1.5 rounded-md text-xs transition-colors cursor-pointer disabled:opacity-50 ${
+              isWatched
+                ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
+                : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
+            }`}
+            title={
+              isWatched
+                ? "この課題のウォッチを解除"
+                : "この課題をウォッチ"
+            }
+            aria-pressed={isWatched}
+          >
+            <Eye className="w-4 h-4 shrink-0" />
+            {Number(issue.watch_count || 0) > 0 && (
+              <span className="text-[11px] tabular-nums pr-0.5">{issue.watch_count}</span>
+            )}
+          </button>
+        )}
+
+        {issue.status !== "closed" && currentUser && (
+          <button
+            type="button"
+            onClick={onTogglePin}
+            disabled={isTogglingPin}
+            className={`p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-50 ${
+              isPinned
+                ? "bg-[var(--min-surface-hover)] text-[var(--min-warning)]"
+                : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
+            }`}
+            title={isPinned ? "ピン留めを解除" : "一覧の上部にピン留め"}
+            aria-pressed={isPinned}
+          >
+            <Pin className={`w-4 h-4 shrink-0 ${isPinned ? "rotate-[-15deg]" : ""}`} />
+          </button>
+        )}
+
+        {isProjectArchived ? (
+          <span className="px-2 py-1 rounded-md text-xs font-medium bg-[var(--min-surface-hover)] text-[var(--min-text-muted)]">
+            アーカイブ
+          </span>
+        ) : !isEditing ? (
+          <button
+            type="button"
+            onClick={onStartEdit}
+            className="px-2.5 py-1 rounded-md text-xs font-medium text-[var(--min-text)] bg-[var(--min-surface-hover)] hover:opacity-85 transition-opacity cursor-pointer ml-0.5"
+          >
+            編集
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onSaveEdit}
+            disabled={isSaving}
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium bg-[var(--min-accent)] text-[var(--min-accent-fg)] hover:bg-[var(--min-accent-hover)] transition-colors cursor-pointer ml-0.5 disabled:opacity-50"
+          >
+            <Check className="w-3.5 h-3.5 shrink-0" />
+            <span>{isSaving ? "保存中..." : "保存"}</span>
+          </button>
+        )}
+
+        {/* 副操作をまとめる「…」メニュー */}
+        <div className="relative" ref={moreRef}>
+          <button
+            type="button"
+            onClick={() => setIsMoreOpen((v) => !v)}
+            aria-label="その他の操作"
+            aria-expanded={isMoreOpen}
+            title="その他の操作（URLコピー・複製・削除）"
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+              isMoreOpen
+                ? "bg-[var(--min-surface-hover)] text-[var(--min-text)]"
+                : "text-[var(--min-text-muted)] hover:text-[var(--min-text)] hover:bg-[var(--min-surface-hover)]"
+            }`}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+
+          {isMoreOpen && (
+            <div className="absolute right-0 top-9 z-40 w-44 rounded-lg bg-[var(--min-surface)] border border-[var(--min-border)] shadow-lg py-1 text-[13px] text-[var(--min-text)]">
+              <button
+                type="button"
+                onClick={() => {
+                  onCopyLink();
+                  setTimeout(() => setIsMoreOpen(false), 600);
+                }}
+                className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer text-left"
+              >
+                {isCopiedUrl ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[var(--min-text)] shrink-0" />
+                    <span>コピーしました</span>
+                  </>
+                ) : (
+                  <>
+                    <LinkIcon className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />
+                    <span>URLをコピー</span>
+                  </>
+                )}
+              </button>
+
+              {currentUser && !isEditing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenDuplicateModal();
+                  }}
+                  className="w-full px-3 py-2 flex items-center gap-2 hover:bg-[var(--min-surface-hover)] transition-colors cursor-pointer text-left"
+                >
+                  <Copy className="w-3.5 h-3.5 text-[var(--min-text-muted)] shrink-0" />
+                  <span>課題を複製</span>
+                </button>
+              )}
+
+              {!isProjectArchived && canDelete && (
+                <>
+                  <div className="my-1 border-t border-[var(--min-border-subtle)]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreOpen(false);
+                      onDelete();
+                    }}
+                    className="w-full px-3 py-2 flex items-center gap-2 text-[var(--min-danger)] hover:bg-[var(--min-danger-bg)] transition-colors cursor-pointer text-left"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>削除</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

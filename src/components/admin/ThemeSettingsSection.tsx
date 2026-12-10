@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Palette, Eye, Check, RotateCcw } from "lucide-react";
+import { Palette, Check, RotateCcw } from "lucide-react";
 import { User, SystemSettings, ThemeId } from "@/types";
 import { THEME_LIST, getThemeConfig } from "@/lib/themeConfig";
 
@@ -24,12 +24,12 @@ export default function ThemeSettingsSection({
   onSaveMessage,
 }: ThemeSettingsSectionProps) {
   // デザイン・カラーテーマ選択用State
-  const [selectedTheme, setSelectedTheme] = useState<ThemeId>(settings.theme || "cosmic");
+  const [selectedTheme, setSelectedTheme] = useState<ThemeId>(settings.theme || "minimal-light");
   const [isSavingTheme, setIsSavingTheme] = useState(false);
 
   // コンテキストの設定が読み込まれたらドラフトに同期
   useEffect(() => {
-    setSelectedTheme(settings.theme || "cosmic");
+    setSelectedTheme(settings.theme || "minimal-light");
   }, [settings]);
 
   // テーマカードクリック時のリアルタイム試着プレビュー
@@ -61,7 +61,7 @@ export default function ThemeSettingsSection({
 
   // 試着プレビューの解除（元に戻す）
   const handleResetThemePreview = () => {
-    setSelectedTheme(settings.theme || "cosmic");
+    setSelectedTheme(settings.theme || "minimal-light");
     setPreviewTheme(null);
   };
 
@@ -80,137 +80,119 @@ export default function ThemeSettingsSection({
       </div>
 
       <div className="p-6 space-y-6">
-        {/* テーマ選択カード一覧 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* テーマ選択カード一覧（ミニマル・ライト / ミニマル・ダークの2種類） */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {THEME_LIST.map((theme) => {
             const isSelected = selectedTheme === theme.id;
             const isCurrentSaved = settings.theme === theme.id;
             const isPreviewing = previewTheme === theme.id;
+            const isDarkCard = theme.id === "minimal-dark";
 
             return (
               <div
                 key={theme.id}
                 onClick={() => handleSelectTheme(theme.id)}
-                className={`relative rounded-xl border-2 p-4 cursor-pointer transition-all duration-150 flex flex-col justify-between group hover:shadow-md ${
+                className={`relative rounded-md border p-4 cursor-pointer transition-colors duration-150 flex flex-col justify-between group ${
                   isSelected
-                    ? "border-indigo-600 bg-indigo-50/20 shadow-xs ring-2 ring-indigo-200"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
+                    ? "border-[var(--min-text)] bg-[var(--min-surface-subtle)]"
+                    : "border-[var(--min-border)] hover:border-[var(--min-text-muted)] bg-[var(--min-surface)]"
                 }`}
               >
                 {/* カード上部: テーマ名 & バッジ */}
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-slate-900 text-base">{theme.name}</span>
-                        {isSelected && (
-                          <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
-                        )}
+                        <span className="font-semibold text-[var(--min-text)] text-sm">
+                          {theme.name}
+                        </span>
                       </div>
-                      <span className="text-xs text-slate-400 font-mono">
+                      <span className="text-[11px] text-[var(--min-text-subtle)] font-mono">
                         {theme.englishName}
                       </span>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      {theme.badge && (
-                        <span
-                          className={`text-xs font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${
-                            theme.id === "monochrome"
-                              ? "bg-orange-50 text-orange-700 border-orange-200"
-                              : theme.hasGradient
-                              ? "bg-violet-50 text-violet-700 border-violet-200"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
-                        >
-                          {theme.badge}
-                        </span>
-                      )}
+                    <div className="flex items-center gap-1.5">
                       {isCurrentSaved && (
-                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                          現在保存中
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-muted)]">
+                          保存中
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* ビジュアルプレビューボックス */}
+                  {/* ミニマル・左サイドバー構成のビジュアルプレビュー */}
                   <div
-                    style={{ backgroundColor: theme.palette.background }}
-                    className="rounded-lg p-2.5 mb-3 border border-slate-200/80 shadow-2xs space-y-2 select-none overflow-hidden"
+                    style={{
+                      backgroundColor: theme.palette.background,
+                      borderColor: theme.palette.previewBorder,
+                    }}
+                    className="rounded border mb-3 h-20 flex overflow-hidden select-none"
                   >
-                    {/* ミニヘッダー */}
                     <div
                       style={{
-                        background: theme.palette.header,
-                        borderBottom: `1px solid ${theme.palette.headerBorder}`,
+                        backgroundColor: theme.palette.header,
+                        borderRight: `1px solid ${theme.palette.headerBorder}`,
                       }}
-                      className="h-8 rounded-md px-2.5 flex items-center justify-between text-white shadow-2xs"
+                      className="w-16 p-2 flex flex-col justify-between shrink-0"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          style={{ background: theme.palette.primaryBtn }}
-                          className="w-4 h-4 rounded flex items-center justify-center text-[10px]"
-                        >
-                          ★
-                        </div>
-                        <span className="text-xs font-extrabold tracking-tight">
-                          litelog
-                        </span>
-                      </div>
-                      <div
-                        style={{ background: theme.palette.primaryBtn }}
-                        className="px-1.5 py-0.5 rounded text-[10px] font-bold shadow-2xs"
+                      <span
+                        className="text-[10px] font-semibold tracking-tight"
+                        style={{ color: isDarkCard ? "#eceae4" : "#171716" }}
                       >
-                        + 追加
+                        litelog
+                      </span>
+                      <div className="space-y-1">
+                        <div
+                          className="h-1.5 w-10 rounded-xs opacity-35"
+                          style={{ backgroundColor: theme.palette.accent }}
+                        />
+                        <div
+                          className="h-1.5 w-8 rounded-xs opacity-20"
+                          style={{ backgroundColor: theme.palette.accent }}
+                        />
                       </div>
                     </div>
-
-                    {/* ミニカード＆パレットチップ */}
-                    <div className="flex items-center justify-between gap-1 pt-0.5 px-0.5">
-                      <div className="flex items-center gap-1">
-                        <span
+                    <div className="flex-1 p-2.5 flex flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <div
+                          className="h-2 w-16 rounded-xs opacity-70"
                           style={{ backgroundColor: theme.palette.accent }}
-                          title="メインアクセント"
-                          className="w-3.5 h-3.5 rounded-full border border-black/10 shadow-2xs"
                         />
-                        <span
-                          style={{ backgroundColor: theme.palette.subAccent }}
-                          title="サブアクセント"
-                          className="w-3.5 h-3.5 rounded-full border border-black/10 shadow-2xs"
-                        />
-                        <span
-                          style={{ backgroundColor: theme.palette.background }}
-                          title="背景色"
-                          className="w-3.5 h-3.5 rounded-full border border-black/20 shadow-2xs"
+                        <div
+                          style={{ backgroundColor: theme.palette.primaryBtn }}
+                          className="h-3.5 w-8 rounded-xs"
                         />
                       </div>
-                      <span
-                        className="text-xs text-slate-500 font-medium"
-                        style={{ color: theme.id === "dark" ? "#94a3b8" : undefined }}
-                      >
-                        {theme.hasGradient ? "多層グラデーション" : "ソリッド（グラデなし）"}
-                      </span>
+                      <div className="space-y-1.5">
+                        <div
+                          className="h-1.5 w-full rounded-xs opacity-15"
+                          style={{ backgroundColor: theme.palette.accent }}
+                        />
+                        <div
+                          className="h-1.5 w-4/5 rounded-xs opacity-15"
+                          style={{ backgroundColor: theme.palette.accent }}
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  <p className="text-sm text-slate-600 leading-relaxed">
+                  <p className="text-xs text-[var(--min-text-muted)] leading-relaxed">
                     {theme.description}
                   </p>
                 </div>
 
-                {/* カード下部: 選択ボタン */}
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-xs text-indigo-600 font-semibold flex items-center gap-1">
-                    <Eye className="w-3.5 h-3.5" />
-                    {isPreviewing ? "リアルタイム試着中" : "クリックで試着"}
+                {/* カード下部: 選択ステータス */}
+                <div className="mt-3 pt-2.5 border-t border-[var(--min-border-subtle)] flex items-center justify-between">
+                  <span className="text-xs text-[var(--min-text-muted)]">
+                    {isPreviewing ? "プレビュー中" : "クリックでプレビュー"}
                   </span>
                   {isSelected ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 bg-indigo-100/70 px-2 py-0.5 rounded-md">
-                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--min-text)] bg-[var(--min-surface-hover)] px-2 py-0.5 rounded">
+                      <Check className="w-3 h-3 stroke-[2.5]" />
                       選択中
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-slate-400 group-hover:text-slate-600">
+                    <span className="text-xs font-medium text-[var(--min-text-subtle)] group-hover:text-[var(--min-text)]">
                       選択する
                     </span>
                   )}
