@@ -70,6 +70,8 @@ export default function IssueListMobileView({
             completedChildrenCount,
           } = buildIssueRowMeta(issue, issueById, childrenByParentId, settings);
 
+          const isHighPriorityActive = issue.priority === "high" && !isClosed;
+
           // 行の背景色（新UIではPC版テーブルと同様にパステル塗り分けを廃止してダーク／ライト背景に統一）
           const rowBgClass = isMinimalUi
             ? isClosed
@@ -148,12 +150,16 @@ export default function IssueListMobileView({
                   <span
                     className={
                       isMinimalUi
-                        ? "inline-flex items-center text-[11px] font-semibold text-[var(--min-danger)] shrink-0"
-                        : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0"
+                        ? isHighPriorityActive
+                          ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
+                          : "inline-flex items-center text-[11px] font-normal text-[var(--min-text-muted)] shrink-0"
+                        : isHighPriorityActive
+                        ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
+                        : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-normal text-slate-400 shrink-0"
                     }
                     title="優先度: 高"
                   >
-                    {!isMinimalUi && <ArrowUp className="w-3 h-3 text-rose-600" />}
+                    <ArrowUp className="w-3 h-3 shrink-0" />
                     <span>高</span>
                   </span>
                 )}

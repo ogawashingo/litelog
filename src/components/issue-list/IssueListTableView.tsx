@@ -122,6 +122,8 @@ export default function IssueListTableView({
               } = buildIssueRowMeta(issue, issueById, childrenByParentId, settings);
 
               const assigneeColor = issue.assignee_color || "#4f46e5";
+              // 未完了の優先度「高」のみ優先度チップに色をつける（行全体はシンプルフラットを維持）
+              const isHighPriorityActive = issue.priority === "high" && !isClosed;
 
               // 行の背景色（新UIでは色分けを廃止して白／ダーク統一、現行UIは従来の塗り分けを維持）
               const rowBgClass = isMinimalUi
@@ -474,7 +476,7 @@ export default function IssueListTableView({
                     </div>
                   </td>
 
-                  {/* 優先度 */}
+                  {/* 優先度（未完了の「↑ 高」だけ色をつけ、「中・低」は無色フラットに抑える） */}
                   <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-center">
                     <select
                       value={issue.priority}
@@ -484,17 +486,15 @@ export default function IssueListTableView({
                       onClick={(e) => e.stopPropagation()}
                       className={
                         isMinimalUi
-                          ? `text-xs rounded px-1.5 py-0.5 border border-transparent bg-transparent hover:bg-[var(--min-surface-hover)] cursor-pointer transition-colors focus:outline-hidden ${
-                              issue.priority === "high"
-                                ? "text-[var(--min-danger)] font-semibold"
-                                : "text-[var(--min-text-muted)] font-normal"
+                          ? `text-xs rounded px-1.5 py-0.5 border border-transparent cursor-pointer transition-colors focus:outline-hidden ${
+                              isHighPriorityActive
+                                ? "bg-rose-500/12 text-[var(--min-danger)] font-semibold hover:bg-rose-500/20"
+                                : "bg-transparent text-[var(--min-text-muted)] font-normal hover:bg-[var(--min-surface-hover)]"
                             }`
-                          : `text-xs font-semibold rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
-                              issue.priority === "high"
-                                ? "text-rose-600 border-rose-300 bg-rose-50/80 hover:bg-rose-100"
-                                : issue.priority === "medium"
-                                ? "text-amber-600 border-amber-300 bg-amber-50/80 hover:bg-amber-100"
-                                : "text-slate-600 border-slate-300 bg-slate-50/80 hover:bg-slate-100"
+                          : `text-xs rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                              isHighPriorityActive
+                                ? "bg-rose-50 text-rose-600 border-rose-200 font-semibold hover:bg-rose-100"
+                                : "bg-transparent text-slate-500 border-transparent font-normal hover:bg-slate-100 hover:border-slate-200"
                             }`
                       }
                       title={`優先度: ${
@@ -505,9 +505,9 @@ export default function IssueListTableView({
                           : "低"
                       }`}
                     >
-                      <option value="high">↑ 高</option>
-                      <option value="medium">→ 中</option>
-                      <option value="low">↓ 低</option>
+                      <option value="high" className="text-slate-900 bg-white">↑ 高</option>
+                      <option value="medium" className="text-slate-900 bg-white">→ 中</option>
+                      <option value="low" className="text-slate-900 bg-white">↓ 低</option>
                     </select>
                   </td>
 
