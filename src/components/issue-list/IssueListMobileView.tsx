@@ -151,8 +151,8 @@ export default function IssueListMobileView({
                     className={
                       isMinimalUi
                         ? isHighPriorityActive
-                          ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
-                          : "inline-flex items-center text-[11px] font-normal text-[var(--min-text-muted)] shrink-0"
+                          ? "inline-flex items-center gap-0.5 text-[11px] font-semibold text-[var(--min-danger)] shrink-0"
+                          : "inline-flex items-center gap-0.5 text-[11px] font-normal text-[var(--min-text-muted)] shrink-0"
                         : isHighPriorityActive
                         ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
                         : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-normal text-slate-400 shrink-0"

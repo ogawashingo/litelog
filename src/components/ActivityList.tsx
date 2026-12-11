@@ -467,7 +467,7 @@ export default function ActivityList({
             className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded font-medium transition-colors cursor-pointer ${
               activityFilter === "high"
                 ? isMinimalUi
-                  ? "bg-rose-500/15 text-[var(--min-danger)] font-semibold"
+                  ? "bg-[var(--min-bg)] text-[var(--min-danger)] shadow-2xs font-semibold"
                   : "bg-rose-50 text-rose-600 shadow-2xs font-semibold"
                 : isMinimalUi
                 ? "text-[var(--min-text-muted)] hover:text-[var(--min-danger)]"
@@ -672,7 +672,7 @@ export default function ActivityList({
                                   <span
                                     className={
                                       isMinimalUi
-                                        ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
+                                        ? "inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--min-danger)] shrink-0"
                                         : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
                                     }
                                     title="優先度: 高の課題"
