@@ -577,134 +577,55 @@ export default function ActivityList({
                     const isLoadingThis = Boolean(act.issue_id && loadingIssueId === act.issue_id);
                     const isCompletedHighlight = isCompletedUpdate && !isDeleted;
                     const isHighPriority = !isDeleted && isHighPriorityActivity(act, issueKey);
-                    // 状態変更・項目更新・削除などの事務ログはコンパクト1行表示に落とし、コメント・新規起票を主役にする
-                    const isCompactLog =
+                    // 状態変更・項目更新・削除などの事務ログは同じ体裁・サイズを保ちつつ、トーン控えめ＆2行コンパクトにまとめる
+                    const isQuietLog =
                       act.action_type === "status_changed" ||
                       act.action_type === "updated" ||
                       act.action_type === "deleted";
-
-                    // 事務ログ（ステータス変更・完了・担当者/期限変更・削除）のコンパクト1行レンダリング
-                    if (isCompactLog) {
-                      const strippedMessage = cleanMessage
-                        .replace(/^課題\s*\[[^\]]+\]\s*(?:の|と)?/, "")
-                        .trim();
-                      const compactSummary =
-                        diffBadges.length > 0
-                          ? diffBadges
-                              .map((b) => b.replace(/^\[\s*|\s*\]$/g, ""))
-                              .join(" / ")
-                          : strippedMessage || meta.badgeLabel;
-
-                      return (
-                        <li
-                          key={act.id}
-                          data-testid={`activity-item-${act.id}`}
-                          data-completed={isCompletedHighlight ? "true" : undefined}
-                          data-compact-log="true"
-                          className={
-                            isMinimalUi
-                              ? `timeline__stream-item px-0 py-1.5 text-xs transition-colors ${
-                                  isDeleted
-                                    ? "is_deleted opacity-45"
-                                    : "text-[var(--min-text-muted)] hover:bg-[var(--min-surface-subtle)]"
-                                }`
-                              : `timeline__stream-item px-4 py-1.5 text-xs transition-colors ${
-                                  isDeleted
-                                    ? "is_deleted bg-slate-50/40 text-slate-400"
-                                    : "text-slate-500 hover:bg-slate-50/80"
-                                }`
-                          }
-                        >
-                          <div className="flex items-center justify-between gap-2 min-w-0">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                              <span className="shrink-0 opacity-70">{meta.icon}</span>
-                              <span
-                                className={`shrink-0 ${
-                                  isMinimalUi
-                                    ? "text-[var(--min-text-secondary)] font-medium"
-                                    : "text-slate-600 font-medium"
-                                }`}
-                              >
-                                {act.user_name || "メンバー"}
-                              </span>
-                              {/* 優先度高かつ未完了の更新のみ控えめな「↑ 高」チップを付与（完了ログは目立たせない） */}
-                              {isHighPriority && !isCompletedUpdate && (
-                                <span
-                                  className={
-                                    isMinimalUi
-                                      ? "inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[10px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
-                                      : "inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
-                                  }
-                                  title="優先度: 高"
-                                >
-                                  <ArrowUp className="w-2.5 h-2.5 shrink-0" />
-                                  <span>高</span>
-                                </span>
-                              )}
-                              {issueKey &&
-                                (isClickable ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenIssue(act, issueKey)}
-                                    disabled={isLoadingThis}
-                                    title={`[${issueKey}] ${issueTitle || ""} — ${compactSummary}`}
-                                    className="inline-flex items-center gap-1 min-w-0 max-w-[45%] hover:underline cursor-pointer text-left"
-                                  >
-                                    <span
-                                      className={`font-mono shrink-0 ${
-                                        isMinimalUi
-                                          ? "text-[var(--min-text-secondary)]"
-                                          : "text-slate-700 font-semibold"
-                                      }`}
-                                    >
-                                      {issueKey}
-                                    </span>
-                                    {issueTitle && (
-                                      <span className="truncate opacity-80">{issueTitle}</span>
-                                    )}
-                                  </button>
-                                ) : (
-                                  <span className="font-mono line-through shrink-0">
-                                    {issueKey}
-                                  </span>
-                                ))}
-                              <span
-                                className="truncate opacity-75"
-                                title={compactSummary}
-                              >
-                                {compactSummary}
-                              </span>
-                            </div>
-                            <span
-                              className="stream-update__meta text-[11px] text-gray-400 shrink-0 tabular-nums"
-                              title={formatTimestamp(act.created_at, settings, true)}
-                            >
-                              {formatActivityTimestamp(act.created_at, settings)}
-                            </span>
-                          </div>
-                        </li>
-                      );
-                    }
+                    const inlineDiffText =
+                      isQuietLog && diffBadges.length > 0
+                        ? diffBadges
+                            .map((b) =>
+                              b
+                                .replace(/^\[\s*|\s*\]$/g, "")
+                                .replace(/^(?:状態|完了理由):\s*/, "")
+                            )
+                            .join(" · ")
+                        : null;
+                    // 「↑ 高」チップは主役（コメント・新規起票）または未完了の状態変更にのみ付与（完了ログは目立たせない）
+                    const showHighPriorityChip =
+                      isHighPriority && (!isQuietLog || !isCompletedUpdate);
 
                     return (
                       <li
                         key={act.id}
                         data-testid={`activity-item-${act.id}`}
                         data-completed={isCompletedHighlight ? "true" : undefined}
+                        data-quiet-log={isQuietLog ? "true" : undefined}
                         className={
                           isMinimalUi
-                            ? `timeline__stream-item px-0 py-3 text-[13px] transition-colors ${
-                                isDeleted ? "is_deleted opacity-50" : ""
+                            ? `timeline__stream-item px-0 text-[13px] transition-all ${
+                                isQuietLog ? "py-2" : "py-3"
+                              } ${
+                                isDeleted
+                                  ? "is_deleted opacity-45"
+                                  : isQuietLog
+                                  ? "opacity-70 hover:opacity-100"
+                                  : ""
                               }`
-                            : `timeline__stream-item px-4 py-3 text-sm transition-colors ${
+                            : `timeline__stream-item px-4 text-sm transition-all ${
+                                isQuietLog ? "py-2" : "py-3"
+                              } ${
                                 isDeleted
                                   ? "is_deleted bg-slate-50/50 text-slate-400"
+                                  : isQuietLog
+                                  ? "opacity-75 hover:opacity-100 hover:bg-slate-50/70"
                                   : "hover:bg-indigo-50/30"
                               }`
                         }
                       >
-                        <div className="stream-update space-y-1.5">
-                          {/* 1段目: 操作者・アクションバッジ・優先度高チップ・時刻 */}
+                        <div className={`stream-update ${isQuietLog ? "space-y-1" : "space-y-1.5"}`}>
+                          {/* 1段目: 操作者・アクションバッジ・優先度高チップ・時刻（全種別で体裁・左端・フォントサイズを統一） */}
                           <div className="stream-update__title flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               {/* ユーザーアバター（新UIでは重複する丸アイコンを非表示） */}
@@ -720,9 +641,19 @@ export default function ActivityList({
                                 </span>
                               )}
 
-                              {/* 〇〇さんが 課題を [コメント / 課題を追加] */}
+                              {/* 〇〇さんが 課題を [アクション] */}
                               <span className="stream-update__text flex items-center gap-1 flex-wrap text-gray-700">
-                                <span className={isMinimalUi ? "font-medium text-[var(--min-text)]" : "font-bold text-gray-900"}>
+                                <span
+                                  className={
+                                    isMinimalUi
+                                      ? isQuietLog
+                                        ? "font-normal text-[var(--min-text-secondary)]"
+                                        : "font-medium text-[var(--min-text)]"
+                                      : isQuietLog
+                                      ? "font-semibold text-slate-700"
+                                      : "font-bold text-gray-900"
+                                  }
+                                >
                                   {act.user_name || "メンバー"}
                                 </span>
                                 <span className="text-gray-500">
@@ -736,8 +667,8 @@ export default function ActivityList({
                                   {!isMinimalUi && meta.icon}
                                   <span>{meta.badgeLabel}</span>
                                 </span>
-                                {/* 優先度「高」の課題へのコメント・新規起票のみ、一覧と統一した淡いローズの「↑ 高」チップを付与 */}
-                                {isHighPriority && (
+                                {/* 優先度「高」の課題へのコメント・新規起票等に淡いローズの「↑ 高」チップを付与 */}
+                                {showHighPriorityChip && (
                                   <span
                                     className={
                                       isMinimalUi
@@ -748,6 +679,18 @@ export default function ActivityList({
                                   >
                                     <ArrowUp className="w-3 h-3 shrink-0" />
                                     <span>高</span>
+                                  </span>
+                                )}
+                                {/* 事務ログの変更差分は1段目の横にさりげなく添えて2行に収める */}
+                                {inlineDiffText && (
+                                  <span
+                                    className={
+                                      isMinimalUi
+                                        ? "text-xs text-[var(--min-text-muted)] ml-1"
+                                        : "text-xs text-slate-500 ml-1"
+                                    }
+                                  >
+                                    {inlineDiffText}
                                   </span>
                                 )}
                               </span>
@@ -867,7 +810,7 @@ export default function ActivityList({
                                   </div>
                                 )}
                               </div>
-                            ) : diffBadges.length > 0 ? (
+                            ) : !isQuietLog && diffBadges.length > 0 ? (
                               <div className="stream-update__content-block flex flex-wrap items-center gap-1.5">
                                 {diffBadges.map((badge, idx) => (
                                   <span
