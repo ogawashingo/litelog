@@ -333,6 +333,7 @@ export interface Activity {
   issue_key?: string;
   issue_title?: string;
   issue_status?: IssueStatus;
+  issue_priority?: IssuePriority;
   issue_type?: IssueType;
   project_id?: number | null;
   project_key?: string | null;

@@ -13,6 +13,7 @@ import {
   ChevronUp,
   ChevronDown,
   ExternalLink,
+  ArrowUp,
 } from "lucide-react";
 import { Activity, Issue, Project, CommentReaction } from "@/types";
 import { getUserInitials } from "@/lib/userUtils";
@@ -117,7 +118,8 @@ export default function ActivityList({
   const { settings, currentUser, isMinimalUi } = useUser();
 
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [onlyCompleted, setOnlyCompleted] = useState(false);
+  // フィルタ: "all"（すべて）| "high"（優先度高のみ）| "comments"（コメントのみ）
+  const [activityFilter, setActivityFilter] = useState<"all" | "high" | "comments">("all");
   const [loadingIssueId, setLoadingIssueId] = useState<number | null>(null);
   const [localActivities, setLocalActivities] = useState<Activity[]>(activities);
 
@@ -264,20 +266,50 @@ export default function ActivityList({
     });
   }, [localActivities, selectedProjectId, projects]);
 
-  // 完了になったアクティビティ件数を集計
-  const completedCount = useMemo(() => {
-    return projectFilteredActivities.filter(
-      (act) => parseActivityDetails(act).isCompletedUpdate
-    ).length;
-  }, [projectFilteredActivities]);
+  // 課題ID / 課題キーから優先度を補完するためのルックアップ（APIの issue_priority を優先）
+  const issuePriorityLookup = useMemo(() => {
+    const byId = new Map<number, Issue["priority"]>();
+    const byKey = new Map<string, Issue["priority"]>();
+    for (const iss of issues) {
+      byId.set(iss.id, iss.priority);
+      if (iss.issue_key) byKey.set(iss.issue_key, iss.priority);
+    }
+    return { byId, byKey };
+  }, [issues]);
 
-  // 「完了のみ」フィルタを適用した表示対象アクティビティ
+  const isHighPriorityActivity = (act: Activity, issueKey: string | null): boolean => {
+    if (act.issue_priority === "high") return true;
+    if (act.issue_priority) return false;
+    if (act.issue_id && issuePriorityLookup.byId.get(act.issue_id) === "high") return true;
+    if (issueKey && issuePriorityLookup.byKey.get(issueKey) === "high") return true;
+    return false;
+  };
+
+  // 各フィルタ用件数を集計
+  const { highPriorityCount, commentCount } = useMemo(() => {
+    let high = 0;
+    let comments = 0;
+    for (const act of projectFilteredActivities) {
+      const { issueKey } = parseActivityDetails(act);
+      if (isHighPriorityActivity(act, issueKey)) high += 1;
+      if (act.action_type === "commented") comments += 1;
+    }
+    return { highPriorityCount: high, commentCount: comments };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectFilteredActivities, issuePriorityLookup]);
+
+  // フィルタを適用した表示対象アクティビティ
   const filteredActivities = useMemo(() => {
-    if (!onlyCompleted) return projectFilteredActivities;
-    return projectFilteredActivities.filter(
-      (act) => parseActivityDetails(act).isCompletedUpdate
-    );
-  }, [projectFilteredActivities, onlyCompleted]);
+    if (activityFilter === "all") return projectFilteredActivities;
+    if (activityFilter === "comments") {
+      return projectFilteredActivities.filter((act) => act.action_type === "commented");
+    }
+    return projectFilteredActivities.filter((act) => {
+      const { issueKey } = parseActivityDetails(act);
+      return isHighPriorityActivity(act, issueKey);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectFilteredActivities, activityFilter, issuePriorityLookup]);
 
   // 日付（YYYY年M月D日(曜日)）ごとにアクティビティをグルーピング
   const groupedTimeline = useMemo(() => {
@@ -399,44 +431,81 @@ export default function ActivityList({
           </h3>
         </div>
 
-        {/* 完了になった更新のみを素早く確認できるトグルフィルタ */}
-        {(completedCount > 0 || onlyCompleted) && (
+        {/* シンプルな絞り込み切替（すべて / ↑ 高 / コメント） */}
+        <div
+          className={
+            isMinimalUi
+              ? "inline-flex items-center gap-0.5 rounded-md bg-[var(--min-surface-subtle)] p-0.5 border border-[var(--min-border)] text-xs shrink-0"
+              : "inline-flex items-center gap-0.5 rounded-lg bg-slate-200/70 p-0.5 text-xs shrink-0"
+          }
+          role="tablist"
+          aria-label="最近の更新フィルター"
+        >
           <button
             type="button"
-            onClick={() => setOnlyCompleted((prev) => !prev)}
-            aria-pressed={onlyCompleted}
-            title={
-              onlyCompleted
-                ? "すべての更新を表示する"
-                : "完了になった更新だけを表示する"
-            }
-            className={
-              isMinimalUi
-                ? `activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-                    onlyCompleted
-                      ? "bg-[var(--min-accent)] text-[var(--min-accent-fg)] border-[var(--min-accent)]"
-                      : "bg-transparent text-[var(--min-text-muted)] border-[var(--min-border)] hover:bg-[var(--min-surface-hover)] hover:text-[var(--min-text)]"
-                  }`
-                : `activity-completed-filter inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
-                    onlyCompleted
-                      ? "is-active bg-emerald-600 text-white border-emerald-700 shadow-2xs hover:bg-emerald-700"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                  }`
-            }
+            role="tab"
+            aria-selected={activityFilter === "all"}
+            onClick={() => setActivityFilter("all")}
+            className={`px-2 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+              activityFilter === "all"
+                ? isMinimalUi
+                  ? "bg-[var(--min-bg)] text-[var(--min-text)] shadow-2xs"
+                  : "bg-white text-slate-900 shadow-2xs font-semibold"
+                : isMinimalUi
+                ? "text-[var(--min-text-muted)] hover:text-[var(--min-text)]"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
           >
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>完了のみ</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
-                onlyCompleted
-                  ? "bg-white/20 text-white"
-                  : "bg-emerald-100 text-emerald-800"
-              }`}
-            >
-              {completedCount}
-            </span>
+            すべて
           </button>
-        )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activityFilter === "high"}
+            onClick={() => setActivityFilter("high")}
+            title="優先度「高」の課題に関する更新だけを表示"
+            className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+              activityFilter === "high"
+                ? isMinimalUi
+                  ? "bg-rose-500/15 text-[var(--min-danger)] font-semibold"
+                  : "bg-rose-50 text-rose-600 shadow-2xs font-semibold"
+                : isMinimalUi
+                ? "text-[var(--min-text-muted)] hover:text-[var(--min-danger)]"
+                : "text-slate-600 hover:text-rose-600"
+            }`}
+          >
+            <ArrowUp className="w-3 h-3 shrink-0" />
+            <span>高</span>
+            {highPriorityCount > 0 && (
+              <span className="text-[10px] opacity-75 tabular-nums ml-0.5">
+                {highPriorityCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activityFilter === "comments"}
+            onClick={() => setActivityFilter("comments")}
+            title="コメント投稿だけを表示（状態変更などの事務ログを隠す）"
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium transition-colors cursor-pointer ${
+              activityFilter === "comments"
+                ? isMinimalUi
+                  ? "bg-[var(--min-bg)] text-[var(--min-text)] shadow-2xs"
+                  : "bg-white text-indigo-700 shadow-2xs font-semibold"
+                : isMinimalUi
+                ? "text-[var(--min-text-muted)] hover:text-[var(--min-text)]"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <span>コメント</span>
+            {commentCount > 0 && (
+              <span className="text-[10px] opacity-75 tabular-nums">
+                {commentCount}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* タイムライン本体 */}
@@ -448,8 +517,10 @@ export default function ActivityList({
         >
           {groupedTimeline.length === 0 ? (
             <p className="text-xs text-gray-400 text-center py-8">
-              {onlyCompleted
-                ? "完了になった更新履歴がありません"
+              {activityFilter === "high"
+                ? "優先度「高」の更新履歴がありません"
+                : activityFilter === "comments"
+                ? "コメントの更新履歴がありません"
                 : "該当する更新履歴がありません"}
             </p>
           ) : (
@@ -467,7 +538,7 @@ export default function ActivityList({
                     {group.dateLabel}
                   </span>
                   <span className="flex items-center gap-2">
-                    {group.completedInGroup > 0 && !onlyCompleted && (
+                    {group.completedInGroup > 0 && activityFilter === "all" && (
                       <span
                         className={
                           isMinimalUi
@@ -505,6 +576,115 @@ export default function ActivityList({
                     const isClickable = Boolean(onSelectIssue && !isDeleted && (act.issue_id || issueKey));
                     const isLoadingThis = Boolean(act.issue_id && loadingIssueId === act.issue_id);
                     const isCompletedHighlight = isCompletedUpdate && !isDeleted;
+                    const isHighPriority = !isDeleted && isHighPriorityActivity(act, issueKey);
+                    // 状態変更・項目更新・削除などの事務ログはコンパクト1行表示に落とし、コメント・新規起票を主役にする
+                    const isCompactLog =
+                      act.action_type === "status_changed" ||
+                      act.action_type === "updated" ||
+                      act.action_type === "deleted";
+
+                    // 事務ログ（ステータス変更・完了・担当者/期限変更・削除）のコンパクト1行レンダリング
+                    if (isCompactLog) {
+                      const strippedMessage = cleanMessage
+                        .replace(/^課題\s*\[[^\]]+\]\s*(?:の|と)?/, "")
+                        .trim();
+                      const compactSummary =
+                        diffBadges.length > 0
+                          ? diffBadges
+                              .map((b) => b.replace(/^\[\s*|\s*\]$/g, ""))
+                              .join(" / ")
+                          : strippedMessage || meta.badgeLabel;
+
+                      return (
+                        <li
+                          key={act.id}
+                          data-testid={`activity-item-${act.id}`}
+                          data-completed={isCompletedHighlight ? "true" : undefined}
+                          data-compact-log="true"
+                          className={
+                            isMinimalUi
+                              ? `timeline__stream-item px-0 py-1.5 text-xs transition-colors ${
+                                  isDeleted
+                                    ? "is_deleted opacity-45"
+                                    : "text-[var(--min-text-muted)] hover:bg-[var(--min-surface-subtle)]"
+                                }`
+                              : `timeline__stream-item px-4 py-1.5 text-xs transition-colors ${
+                                  isDeleted
+                                    ? "is_deleted bg-slate-50/40 text-slate-400"
+                                    : "text-slate-500 hover:bg-slate-50/80"
+                                }`
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-2 min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                              <span className="shrink-0 opacity-70">{meta.icon}</span>
+                              <span
+                                className={`shrink-0 ${
+                                  isMinimalUi
+                                    ? "text-[var(--min-text-secondary)] font-medium"
+                                    : "text-slate-600 font-medium"
+                                }`}
+                              >
+                                {act.user_name || "メンバー"}
+                              </span>
+                              {/* 優先度高かつ未完了の更新のみ控えめな「↑ 高」チップを付与（完了ログは目立たせない） */}
+                              {isHighPriority && !isCompletedUpdate && (
+                                <span
+                                  className={
+                                    isMinimalUi
+                                      ? "inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[10px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
+                                      : "inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
+                                  }
+                                  title="優先度: 高"
+                                >
+                                  <ArrowUp className="w-2.5 h-2.5 shrink-0" />
+                                  <span>高</span>
+                                </span>
+                              )}
+                              {issueKey &&
+                                (isClickable ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenIssue(act, issueKey)}
+                                    disabled={isLoadingThis}
+                                    title={`[${issueKey}] ${issueTitle || ""} — ${compactSummary}`}
+                                    className="inline-flex items-center gap-1 min-w-0 max-w-[45%] hover:underline cursor-pointer text-left"
+                                  >
+                                    <span
+                                      className={`font-mono shrink-0 ${
+                                        isMinimalUi
+                                          ? "text-[var(--min-text-secondary)]"
+                                          : "text-slate-700 font-semibold"
+                                      }`}
+                                    >
+                                      {issueKey}
+                                    </span>
+                                    {issueTitle && (
+                                      <span className="truncate opacity-80">{issueTitle}</span>
+                                    )}
+                                  </button>
+                                ) : (
+                                  <span className="font-mono line-through shrink-0">
+                                    {issueKey}
+                                  </span>
+                                ))}
+                              <span
+                                className="truncate opacity-75"
+                                title={compactSummary}
+                              >
+                                {compactSummary}
+                              </span>
+                            </div>
+                            <span
+                              className="stream-update__meta text-[11px] text-gray-400 shrink-0 tabular-nums"
+                              title={formatTimestamp(act.created_at, settings, true)}
+                            >
+                              {formatActivityTimestamp(act.created_at, settings)}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    }
 
                     return (
                       <li
@@ -519,14 +699,12 @@ export default function ActivityList({
                             : `timeline__stream-item px-4 py-3 text-sm transition-colors ${
                                 isDeleted
                                   ? "is_deleted bg-slate-50/50 text-slate-400"
-                                  : isCompletedHighlight
-                                    ? "activity-item-completed bg-emerald-50/45 hover:bg-emerald-50/80"
-                                    : "hover:bg-indigo-50/30"
+                                  : "hover:bg-indigo-50/30"
                               }`
                         }
                       >
                         <div className="stream-update space-y-1.5">
-                          {/* 1段目: 操作者・アクションバッジ・時刻 */}
+                          {/* 1段目: 操作者・アクションバッジ・優先度高チップ・時刻 */}
                           <div className="stream-update__title flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                               {/* ユーザーアバター（新UIでは重複する丸アイコンを非表示） */}
@@ -542,7 +720,7 @@ export default function ActivityList({
                                 </span>
                               )}
 
-                              {/* 〇〇さんが 課題を [更新] */}
+                              {/* 〇〇さんが 課題を [コメント / 課題を追加] */}
                               <span className="stream-update__text flex items-center gap-1 flex-wrap text-gray-700">
                                 <span className={isMinimalUi ? "font-medium text-[var(--min-text)]" : "font-bold text-gray-900"}>
                                   {act.user_name || "メンバー"}
@@ -558,6 +736,20 @@ export default function ActivityList({
                                   {!isMinimalUi && meta.icon}
                                   <span>{meta.badgeLabel}</span>
                                 </span>
+                                {/* 優先度「高」の課題へのコメント・新規起票のみ、一覧と統一した淡いローズの「↑ 高」チップを付与 */}
+                                {isHighPriority && (
+                                  <span
+                                    className={
+                                      isMinimalUi
+                                        ? "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-500/12 text-[var(--min-danger)] shrink-0"
+                                        : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 shrink-0"
+                                    }
+                                    title="優先度: 高の課題"
+                                  >
+                                    <ArrowUp className="w-3 h-3 shrink-0" />
+                                    <span>高</span>
+                                  </span>
+                                )}
                               </span>
                             </div>
 

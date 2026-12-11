@@ -46,6 +46,7 @@ export async function GET(request: Request) {
         i.issue_key,
         i.title AS issue_title,
         i.status AS issue_status,
+        i.priority AS issue_priority,
         i.issue_type AS issue_type,
         i.project_id AS project_id,
         p.key AS project_key,
