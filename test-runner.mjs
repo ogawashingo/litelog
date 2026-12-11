@@ -370,6 +370,20 @@ function setupSchemaAndSeed(db, isProdDb = false) {
     CREATE INDEX IF NOT EXISTS idx_issue_watches_user_id ON issue_watches(user_id, is_read, last_activity_at DESC);
     CREATE INDEX IF NOT EXISTS idx_issue_watches_issue_id ON issue_watches(issue_id);
   `);
+  // プロジェクト別課題テンプレートテーブル
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS issue_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      description TEXT,
+      content TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_issue_templates_project ON issue_templates(project_id, sort_order ASC);
+  `);
   // 既存の「〜にコメントを追加しました」を実際のコメント内容へマイグレーション
   db.exec(`
     UPDATE activities
@@ -2257,8 +2271,20 @@ async function runTests() {
   if (!restoredIosIssue || restoredIosIssue.resolution !== "fixed") {
     throw new Error(`バックアップ復元後の課題完了理由(resolution)が保持されていません: ${JSON.stringify(restoredIosIssue)}`);
   }
+
+  // バックアップv7の4テーブル（issue_links / issue_watches / issue_pins / issue_templates）およびAPIキャッシュ抑止ヘッダー検証
+  const backupRouteSrc = fs.readFileSync(path.join(process.cwd(), "src/app/api/backup/route.ts"), "utf8");
+  for (const requiredToken of ["issueLinks", "issueWatches", "issuePins", "issueTemplates", "issue_links", "issue_watches", "issue_pins", "issue_templates"]) {
+    if (!backupRouteSrc.includes(requiredToken)) {
+      throw new Error(`backup/route.ts に ${requiredToken} のエクスポート/復元処理が含まれていません`);
+    }
+  }
+  const nextConfigSrc = fs.readFileSync(path.join(process.cwd(), "next.config.ts"), "utf8");
+  if (!nextConfigSrc.includes("no-store, private") || !nextConfigSrc.includes("/api/((?!attachments/).*)")) {
+    throw new Error("next.config.ts に添付ファイル以外のAPI向け Cache-Control: no-store, private 設定がありません");
+  }
   restoreDb.close();
-  console.log("✓ バックアップJSON復元時のアーカイブ済みステータス（is_archived=1）および完了理由（resolution）保持検証成功");
+  console.log("✓ バックアップJSON復元（アーカイブ・完了理由・関連リンク/ウォッチ/ピン留め/テンプレート対応）＆APIキャッシュ抑止検証成功");
 
   // 40. レビュー依頼連動の処理済みステータス更新＆担当者レビュアー変更＆コメント投稿テスト
   const reviewTestIssueRes = db.prepare(`

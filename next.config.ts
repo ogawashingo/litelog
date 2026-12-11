@@ -35,6 +35,20 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // 添付ファイル配信（private, max-age=3600）を除く全APIレスポンスで共有キャッシュ・ブラウザキャッシュを抑止
+        source: "/api/((?!attachments/).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store, private",
+          },
+          {
+            key: "Vary",
+            value: "Cookie",
+          },
+        ],
+      },
     ];
   },
 };

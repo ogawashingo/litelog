@@ -63,12 +63,16 @@ export async function GET() {
     const activities = db.prepare("SELECT * FROM activities").all();
     const attachments = db.prepare("SELECT * FROM attachments").all();
     const projectMembers = db.prepare("SELECT * FROM project_members").all();
+    const issueLinks = db.prepare("SELECT * FROM issue_links").all();
+    const issueWatches = db.prepare("SELECT * FROM issue_watches").all();
+    const issuePins = db.prepare("SELECT * FROM issue_pins").all();
+    const issueTemplates = db.prepare("SELECT * FROM issue_templates").all();
     const settings = db
       .prepare("SELECT key, value, updated_at FROM settings WHERE key NOT IN ('session_secret', 'schema_migration_version')")
       .all();
 
     const backupData = {
-      version: 6,
+      version: 7,
       exportedAt: new Date().toISOString(),
       users,
       projects,
@@ -80,6 +84,10 @@ export async function GET() {
       activities,
       attachments,
       projectMembers,
+      issueLinks,
+      issueWatches,
+      issuePins,
+      issueTemplates,
       settings,
     };
 
@@ -112,7 +120,23 @@ export async function POST(request: Request) {
 
     const db = getDb();
     const body = await request.json();
-    const { users, projects, issues, issueHistories, comments, commentHistories, commentReactions, activities, attachments, projectMembers, settings } = body;
+    const {
+      users,
+      projects,
+      issues,
+      issueHistories,
+      comments,
+      commentHistories,
+      commentReactions,
+      activities,
+      attachments,
+      projectMembers,
+      issueLinks,
+      issueWatches,
+      issuePins,
+      issueTemplates,
+      settings,
+    } = body;
 
     if (!Array.isArray(projects) || !Array.isArray(issues)) {
       return apiError({ status: 400, detail: "有効なバックアップデータ形式ではありません" });
@@ -158,6 +182,10 @@ export async function POST(request: Request) {
     db.exec("BEGIN TRANSACTION;");
     try {
       // 既存データをクリア
+      db.exec("DELETE FROM issue_watches;");
+      db.exec("DELETE FROM issue_links;");
+      db.exec("DELETE FROM issue_pins;");
+      db.exec("DELETE FROM issue_templates;");
       db.exec("DELETE FROM attachments;");
       db.exec("DELETE FROM activities;");
       db.exec("DELETE FROM comment_reactions;");
@@ -300,6 +328,7 @@ export async function POST(request: Request) {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       const issueProjectMap = new Map<number, number>();
+      const issueStatusMap = new Map<number, string>();
       for (const i of issues) {
         const projIdNum = Number(i.project_id);
         if (!validProjectIds.has(projIdNum)) {
@@ -333,6 +362,7 @@ export async function POST(request: Request) {
           i.updated_at || new Date().toISOString()
         );
         issueProjectMap.set(Number(i.id), projIdNum);
+        issueStatusMap.set(Number(i.id), statusVal);
       }
 
       // 親子課題（parent_id）の関連性を復元（同一プロジェクト・実在確認・自己参照および循環参照チェック付き）
@@ -518,6 +548,98 @@ export async function POST(request: Request) {
           INSERT OR IGNORE INTO project_members (project_id, user_id)
           SELECT DISTINCT i.project_id, i.assignee_id FROM issues i WHERE i.assignee_id IS NOT NULL;
         `);
+      }
+
+      // 関連課題リンクの復元（実在する異なる課題同士のみ・無向リンクは小さいID→大きいIDへ正規化）
+      if (Array.isArray(issueLinks)) {
+        const insertLink = db.prepare(`
+          INSERT OR IGNORE INTO issue_links (source_issue_id, target_issue_id, link_type, created_by, created_at)
+          VALUES (?, ?, ?, ?, ?)
+        `);
+        for (const il of issueLinks) {
+          if (!il) continue;
+          const srcRaw = Number(il.source_issue_id);
+          const tgtRaw = Number(il.target_issue_id);
+          if (!srcRaw || !tgtRaw || srcRaw === tgtRaw) continue;
+          if (!issueProjectMap.has(srcRaw) || !issueProjectMap.has(tgtRaw)) continue;
+          const linkType = il.link_type === "related" ? "related" : "related";
+          const [normSrc, normTgt] = srcRaw < tgtRaw ? [srcRaw, tgtRaw] : [tgtRaw, srcRaw];
+          const createdBy = il.created_by && validUserIds.has(Number(il.created_by)) ? Number(il.created_by) : null;
+          insertLink.run(
+            normSrc,
+            normTgt,
+            linkType,
+            createdBy,
+            il.created_at || new Date().toISOString()
+          );
+        }
+      }
+
+      // 課題ウォッチ（購読・個人メモ・未読状態）の復元
+      if (Array.isArray(issueWatches)) {
+        const insertWatch = db.prepare(`
+          INSERT OR IGNORE INTO issue_watches (issue_id, user_id, note, is_read, last_activity_at, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const iw of issueWatches) {
+          if (!iw) continue;
+          const iid = Number(iw.issue_id);
+          const uid = Number(iw.user_id);
+          if (!issueProjectMap.has(iid) || !validUserIds.has(uid)) continue;
+          const nowIso = new Date().toISOString();
+          insertWatch.run(
+            iid,
+            uid,
+            typeof iw.note === "string" ? iw.note.slice(0, 500) : "",
+            iw.is_read === 0 || iw.is_read === false ? 0 : 1,
+            iw.last_activity_at || iw.created_at || nowIso,
+            iw.created_at || nowIso,
+            iw.updated_at || iw.created_at || nowIso
+          );
+        }
+      }
+
+      // 課題の個人別ピン留めの復元（未完了課題のみ対象）
+      if (Array.isArray(issuePins)) {
+        const insertPin = db.prepare(`
+          INSERT OR IGNORE INTO issue_pins (issue_id, user_id, pinned_at)
+          VALUES (?, ?, ?)
+        `);
+        for (const ip of issuePins) {
+          if (!ip) continue;
+          const iid = Number(ip.issue_id);
+          const uid = Number(ip.user_id);
+          if (!issueProjectMap.has(iid) || !validUserIds.has(uid)) continue;
+          if (issueStatusMap.get(iid) === "closed") continue;
+          insertPin.run(iid, uid, ip.pinned_at || new Date().toISOString());
+        }
+      }
+
+      // プロジェクト別課題テンプレートの復元
+      if (Array.isArray(issueTemplates)) {
+        const insertTpl = db.prepare(`
+          INSERT INTO issue_templates (id, project_id, name, description, content, sort_order, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const tpl of issueTemplates) {
+          if (!tpl) continue;
+          const pid = Number(tpl.project_id);
+          if (!validProjectIds.has(pid)) continue;
+          const name = typeof tpl.name === "string" ? tpl.name.trim().slice(0, 100) : "";
+          const content = typeof tpl.content === "string" ? tpl.content : "";
+          if (!name || !content) continue;
+          const nowIso = new Date().toISOString();
+          insertTpl.run(
+            tpl.id ?? null,
+            pid,
+            name,
+            typeof tpl.description === "string" ? tpl.description.slice(0, 300) : null,
+            content,
+            Number.isFinite(Number(tpl.sort_order)) ? Number(tpl.sort_order) : 0,
+            tpl.created_at || nowIso,
+            tpl.updated_at || tpl.created_at || nowIso
+          );
+        }
       }
 
       if (Array.isArray(settings)) {
