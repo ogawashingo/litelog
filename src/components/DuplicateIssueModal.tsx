@@ -11,6 +11,7 @@ import {
   GitBranch,
   ListTree,
   Paperclip,
+  Link2,
   Check,
   AlertCircle,
   ExternalLink,
@@ -67,6 +68,8 @@ export default function DuplicateIssueModal({
   const [includeParent, setIncludeParent] = useState(true);
   const [includeChildren, setIncludeChildren] = useState(false);
   const [includeAttachments, setIncludeAttachments] = useState(true);
+  const [linkToSource, setLinkToSource] = useState(false);
+  const [hasCustomLinkChoice, setHasCustomLinkChoice] = useState(false);
   const [openAfterDuplicate, setOpenAfterDuplicate] = useState(true);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -119,6 +122,8 @@ export default function DuplicateIssueModal({
     setIncludeParent(Boolean(sourceIssue.parent_id));
     setIncludeChildren(false);
     setIncludeAttachments(attachmentsCount > 0);
+    setLinkToSource(false);
+    setHasCustomLinkChoice(false);
     setOpenAfterDuplicate(true);
     setErrorMessage("");
     setIsSuccess(false);
@@ -150,6 +155,23 @@ export default function DuplicateIssueModal({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, isSubmitting, isSuccess, onClose]);
+
+  const isSourceProjectArchived = sourceIssue
+    ? isArchivedProject({
+        is_archived: sourceIssue.project_is_archived,
+        name: sourceIssue.project_name || "",
+      })
+    : false;
+
+  // 複製先プロジェクトの切り替え時に、未操作であれば別プロジェクト複製時は関連リンク作成を自動でONにする
+  useEffect(() => {
+    if (!isOpen || !sourceIssue || hasCustomLinkChoice) return;
+    if (isSourceProjectArchived) {
+      setLinkToSource(false);
+      return;
+    }
+    setLinkToSource(targetProjectId !== 0 && targetProjectId !== sourceIssue.project_id);
+  }, [isOpen, sourceIssue, targetProjectId, hasCustomLinkChoice, isSourceProjectArchived]);
 
   if (!isOpen || !sourceIssue) return null;
 
@@ -185,6 +207,7 @@ export default function DuplicateIssueModal({
           includeParent: isSameProject ? includeParent : false,
           includeChildren: childrenCount > 0 ? includeChildren : false,
           includeAttachments: attachmentsCount > 0 ? includeAttachments : false,
+          linkToSource: !isSourceProjectArchived && linkToSource,
         }),
       });
 
@@ -196,6 +219,7 @@ export default function DuplicateIssueModal({
         issue: Issue;
         duplicatedChildrenCount?: number;
         duplicatedAttachmentsCount?: number;
+        linkedToSource?: boolean;
       };
 
       const dupChildrenCount = data.duplicatedChildrenCount ?? 0;
@@ -207,7 +231,8 @@ export default function DuplicateIssueModal({
       const extras: string[] = [];
       if (dupChildrenCount > 0) extras.push(`子課題 ${dupChildrenCount}件`);
       if (dupAttachmentsCount > 0) extras.push(`添付 ${dupAttachmentsCount}件`);
-      const extraText = extras.length > 0 ? `（${extras.join("・")}を含む）` : "";
+      if (data.linkedToSource) extras.push("関連リンク作成済");
+      const extraText = extras.length > 0 ? `（${extras.join("・")}）` : "";
 
       showToast({
         message: `課題 [${data.issue.issue_key}] を複製しました${extraText}`,
@@ -482,6 +507,37 @@ export default function DuplicateIssueModal({
                   </div>
                 </label>
               )}
+              {/* 複製元の課題と関連課題リンクを自動作成 */}
+              <label
+                className={`flex items-start gap-2.5 select-none ${
+                  isSourceProjectArchived ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={!isSourceProjectArchived && linkToSource}
+                  onChange={(e) => {
+                    setLinkToSource(e.target.checked);
+                    setHasCustomLinkChoice(true);
+                  }}
+                  disabled={isSubmitting || isSuccess || isSourceProjectArchived}
+                  className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                    <Link2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span>複製元の課題と関連リンクを自動作成する</span>
+                    <span className="text-[11px] font-mono font-normal text-slate-500">
+                      （[{sourceIssue.issue_key}]）
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isSourceProjectArchived
+                      ? "複製元プロジェクトがアーカイブ済みのためリンクは作成できません"
+                      : "別プロジェクトへの展開時は自動でONになり、司令塔チケットとの紐づけ漏れを防ぎます"}
+                  </p>
+                </div>
+              </label>
             </div>
           </div>
 

@@ -328,6 +328,21 @@ function setupSchemaAndSeed(db, isProdDb = false) {
     CREATE INDEX IF NOT EXISTS idx_invitations_token ON invitations(token);
     CREATE INDEX IF NOT EXISTS idx_invitations_user_id ON invitations(user_id);
   `);
+  // 関連課題リンクテーブル
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS issue_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source_issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+      target_issue_id INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+      link_type TEXT NOT NULL DEFAULT 'related',
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      CHECK(source_issue_id != target_issue_id),
+      UNIQUE(source_issue_id, target_issue_id, link_type)
+    );
+    CREATE INDEX IF NOT EXISTS idx_issue_links_source ON issue_links(source_issue_id);
+    CREATE INDEX IF NOT EXISTS idx_issue_links_target ON issue_links(target_issue_id);
+  `);
   // 課題の個人別ピン留めテーブル
   db.exec(`
     CREATE TABLE IF NOT EXISTS issue_pins (

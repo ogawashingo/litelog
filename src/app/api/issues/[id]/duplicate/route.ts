@@ -62,6 +62,8 @@ export async function POST(request: Request, { params }: RouteParams) {
         body.includeChildren !== undefined ? Boolean(body.includeChildren) : false,
       includeAttachments:
         body.includeAttachments !== undefined ? Boolean(body.includeAttachments) : false,
+      linkToSource:
+        body.linkToSource !== undefined ? Boolean(body.linkToSource) : false,
     });
 
     if (!result.ok) {
@@ -73,6 +75,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         issue: result.issue,
         duplicatedChildrenCount: result.duplicatedChildrenCount,
         duplicatedAttachmentsCount: result.duplicatedAttachmentsCount,
+        linkedToSource: result.linkedToSource,
       },
       { status: 201 }
     );

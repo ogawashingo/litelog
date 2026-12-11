@@ -185,7 +185,7 @@ export async function runIssueDuplicateTests(setupSchemaAndSeed) {
         throw new Error(`オプションOFF複製の検証に失敗しました: ${JSON.stringify(dupRes2)}`);
       }
 
-      // 4. 別プロジェクト複製（親解除・非メンバー担当者の未割当フォールバック）検証
+      // 4. 別プロジェクト複製（親解除・非メンバー担当者の未割当フォールバック・関連課題リンク自動作成）検証
       const dupResCross = duplicateIssue(dupDb, {
         sourceIdOrKey: srcIssueId,
         actor: satoUser,
@@ -193,6 +193,7 @@ export async function runIssueDuplicateTests(setupSchemaAndSeed) {
         includeAssignee: true,
         includeDates: true,
         includeParent: true,
+        linkToSource: true,
         attachmentsDir: tmpAttDir,
       });
       if (
@@ -200,9 +201,30 @@ export async function runIssueDuplicateTests(setupSchemaAndSeed) {
         dupResCross.issue.project_id !== p2Id ||
         !String(dupResCross.issue.issue_key).startsWith("SUBPRJ-") ||
         dupResCross.issue.parent_id !== null ||
-        dupResCross.issue.assignee_id !== null
+        dupResCross.issue.assignee_id !== null ||
+        !dupResCross.linkedToSource
       ) {
         throw new Error(`別プロジェクト複製の検証に失敗しました: ${JSON.stringify(dupResCross)}`);
+      }
+      const createdCrossId = Number(dupResCross.issue.id);
+      const [normSrc, normTgt] =
+        srcIssueId < createdCrossId ? [srcIssueId, createdCrossId] : [createdCrossId, srcIssueId];
+      const autoLinkRow = dupDb
+        .prepare("SELECT id, link_type FROM issue_links WHERE source_issue_id = ? AND target_issue_id = ?")
+        .get(normSrc, normTgt);
+      if (!autoLinkRow || autoLinkRow.link_type !== "related") {
+        throw new Error("linkToSource=true で複製元との関連課題リンクが自動作成されませんでした");
+      }
+
+      // linkToSource 未指定（デフォルト false）時はリンクが作成されないことも検証
+      const dupNoLink = duplicateIssue(dupDb, {
+        sourceIdOrKey: srcIssueId,
+        actor: satoUser,
+        targetProjectId: p2Id,
+        attachmentsDir: tmpAttDir,
+      });
+      if (!dupNoLink.ok || dupNoLink.linkedToSource) {
+        throw new Error("linkToSource未指定時に意図せず linkedToSource=true になりました");
       }
 
       // 5. アーカイブ済みプロジェクトへの複製拒否 (403) ＆ 非メンバープロジェクトへの複製拒否 (403)
@@ -235,10 +257,16 @@ export async function runIssueDuplicateTests(setupSchemaAndSeed) {
         sourceIdOrKey: Number(archIssueRes.lastInsertRowid),
         actor: adminUser,
         targetProjectId: p1.id,
+        linkToSource: true,
         attachmentsDir: tmpAttDir,
       });
-      if (!dupFromArchived.ok || dupFromArchived.issue.project_id !== p1.id || dupFromArchived.issue.status !== "open") {
-        throw new Error(`アーカイブ課題からアクティブプロジェクトへの複製に失敗しました: ${JSON.stringify(dupFromArchived)}`);
+      if (
+        !dupFromArchived.ok ||
+        dupFromArchived.issue.project_id !== p1.id ||
+        dupFromArchived.issue.status !== "open" ||
+        dupFromArchived.linkedToSource
+      ) {
+        throw new Error(`アーカイブ課題からアクティブプロジェクトへの複製（リンク抑止含む）に失敗しました: ${JSON.stringify(dupFromArchived)}`);
       }
 
       console.log("✓ 課題複製機能（同一/別PJ・子課題・添付ファイル実体＆URL書き換え・権限/アーカイブ制御）総合検証成功");

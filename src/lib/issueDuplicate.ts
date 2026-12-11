@@ -40,6 +40,8 @@ export interface DuplicateIssueOptions {
   includeChildren?: boolean;
   /** 課題に紐づく添付ファイルも複製するか（デフォルト: false） */
   includeAttachments?: boolean;
+  /** 複製元の課題と双方向の関連課題リンクを自動作成するか（デフォルト: false、複製元がアーカイブ済みの場合は無視） */
+  linkToSource?: boolean;
   /** 添付ファイル保存ディレクトリ（テスト差し替え用、省略時は ATTACHMENTS_DIR） */
   attachmentsDir?: string;
 }
@@ -50,6 +52,7 @@ export type DuplicateIssueResult =
       issue: Record<string, unknown>;
       duplicatedChildrenCount: number;
       duplicatedAttachmentsCount: number;
+      linkedToSource: boolean;
     }
   | {
       ok: false;
@@ -218,6 +221,7 @@ export function duplicateIssue(
     includeParent = true,
     includeChildren = false,
     includeAttachments = false,
+    linkToSource = false,
     attachmentsDir = ATTACHMENTS_DIR,
   } = options;
 
@@ -349,7 +353,10 @@ export function duplicateIssue(
   let newIssueId = 0;
   let duplicatedChildrenCount = 0;
   let duplicatedAttachmentsCount = 0;
+  let linkedToSource = false;
   const copiedStoredNames: string[] = [];
+  // 複製元プロジェクトがアーカイブ済みの場合は読み取り専用のためリンク作成を抑止する
+  const canLinkToSource = !isIssueProjectArchived(sourceIssue);
 
   // 5. 排他トランザクションで採番・登録・添付コピー・子課題複製・通知作成を一括実行
   db.exec("BEGIN IMMEDIATE;");
@@ -423,6 +430,32 @@ export function duplicateIssue(
       actor.id,
       `課題 [${newIssueKey}] 「${rawTitle}」を [${sourceIssue.issue_key}] から複製しました`
     );
+
+    // 複製元の課題と双方向の関連課題リンクを自動作成（無向ペアは小さいID→大きいIDに正規化）
+    if (linkToSource && canLinkToSource && sourceIssue.id !== newIssueId) {
+      const [normSourceId, normTargetId] =
+        sourceIssue.id < newIssueId
+          ? [sourceIssue.id, newIssueId]
+          : [newIssueId, sourceIssue.id];
+      db.prepare(
+        `
+        INSERT OR IGNORE INTO issue_links (source_issue_id, target_issue_id, link_type, created_by)
+        VALUES (?, ?, 'related', ?)
+      `
+      ).run(normSourceId, normTargetId, actor.id);
+      linkedToSource = true;
+
+      db.prepare(
+        `
+        INSERT INTO activities (issue_id, user_id, action_type, content)
+        VALUES (?, ?, 'updated', ?)
+      `
+      ).run(
+        sourceIssue.id,
+        actor.id,
+        `課題 [${sourceIssue.issue_key}] と複製先の課題 [${newIssueKey}] を関連課題としてリンクしました`
+      );
+    }
 
     // 担当者アサイン通知・メンション通知の作成
     createIssueCreatedNotifications(db, {
@@ -520,5 +553,6 @@ export function duplicateIssue(
     issue: createdIssue,
     duplicatedChildrenCount,
     duplicatedAttachmentsCount,
+    linkedToSource,
   };
 }
