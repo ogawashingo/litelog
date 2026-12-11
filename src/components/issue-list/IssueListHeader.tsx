@@ -287,7 +287,7 @@ export default function IssueListHeader({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onChangeSearchQuery(e.target.value)}
-                placeholder="一覧を絞り込み..."
+                placeholder="検索..."
                 className="pl-8 pr-7 py-1 text-[13px] rounded-md bg-[var(--min-surface-subtle)] border border-[var(--min-border)] text-[var(--min-text)] placeholder:text-[var(--min-text-subtle)] w-40 sm:w-48 focus:outline-hidden focus:border-[var(--min-text-muted)]"
               />
               {searchQuery && (
