@@ -280,7 +280,7 @@ export default function IssueListHeader({
           </div>
 
           {/* 右側：検索＋折りたたみ絞り込み＋出力 */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[var(--min-text-subtle)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -288,7 +288,7 @@ export default function IssueListHeader({
                 value={searchQuery}
                 onChange={(e) => onChangeSearchQuery(e.target.value)}
                 placeholder="検索..."
-                className="pl-8 pr-7 py-1 text-[13px] rounded-md bg-[var(--min-surface-subtle)] border border-[var(--min-border)] text-[var(--min-text)] placeholder:text-[var(--min-text-subtle)] w-40 sm:w-48 focus:outline-hidden focus:border-[var(--min-text-muted)]"
+                className="pl-8 pr-7 py-1 text-[13px] rounded-md bg-[var(--min-surface-subtle)] border border-[var(--min-border)] text-[var(--min-text)] placeholder:text-[var(--min-text-subtle)] w-36 sm:w-48 focus:outline-hidden focus:border-[var(--min-text-muted)]"
               />
               {searchQuery && (
                 <button
@@ -323,23 +323,40 @@ export default function IssueListHeader({
               </button>
 
               {isMinimalFilterOpen && (
-                <div className="absolute right-0 top-9 z-30 w-80 rounded-lg bg-[var(--min-surface)] border border-[var(--min-border)] shadow-lg p-4 space-y-3 text-[13px] text-[var(--min-text)]">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">詳細フィルター・表示設定</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onChangeAssigneeFilter("all");
-                        onSelectStatus?.("all");
-                        onChangeTypeFilter("all");
-                        onChangePriorityFilter("all");
-                        onChangeSortBy("due");
-                      }}
-                      className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
-                    >
-                      リセット
-                    </button>
-                  </div>
+                <>
+                  {/* スマホ幅用：背景タップで閉じるオーバーレイ */}
+                  <div
+                    className="fixed inset-0 z-40 bg-black/25 sm:hidden"
+                    onClick={() => setIsMinimalFilterOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="fixed inset-x-3 top-16 z-50 w-auto max-h-[calc(100dvh-5rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-9 sm:z-30 sm:w-80 sm:max-h-[80vh] rounded-lg bg-[var(--min-surface)] border border-[var(--min-border)] shadow-xl sm:shadow-lg p-4 space-y-3 text-[13px] text-[var(--min-text)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">詳細フィルター・表示設定</span>
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChangeAssigneeFilter("all");
+                            onSelectStatus?.("all");
+                            onChangeTypeFilter("all");
+                            onChangePriorityFilter("all");
+                            onChangeSortBy("due");
+                          }}
+                          className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                        >
+                          リセット
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsMinimalFilterOpen(false)}
+                          className="sm:hidden p-1 -mr-1 rounded text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                          aria-label="絞り込みメニューを閉じる"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <label className="space-y-1">
@@ -458,6 +475,7 @@ export default function IssueListHeader({
                     )}
                   </div>
                 </div>
+                </>
               )}
             </div>
 

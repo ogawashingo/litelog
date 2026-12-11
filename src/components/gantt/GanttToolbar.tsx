@@ -207,22 +207,38 @@ export default function GanttToolbar({
                     </button>
 
                     {isMinimalFilterOpen && (
-                      <div className="absolute right-0 top-9 z-30 w-72 rounded bg-[var(--min-surface)] border border-[var(--min-border)] shadow-lg p-3.5 space-y-3 text-xs text-[var(--min-text)]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">ガント絞り込み</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onChangeFilterAssignee("all");
-                              onChangeFilterType("all");
-                              onChangeFilterStatus("all");
-                              onChangeFilterPriority("all");
-                            }}
-                            className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
-                          >
-                            リセット
-                          </button>
-                        </div>
+                      <>
+                        {/* スマホ幅用：背景タップで閉じるオーバーレイ */}
+                        <div
+                          className="fixed inset-0 z-40 bg-black/25 sm:hidden"
+                          onClick={() => setIsMinimalFilterOpen(false)}
+                          aria-hidden="true"
+                        />
+                        <div className="fixed inset-x-3 top-16 z-50 w-auto max-h-[calc(100dvh-5rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-9 sm:z-30 sm:w-72 sm:max-h-[80vh] rounded-lg sm:rounded bg-[var(--min-surface)] border border-[var(--min-border)] shadow-xl sm:shadow-lg p-3.5 space-y-3 text-xs text-[var(--min-text)]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium">ガント絞り込み</span>
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onChangeFilterAssignee("all");
+                                  onChangeFilterType("all");
+                                  onChangeFilterStatus("all");
+                                  onChangeFilterPriority("all");
+                                }}
+                                className="text-[11px] text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                              >
+                                リセット
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setIsMinimalFilterOpen(false)}
+                                className="sm:hidden text-[11px] font-medium text-[var(--min-text-muted)] hover:text-[var(--min-text)] cursor-pointer"
+                              >
+                                閉じる
+                              </button>
+                            </div>
+                          </div>
                         <div className="grid grid-cols-2 gap-2">
                           <label className="space-y-1">
                             <span className="text-[11px] text-[var(--min-text-muted)]">担当者</span>
@@ -293,6 +309,7 @@ export default function GanttToolbar({
                           </label>
                         </div>
                       </div>
+                      </>
                     )}
                   </>
                 );
