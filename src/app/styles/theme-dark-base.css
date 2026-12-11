@@ -238,3 +238,15 @@
   background-color: #181824;
   color: #f4f4f8;
 }
+
+/* 優先度セレクト: ダークモードでも中・低は控えめ、未完了の「↑ 高」はローズ系で強調 */
+[data-theme="dark"] select.priority-select {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: #94a3b8 !important;
+}
+[data-theme="dark"] select.priority-select-high {
+  color: #fb7185 !important;
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}

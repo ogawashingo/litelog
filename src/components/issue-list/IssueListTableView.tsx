@@ -486,12 +486,16 @@ export default function IssueListTableView({
                       onClick={(e) => e.stopPropagation()}
                       className={
                         isMinimalUi
-                          ? `text-xs rounded px-1.5 py-0.5 border border-transparent bg-transparent hover:bg-[var(--min-surface-hover)] cursor-pointer transition-colors focus:outline-hidden ${
+                          ? `priority-select ${
+                              isHighPriorityActive ? "priority-select-high" : ""
+                            } text-xs rounded px-1.5 py-0.5 border border-transparent bg-transparent hover:bg-[var(--min-surface-hover)] cursor-pointer transition-colors focus:outline-hidden ${
                               isHighPriorityActive
                                 ? "text-[var(--min-danger)] font-semibold"
                                 : "text-[var(--min-text-muted)] font-normal"
                             }`
-                          : `text-xs rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
+                          : `priority-select ${
+                              isHighPriorityActive ? "priority-select-high" : ""
+                            } text-xs rounded-md px-1.5 py-0.5 border cursor-pointer transition-colors focus:outline-hidden focus:ring-1 focus:ring-indigo-500 ${
                               isHighPriorityActive
                                 ? "bg-rose-50 text-rose-600 border-rose-200 font-semibold hover:bg-rose-100"
                                 : "bg-transparent text-slate-500 border-transparent font-normal hover:bg-slate-100 hover:border-slate-200"

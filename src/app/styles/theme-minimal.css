@@ -440,9 +440,18 @@
   border-color: var(--min-border);
 }
 
-/* 透明背景を意図するインラインセレクトは背景透明を維持 */
+/* 透明背景を意図するインラインセレクトは背景・枠線の透明を維持 */
 [data-theme="minimal-dark"] select.bg-transparent {
   background-color: transparent;
+  border-color: transparent;
+}
+
+/* 優先度セレクト: ダークモードでも中・低は控えめグレー、未完了の「↑ 高」はローズ文字を維持 */
+[data-theme="minimal-dark"] select.priority-select {
+  color: var(--min-text-muted);
+}
+[data-theme="minimal-dark"] select.priority-select-high {
+  color: var(--min-danger);
 }
 
 [data-theme="minimal-dark"] .hover\:bg-slate-50:hover,
