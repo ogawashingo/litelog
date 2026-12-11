@@ -5,6 +5,7 @@ import React from "react";
 import { ArrowUp, FolderTree, Paperclip, Pin } from "lucide-react";
 import { Issue, SystemSettings } from "@/types";
 import { TypeBadge } from "@/components/IssueBadge";
+import { useUser } from "@/components/UserContext";
 import CommentPreviewBadge from "@/components/CommentPreviewBadge";
 import RelatedIssuesBadge from "@/components/RelatedIssuesBadge";
 import IssueAlertBadge from "@/components/IssueAlertBadge";
@@ -35,8 +36,14 @@ export default function IssueListMobileView({
   onSelectIssue,
   onTogglePin,
 }: IssueListMobileViewProps) {
+  const { isMinimalUi } = useUser();
+
   return (
-    <div className="md:hidden divide-y divide-slate-100">
+    <div
+      className={`md:hidden divide-y ${
+        isMinimalUi ? "divide-[var(--min-border-subtle)]" : "divide-slate-100"
+      }`}
+    >
       {isLoading ? (
         <div className="py-12 text-center text-slate-400">
           <div className="flex flex-col items-center justify-center gap-2 animate-pulse">
@@ -63,8 +70,12 @@ export default function IssueListMobileView({
             completedChildrenCount,
           } = buildIssueRowMeta(issue, issueById, childrenByParentId, settings);
 
-          // 行の背景色（左端の太線は廃止し、バッジ・アイコン・背景色で視認性を確保）
-          const rowBgClass = isClosed
+          // 行の背景色（新UIではPC版テーブルと同様にパステル塗り分けを廃止してダーク／ライト背景に統一）
+          const rowBgClass = isMinimalUi
+            ? isClosed
+              ? "bg-transparent opacity-55 hover:bg-[var(--min-surface-subtle)]"
+              : "bg-transparent hover:bg-[var(--min-surface-subtle)]"
+            : isClosed
             ? "bg-slate-50/60 text-slate-400"
             : issueAlert?.level === "critical"
             ? "bg-rose-50/20"
@@ -102,7 +113,13 @@ export default function IssueListMobileView({
                     }
                   }}
                   className={`font-mono font-bold hover:underline cursor-pointer shrink-0 ${
-                    isClosed ? "text-slate-400" : "text-indigo-600"
+                    isMinimalUi
+                      ? isClosed
+                        ? "text-[var(--min-text-subtle)]"
+                        : "text-[var(--min-text-muted)]"
+                      : isClosed
+                      ? "text-slate-400"
+                      : "text-indigo-600"
                   }`}
                 >
                   {issue.issue_key}
@@ -129,22 +146,36 @@ export default function IssueListMobileView({
                 )}
                 {issue.priority === "high" && (
                   <span
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0"
+                    className={
+                      isMinimalUi
+                        ? "inline-flex items-center text-[11px] font-semibold text-[var(--min-danger)] shrink-0"
+                        : "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0"
+                    }
                     title="優先度: 高"
                   >
-                    <ArrowUp className="w-3 h-3 text-rose-600" />
+                    {!isMinimalUi && <ArrowUp className="w-3 h-3 text-rose-600" />}
                     <span>高</span>
                   </span>
                 )}
                 {issue.due_date && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded font-semibold shrink-0 ${
-                      dueInfo.isOverdue && !isClosed
-                        ? "bg-rose-100 text-rose-700 font-bold"
-                        : dueInfo.isToday && !isClosed
-                        ? "bg-amber-100 text-amber-800 font-bold"
-                        : "text-slate-500 bg-slate-100"
-                    }`}
+                    className={
+                      isMinimalUi
+                        ? `text-[11px] font-mono tabular-nums shrink-0 ${
+                            dueInfo.isOverdue && !isClosed
+                              ? "text-[var(--min-danger)] font-medium"
+                              : dueInfo.isToday && !isClosed
+                              ? "text-[var(--min-warning)] font-medium"
+                              : "text-[var(--min-text-muted)]"
+                          }`
+                        : `text-[10px] px-1.5 py-0.2 rounded font-semibold shrink-0 ${
+                            dueInfo.isOverdue && !isClosed
+                              ? "bg-rose-100 text-rose-700 font-bold"
+                              : dueInfo.isToday && !isClosed
+                              ? "bg-amber-100 text-amber-800 font-bold"
+                              : "text-slate-500 bg-slate-100"
+                          }`
+                    }
                   >
                     {dueInfo.isOverdue && !isClosed
                       ? `期限超過 (${formatDueDateDisplay(issue.due_date)})`
@@ -191,8 +222,14 @@ export default function IssueListMobileView({
                 <button
                   type="button"
                   onClick={() => onSelectIssue(issue)}
-                  className={`text-left font-normal text-sm hover:text-indigo-600 transition-colors cursor-pointer w-full break-words break-all [overflow-wrap:anywhere] leading-snug ${
-                    isClosed ? "text-slate-400 line-through" : "text-slate-800"
+                  className={`text-left font-normal text-sm transition-colors cursor-pointer w-full break-words break-all [overflow-wrap:anywhere] leading-snug ${
+                    isMinimalUi
+                      ? isClosed
+                        ? "text-[var(--min-text-muted)] line-through"
+                        : "text-[var(--min-text)] hover:opacity-80"
+                      : isClosed
+                      ? "text-slate-400 line-through"
+                      : "text-slate-800 hover:text-indigo-600"
                   }`}
                 >
                   {issue.title}
@@ -200,10 +237,20 @@ export default function IssueListMobileView({
               </div>
 
               {/* 下段: 担当者情報、コメント数バッジ、添付ファイルバッジ */}
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-0.5">
+              <div
+                className={`flex items-center justify-between text-xs pt-0.5 ${
+                  isMinimalUi ? "text-[var(--min-text-muted)]" : "text-slate-500"
+                }`}
+              >
                 <span className="truncate">
                   担当:{" "}
-                  <strong className="text-slate-700 font-medium">
+                  <strong
+                    className={
+                      isMinimalUi
+                        ? "text-[var(--min-text-secondary)] font-medium"
+                        : "text-slate-700 font-medium"
+                    }
+                  >
                     {issue.assignee_name || "未割当"}
                   </strong>
                 </span>

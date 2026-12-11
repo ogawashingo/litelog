@@ -291,8 +291,25 @@
   border-color: rgba(224, 108, 83, 0.35) !important;
 }
 
+[data-theme="minimal-dark"] .bg-rose-50\/15,
+[data-theme="minimal-dark"] .bg-rose-50\/20,
 [data-theme="minimal-dark"] .bg-rose-50\/30 {
   background-color: rgba(224, 108, 83, 0.07) !important;
+}
+
+[data-theme="minimal-dark"] .bg-amber-50\/15,
+[data-theme="minimal-dark"] .bg-amber-50\/20 {
+  background-color: rgba(217, 119, 6, 0.08) !important;
+}
+
+[data-theme="minimal-dark"] .bg-purple-50\/15,
+[data-theme="minimal-dark"] .bg-purple-50\/20,
+[data-theme="minimal-dark"] .bg-purple-50\/30,
+[data-theme="minimal-dark"] .bg-indigo-50\/10,
+[data-theme="minimal-dark"] .bg-indigo-50\/20,
+[data-theme="minimal-dark"] .bg-indigo-50\/25,
+[data-theme="minimal-dark"] .bg-indigo-50\/30 {
+  background-color: var(--min-surface-subtle) !important;
 }
 
 [data-theme="minimal-dark"] .bg-blue-50,
