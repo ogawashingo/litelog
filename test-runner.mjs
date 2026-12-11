@@ -2272,9 +2272,9 @@ async function runTests() {
     throw new Error(`バックアップ復元後の課題完了理由(resolution)が保持されていません: ${JSON.stringify(restoredIosIssue)}`);
   }
 
-  // バックアップv7の4テーブル（issue_links / issue_watches / issue_pins / issue_templates）およびAPIキャッシュ抑止ヘッダー検証
+  // バックアップv8の5テーブル（issue_links / issue_watches / issue_pins / issue_templates / notifications）およびAPIキャッシュ抑止ヘッダー検証
   const backupRouteSrc = fs.readFileSync(path.join(process.cwd(), "src/app/api/backup/route.ts"), "utf8");
-  for (const requiredToken of ["issueLinks", "issueWatches", "issuePins", "issueTemplates", "issue_links", "issue_watches", "issue_pins", "issue_templates"]) {
+  for (const requiredToken of ["issueLinks", "issueWatches", "issuePins", "issueTemplates", "notifications", "issue_links", "issue_watches", "issue_pins", "issue_templates"]) {
     if (!backupRouteSrc.includes(requiredToken)) {
       throw new Error(`backup/route.ts に ${requiredToken} のエクスポート/復元処理が含まれていません`);
     }

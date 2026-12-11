@@ -67,12 +67,13 @@ export async function GET() {
     const issueWatches = db.prepare("SELECT * FROM issue_watches").all();
     const issuePins = db.prepare("SELECT * FROM issue_pins").all();
     const issueTemplates = db.prepare("SELECT * FROM issue_templates").all();
+    const notifications = db.prepare("SELECT * FROM notifications").all();
     const settings = db
       .prepare("SELECT key, value, updated_at FROM settings WHERE key NOT IN ('session_secret', 'schema_migration_version')")
       .all();
 
     const backupData = {
-      version: 7,
+      version: 8,
       exportedAt: new Date().toISOString(),
       users,
       projects,
@@ -88,6 +89,7 @@ export async function GET() {
       issueWatches,
       issuePins,
       issueTemplates,
+      notifications,
       settings,
     };
 
@@ -135,6 +137,7 @@ export async function POST(request: Request) {
       issueWatches,
       issuePins,
       issueTemplates,
+      notifications,
       settings,
     } = body;
 
@@ -182,6 +185,7 @@ export async function POST(request: Request) {
     db.exec("BEGIN TRANSACTION;");
     try {
       // 既存データをクリア
+      db.exec("DELETE FROM notifications;");
       db.exec("DELETE FROM issue_watches;");
       db.exec("DELETE FROM issue_links;");
       db.exec("DELETE FROM issue_pins;");
@@ -638,6 +642,35 @@ export async function POST(request: Request) {
             Number.isFinite(Number(tpl.sort_order)) ? Number(tpl.sort_order) : 0,
             tpl.created_at || nowIso,
             tpl.updated_at || tpl.created_at || nowIso
+          );
+        }
+      }
+
+      // ベル通知（メンション・アサイン・コメント通知の既読/未読履歴）の復元
+      if (Array.isArray(notifications)) {
+        const insertNotif = db.prepare(`
+          INSERT INTO notifications (id, user_id, sender_id, issue_id, comment_id, type, content, is_read, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const n of notifications) {
+          if (!n) continue;
+          const uid = Number(n.user_id);
+          const iid = Number(n.issue_id);
+          if (!validUserIds.has(uid) || !issueProjectMap.has(iid)) continue;
+          const senderId = n.sender_id && validUserIds.has(Number(n.sender_id)) ? Number(n.sender_id) : null;
+          const commentId = n.comment_id && validCommentIds.has(Number(n.comment_id)) ? Number(n.comment_id) : null;
+          const notifType = typeof n.type === "string" && n.type.trim() ? n.type.trim().slice(0, 50) : "mention";
+          const content = typeof n.content === "string" ? n.content.slice(0, 1000) : "";
+          insertNotif.run(
+            n.id ?? null,
+            uid,
+            senderId,
+            iid,
+            commentId,
+            notifType,
+            content,
+            n.is_read ? 1 : 0,
+            n.created_at || new Date().toISOString()
           );
         }
       }
