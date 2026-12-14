@@ -1,8 +1,8 @@
 // デザイン・カラーテーマ設定セクション
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Palette, Check, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import { Palette, Check } from "lucide-react";
 import { User, SystemSettings, ThemeId } from "@/types";
 import { THEME_LIST, getThemeConfig } from "@/lib/themeConfig";
 
@@ -23,46 +23,36 @@ export default function ThemeSettingsSection({
   setPreviewTheme,
   onSaveMessage,
 }: ThemeSettingsSectionProps) {
-  // デザイン・カラーテーマ選択用State
-  const [selectedTheme, setSelectedTheme] = useState<ThemeId>(settings.theme || "minimal-light");
   const [isSavingTheme, setIsSavingTheme] = useState(false);
 
-  // コンテキストの設定が読み込まれたらドラフトに同期
-  useEffect(() => {
-    setSelectedTheme(settings.theme || "minimal-light");
-  }, [settings]);
+  // 現在適用中のテーマ（切り替え直後の即時反映を含む）
+  const activeTheme: ThemeId = previewTheme || settings.theme || "minimal-light";
 
-  // テーマカードクリック時のリアルタイム試着プレビュー
-  const handleSelectTheme = (themeId: ThemeId) => {
-    setSelectedTheme(themeId);
-    setPreviewTheme(themeId);
-  };
+  // テーマカードクリック時に即時反映・保存（Admin専用）
+  const handleSelectTheme = async (themeId: ThemeId) => {
+    if (isSavingTheme || themeId === activeTheme) return;
 
-  // 選択中テーマのワークスペース全体への永続保存（Admin専用）
-  const handleSaveTheme = async () => {
     if (!currentUser?.is_admin) {
-      onSaveMessage("デザインテーマの保存は管理者（Admin権限）のみ実行できます");
+      onSaveMessage("デザインテーマの変更は管理者（Admin権限）のみ実行できます");
       return;
     }
+
     setIsSavingTheme(true);
     onSaveMessage(null);
+    // クリック直後に画面全体へ即時反映
+    setPreviewTheme(themeId);
     try {
-      const updated = await updateSettings({ theme: selectedTheme });
+      const updated = await updateSettings({ theme: themeId });
       setPreviewTheme(null);
       const conf = getThemeConfig(updated.theme);
-      onSaveMessage(`デザインテーマを「${conf.name}」に変更・保存しました！`);
+      onSaveMessage(`デザインテーマを「${conf.name}」に変更しました`);
       setTimeout(() => onSaveMessage(null), 5000);
     } catch {
-      onSaveMessage("デザインテーマの保存に失敗しました");
+      setPreviewTheme(null);
+      onSaveMessage("デザインテーマの変更に失敗しました");
     } finally {
       setIsSavingTheme(false);
     }
-  };
-
-  // 試着プレビューの解除（元に戻す）
-  const handleResetThemePreview = () => {
-    setSelectedTheme(settings.theme || "minimal-light");
-    setPreviewTheme(null);
   };
 
   return (
@@ -75,31 +65,31 @@ export default function ThemeSettingsSection({
           </h2>
         </div>
         <span className="text-xs sm:text-sm text-slate-500">
-          カードをクリックすると画面全体がリアルタイムで試着プレビューされます
+          カードをクリックするとワークスペース全体のデザインが即座に切り替わります
         </span>
       </div>
 
-      <div className="p-6 space-y-6">
+      <div className="p-6">
         {/* テーマ選択カード一覧（ミニマル・ライト / ミニマル・ダークの2種類） */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {THEME_LIST.map((theme) => {
-            const isSelected = selectedTheme === theme.id;
-            const isCurrentSaved = settings.theme === theme.id;
-            const isPreviewing = previewTheme === theme.id;
+            const isSelected = activeTheme === theme.id;
             const isDarkCard = theme.id === "minimal-dark";
 
             return (
-              <div
+              <button
                 key={theme.id}
+                type="button"
                 onClick={() => handleSelectTheme(theme.id)}
-                className={`relative rounded-md border p-4 cursor-pointer transition-colors duration-150 flex flex-col justify-between group ${
+                disabled={isSavingTheme}
+                className={`relative text-left w-full rounded-md border p-4 cursor-pointer disabled:cursor-wait transition-colors duration-150 flex flex-col justify-between group ${
                   isSelected
                     ? "border-[var(--min-text)] bg-[var(--min-surface-subtle)]"
                     : "border-[var(--min-border)] hover:border-[var(--min-text-muted)] bg-[var(--min-surface)]"
                 }`}
               >
-                {/* カード上部: テーマ名 & バッジ */}
-                <div>
+                {/* カード上部: テーマ名 */}
+                <div className="w-full">
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -110,13 +100,6 @@ export default function ThemeSettingsSection({
                       <span className="text-[11px] text-[var(--min-text-subtle)] font-mono">
                         {theme.englishName}
                       </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {isCurrentSaved && (
-                        <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[var(--min-surface-hover)] text-[var(--min-text-muted)]">
-                          保存中
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -181,67 +164,29 @@ export default function ThemeSettingsSection({
                   </p>
                 </div>
 
-                {/* カード下部: 選択ステータス */}
-                <div className="mt-3 pt-2.5 border-t border-[var(--min-border-subtle)] flex items-center justify-between">
+                {/* カード下部: 適用ステータス */}
+                <div className="w-full mt-3 pt-2.5 border-t border-[var(--min-border-subtle)] flex items-center justify-between">
                   <span className="text-xs text-[var(--min-text-muted)]">
-                    {isPreviewing ? "プレビュー中" : "クリックでプレビュー"}
+                    {isSelected
+                      ? isSavingTheme
+                        ? "切り替え中..."
+                        : "現在適用中"
+                      : "クリックで切り替え"}
                   </span>
                   {isSelected ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--min-text)] bg-[var(--min-surface-hover)] px-2 py-0.5 rounded">
                       <Check className="w-3 h-3 stroke-[2.5]" />
-                      選択中
+                      適用中
                     </span>
                   ) : (
                     <span className="text-xs font-medium text-[var(--min-text-subtle)] group-hover:text-[var(--min-text)]">
-                      選択する
+                      切り替える
                     </span>
                   )}
                 </div>
-              </div>
+              </button>
             );
           })}
-        </div>
-
-        {/* テーマ保存・プレビュー操作フッター */}
-        <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <div className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-              <span>選択中のテーマ:</span>
-              <span className="text-indigo-600 font-extrabold">
-                {getThemeConfig(selectedTheme).name}
-              </span>
-              {previewTheme && previewTheme !== settings.theme && (
-                <span className="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-1.5 py-0.5 rounded-full">
-                  試着プレビュー中
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-500">
-              「このデザインを保存する」をクリックすると、ワークスペース全体の標準デザインとして反映されます。
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {previewTheme && (
-              <button
-                type="button"
-                onClick={handleResetThemePreview}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-medium text-slate-700 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>試着を解除</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleSaveTheme}
-              disabled={isSavingTheme}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-sm shadow-xs transition-colors cursor-pointer"
-            >
-              <Check className="w-4 h-4 stroke-[2.5]" />
-              <span>{isSavingTheme ? "保存中..." : "このデザインを保存する"}</span>
-            </button>
-          </div>
         </div>
       </div>
     </section>
