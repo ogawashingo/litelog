@@ -15,7 +15,9 @@ import { getIssueAlert } from "@/lib/issueAlerts";
 import { calculateAssigneeCounts } from "@/lib/assigneeUtils";
 import {
   buildDisplayedIssues,
+  DEFAULT_ISSUE_PAGE_SIZE,
   filterIssues,
+  isValidIssuePageSize,
   IssueSortBy,
   QuickViewMode,
 } from "./issue-list/issueListUtils";
@@ -44,6 +46,8 @@ interface IssueListProps {
   onToggleIncludeMutedProjects?: () => void;
 }
 
+const ISSUE_LIST_PAGE_SIZE_STORAGE_KEY = "litelog_issue_list_page_size";
+
 export default function IssueList({
   issues,
   selectedStatus,
@@ -69,9 +73,35 @@ export default function IssueList({
   const [priorityFilter, setPriorityFilter] = useState<IssuePriority | "all">("all");
   const [sortBy, setSortBy] = useState<IssueSortBy>("due");
   const [showClosed, setShowClosed] = useState(false);
-  const [pageSize, setPageSize] = useState<number>(25);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_ISSUE_PAGE_SIZE);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const listContainerRef = useRef<HTMLDivElement>(null);
+
+  // 保存済みの1ページあたり表示件数をローカルストレージから復元
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(ISSUE_LIST_PAGE_SIZE_STORAGE_KEY);
+      if (stored !== null) {
+        const parsed = Number(stored);
+        if (!Number.isNaN(parsed) && isValidIssuePageSize(parsed)) {
+          setPageSize(parsed);
+        }
+      }
+    } catch {
+      // ローカルストレージが無効な環境ではデフォルト値のまま動作
+    }
+  }, []);
+
+  // 表示件数変更時にローカルストレージへ保存
+  const handleChangePageSize = (nextSize: number) => {
+    const validSize = isValidIssuePageSize(nextSize) ? nextSize : DEFAULT_ISSUE_PAGE_SIZE;
+    setPageSize(validSize);
+    try {
+      window.localStorage.setItem(ISSUE_LIST_PAGE_SIZE_STORAGE_KEY, String(validSize));
+    } catch {
+      // ローカルストレージが無効な環境では無視
+    }
+  };
 
   // フィルター・ソート条件またはページサイズが変更されたらページを1に戻す
   useEffect(() => {
@@ -264,7 +294,7 @@ export default function IssueList({
           }
         }}
         pageSize={pageSize}
-        onChangePageSize={setPageSize}
+        onChangePageSize={handleChangePageSize}
         myIssuesCount={myIssuesCount}
         todayMyIssuesCount={todayMyIssuesCount}
         reviewIssuesCount={reviewIssuesCount}

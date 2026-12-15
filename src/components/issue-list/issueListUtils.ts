@@ -6,6 +6,14 @@ import { getIssueAlert, IssueAlert } from "@/lib/issueAlerts";
 export type QuickViewMode = "none" | "today" | "watched" | "review" | "stalled" | "undated";
 export type IssueSortBy = "due" | "updated" | "priority";
 
+// 課題一覧の1ページあたり表示件数のデフォルト値・選択肢（0は全件表示）
+export const DEFAULT_ISSUE_PAGE_SIZE = 10;
+export const ISSUE_PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 0] as const;
+
+export function isValidIssuePageSize(value: number): boolean {
+  return (ISSUE_PAGE_SIZE_OPTIONS as readonly number[]).includes(value);
+}
+
 export interface DueDateInfo {
   text: string;
   isOverdue: boolean;

@@ -21,7 +21,7 @@ import { Issue, IssuePriority, IssueStatus, IssueType, User } from "@/types";
 import { AssigneeCounts } from "@/lib/assigneeUtils";
 import { useUser } from "../UserContext";
 import IssueExportMenu from "../IssueExportMenu";
-import { IssueSortBy, QuickViewMode } from "./issueListUtils";
+import { ISSUE_PAGE_SIZE_OPTIONS, IssueSortBy, QuickViewMode } from "./issueListUtils";
 
 interface IssueListHeaderProps {
   currentUser: User | null;
@@ -444,10 +444,11 @@ export default function IssueListHeader({
                         onChange={(e) => onChangePageSize(Number(e.target.value))}
                         className="w-full px-2 py-1.5 rounded-md border border-[var(--min-border)] bg-[var(--min-surface-subtle)] text-xs text-[var(--min-text)]"
                       >
-                        <option value={25}>25件</option>
-                        <option value={50}>50件</option>
-                        <option value={100}>100件</option>
-                        <option value={0}>全件</option>
+                        {ISSUE_PAGE_SIZE_OPTIONS.map((size) => (
+                          <option key={size} value={size}>
+                            {size === 0 ? "全件" : `${size}件`}
+                          </option>
+                        ))}
                       </select>
                     </label>
                   </div>
@@ -774,10 +775,11 @@ export default function IssueListHeader({
           className="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 cursor-pointer"
           title="1ページあたりの表示件数を切り替えます"
         >
-          <option value={25}>25件 / 頁</option>
-          <option value={50}>50件 / 頁</option>
-          <option value={100}>100件 / 頁</option>
-          <option value={0}>全件表示</option>
+          {ISSUE_PAGE_SIZE_OPTIONS.map((size) => (
+            <option key={size} value={size}>
+              {size === 0 ? "全件表示" : `${size}件 / 頁`}
+            </option>
+          ))}
         </select>
 
         {/* CSVダウンロード・Markdownコピー出力メニュー */}
