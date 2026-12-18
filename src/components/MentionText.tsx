@@ -235,7 +235,7 @@ function renderInlineNode(
           className="issue-key-autolink inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md font-mono text-[12.5px] font-semibold text-indigo-700 bg-indigo-50/90 hover:bg-indigo-100/90 hover:text-indigo-900 border border-indigo-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer align-baseline"
           title={`課題 [${issueKey}] を開く`}
         >
-          <Tag className="w-3 h-3 text-indigo-500 shrink-0 opacity-80" />
+          <Tag className="issue-key-autolink-icon w-3 h-3 text-indigo-500 shrink-0 opacity-80" />
           <span>{displayLabel}</span>
         </Link>
       );

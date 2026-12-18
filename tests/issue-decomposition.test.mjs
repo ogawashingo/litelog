@@ -11,7 +11,7 @@ export async function runIssueDecompositionTests() {
     extractChecklistChildTitle,
     rewriteChecklistLineWithIssueKey,
   } = await import("../src/lib/issueDecomposition.ts");
-  const { parseMarkdown } = await import("../src/lib/markdownUtils.ts");
+  const { parseMarkdown, parseInline } = await import("../src/lib/markdownUtils.ts");
 
   if (LONG_DURATION_THRESHOLD_DAYS !== 14) {
     throw new Error(`しきい値定数が想定と異なります: ${LONG_DURATION_THRESHOLD_DAYS}`);
@@ -142,6 +142,36 @@ export async function runIssueDecompositionTests() {
     hasIssueKeyReference("文字コードを `UTF-8` に統一")
   ) {
     throw new Error("CVE番号や規格名などの非課題キーコード片が誤検知されました");
+  }
+
+  // 2-b. parseInline におけるバッククォート課題キー自動リンク＆誤爆防止検証
+  const backtickNodes = parseInline("この体験そのまま `SEC_AUTO-22` と `[OPS-5]` に活かそう！");
+  const backtickIssueKeys = backtickNodes.filter((n) => n.type === "issue_key").map((n) => n.issueKey);
+  if (backtickIssueKeys.join(",") !== "SEC_AUTO-22,OPS-5") {
+    throw new Error(`バッククォート課題キーの自動リンク化に失敗しました: ${JSON.stringify(backtickNodes)}`);
+  }
+
+  const nonLinkCodeSamples = [
+    "`wont_fix`",
+    "`git checkout -b SEC_AUTO-22`",
+    "`CVE-2026-9104`",
+    "`UTF-8`",
+    "`AES-256`",
+    "`sec_auto-22`",
+  ];
+  for (const sample of nonLinkCodeSamples) {
+    const parsed = parseInline(sample);
+    if (parsed.length !== 1 || parsed[0].type !== "code") {
+      throw new Error(`非課題キーコードが誤ってリンク化されました (${sample}): ${JSON.stringify(parsed)}`);
+    }
+  }
+
+  const bareNonIssueSamples = ["CVE-2026-9104 の調査", "AES-256 と AES-256-GCM で暗号化", "UTF-8 対応"];
+  for (const sample of bareNonIssueSamples) {
+    const parsed = parseInline(sample);
+    if (parsed.some((n) => n.type === "issue_key")) {
+      throw new Error(`裸のCVE番号や技術規格が誤って課題リンク化されました (${sample}): ${JSON.stringify(parsed)}`);
+    }
   }
 
   // 3. チェックリスト行から子課題件名抽出の検証

@@ -31,6 +31,45 @@ export type BlockNode =
   | { type: "hr" }
   | { type: "paragraph"; lines: InlineNode[][] };
 
+// インラインコード内に単独で書かれた課題キー（例: `SEC_AUTO-22`, `[IDEA-16]`）を判定する正規表現
+const INLINE_CODE_ISSUE_KEY_REGEX = /^\[?[A-Z][A-Z0-9_]{1,14}-\d+\]?$/;
+
+// 一般的な技術規格表記を課題キーリンクと誤認しないための除外リスト
+export const NON_ISSUE_KEY_LITERALS = new Set([
+  "UTF-8",
+  "UTF-16",
+  "UTF-32",
+  "SHA-1",
+  "SHA-256",
+  "SHA-512",
+  "MD-5",
+  "ISO-8601",
+  "HTTP-2",
+  "HTTP-3",
+  "ES-6",
+  "AES-128",
+  "AES-256",
+  "RSA-2048",
+  "RSA-4096",
+  "TLS-1",
+]);
+
+/**
+ * インラインコード文字列が「課題キー単体（例: `SEC_AUTO-22` や `[OPS-5]`）」であれば
+ * 正規化した課題キー（ブラケットなし）を返し、それ以外は null を返す
+ */
+export function extractInlineCodeIssueKey(codeValue: string): string | null {
+  const trimmed = codeValue.trim();
+  if (!INLINE_CODE_ISSUE_KEY_REGEX.test(trimmed)) {
+    return null;
+  }
+  const normalized = trimmed.replace(/^\[|\]$/g, "");
+  if (NON_ISSUE_KEY_LITERALS.has(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
 /**
  * テキスト内のインライン要素（太字、斜体、打ち消し線、インラインコード、リンク、メンション等）をパースする
  */
@@ -46,9 +85,9 @@ export function parseInline(text: string, users: User[] = []): InlineNode[] {
   // 6: リンク: [text](url)
   // 7: 自動URL: https?://...
   // 8: メンション: @login_id または @[表示名]
-  // 9: 課題キー自動リンク: [KEY-123] または KEY-123
+  // 9: 課題キー自動リンク: [KEY-123] または KEY-123（CVE-2026-9104 等の多段ハイフン表記は除外）
   const inlineRegex =
-    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\*\*[^*\n]+\*\*|__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)|(\[[^\]\n]+\]\([^)\s]+\))|(https?:\/\/[a-zA-Z0-9_\-.~:/?#\[\]@!$&'()*+,;=%]+)|(@[a-zA-Z0-9_.-]+|@\[[^\]\n]+\])|(\[([A-Z][A-Z0-9_]*-\d+)\]|(?<![a-zA-Z0-9_\/])([A-Z][A-Z0-9_]*-\d+)(?![a-zA-Z0-9_]))/g;
+    /(`[^`\n]+`)|(!\[[^\]\n]*\]\([^)\s]+\))|(\*\*[^*\n]+\*\*|__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)|(\[[^\]\n]+\]\([^)\s]+\))|(https?:\/\/[a-zA-Z0-9_\-.~:/?#\[\]@!$&'()*+,;=%]+)|(@[a-zA-Z0-9_.-]+|@\[[^\]\n]+\])|(\[([A-Z][A-Z0-9_]*-\d+)\]|(?<![a-zA-Z0-9_\/-])([A-Z][A-Z0-9_]*-\d+)(?![a-zA-Z0-9_-]))/g;
 
   const result: InlineNode[] = [];
   let lastIndex = 0;
@@ -66,9 +105,18 @@ export function parseInline(text: string, users: User[] = []): InlineNode[] {
     const matchedStr = match[0];
 
     if (match[1]) {
-      // インラインコード: `code`
+      // インラインコード: `code`（中身が課題キー単体の場合は自動リンクとして扱う）
       const codeVal = matchedStr.slice(1, -1);
-      result.push({ type: "code", value: codeVal });
+      const inlineIssueKey = extractInlineCodeIssueKey(codeVal);
+      if (inlineIssueKey) {
+        result.push({
+          type: "issue_key",
+          issueKey: inlineIssueKey,
+          raw: codeVal.trim(),
+        });
+      } else {
+        result.push({ type: "code", value: codeVal });
+      }
     } else if (match[2]) {
       // 画像: ![alt](url)
       const imgMatch = matchedStr.match(/^!\[([^\]]*)\]\((.+)\)$/);
@@ -138,15 +186,22 @@ export function parseInline(text: string, users: User[] = []): InlineNode[] {
         user: targetUser,
       });
     } else if (match[9]) {
-      // 課題キー自動リンク: [SAMPLE-36] または SAMPLE-36
+      // 課題キー自動リンク: [SAMPLE-36] または SAMPLE-36（技術規格表記は除外）
       const raw = matchedStr;
       const keyMatch = raw.match(/^\[?([A-Z][A-Z0-9_]*-\d+)\]?$/);
       const issueKey = keyMatch ? keyMatch[1] : raw;
-      result.push({
-        type: "issue_key",
-        issueKey,
-        raw,
-      });
+      if (!raw.startsWith("[") && NON_ISSUE_KEY_LITERALS.has(issueKey)) {
+        result.push({
+          type: "text",
+          value: raw,
+        });
+      } else {
+        result.push({
+          type: "issue_key",
+          issueKey,
+          raw,
+        });
+      }
     }
 
     lastIndex = inlineRegex.lastIndex;
