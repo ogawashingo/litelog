@@ -77,7 +77,7 @@ export async function GET(request: Request) {
         params.push(pid);
       }
     } else if (sessionUser) {
-      // 横断「最近の更新」は自分が参加中かつ視界ミュートしていないプロジェクトのみを対象とする
+      // 横断「最近の更新」は自分が参加中のアクティブ（未アーカイブ）かつ視界ミュートしていないプロジェクトのみを対象とする
       const visibleIds = getUserVisibleProjectIds(db, sessionUser.id, { includeMuted });
       if (visibleIds.length === 0) {
         return NextResponse.json([]);

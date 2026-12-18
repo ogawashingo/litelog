@@ -451,9 +451,10 @@ function DashboardContent() {
     }
   };
 
-  // 視界ミュート中のプロジェクト一覧（「すべてのプロジェクト」選択時のヘッダー表示・モバイル折りたたみバッジ用）
+  // 視界ミュート中のアクティブプロジェクト一覧（「すべてのプロジェクト」選択時のヘッダー表示・モバイル折りたたみバッジ用）
+  // アーカイブ済みプロジェクトは横断一覧から自動除外されるためミュート件数には含めない
   const mutedProjectKeys = useMemo(
-    () => projects.filter((p) => Boolean(p.is_muted)).map((p) => p.key),
+    () => projects.filter((p) => !p.is_archived && Boolean(p.is_muted)).map((p) => p.key),
     [projects]
   );
 

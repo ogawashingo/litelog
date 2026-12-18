@@ -187,39 +187,60 @@ export async function runPersonalWorkspaceTests(db) {
     const pOther = Number(
       db.prepare("INSERT INTO projects (key, name, color) VALUES ('MUTE_O', 'Admin未参加PJ', '#10b981')").run().lastInsertRowid
     );
+    const pArchived = Number(
+      db.prepare("INSERT INTO projects (key, name, color, is_archived) VALUES ('MUTE_A', 'アーカイブ済PJ', '#94a3b8', 1)").run().lastInsertRowid
+    );
 
-    // Adminは pPersonal と pTeam にのみ参加（pOtherは未参加）。一般は pTeam と pOther に参加
-    db.prepare("INSERT INTO project_members (project_id, user_id) VALUES (?, ?), (?, ?), (?, ?), (?, ?)").run(
+    // Adminは pPersonal, pTeam, pArchived に参加（pOtherは未参加）。一般は pTeam, pOther, pArchived に参加
+    db.prepare("INSERT INTO project_members (project_id, user_id) VALUES (?, ?), (?, ?), (?, ?), (?, ?), (?, ?), (?, ?)").run(
       pPersonal, muteAdmin,
       pTeam, muteAdmin,
+      pArchived, muteAdmin,
       pTeam, muteMember,
-      pOther, muteMember
+      pOther, muteMember,
+      pArchived, muteMember
     );
 
     // Adminが個人メモPJのみミュートに設定
     db.prepare("UPDATE project_members SET is_muted = 1 WHERE project_id = ? AND user_id = ?").run(pPersonal, muteAdmin);
 
-    // デフォルト横断視界: Adminは参加かつ非ミュートの pTeam のみ（未参加 pOther とミュート済 pPersonal を除外）
+    // デフォルト横断視界: Adminは参加かつアクティブ＆非ミュートの pTeam のみ（未参加 pOther・ミュート済 pPersonal・アーカイブ済 pArchived を除外）
     const adminVisibleDefault = getUserVisibleProjectIds(db, muteAdmin);
     if (adminVisibleDefault.length !== 1 || adminVisibleDefault[0] !== pTeam) {
       throw new Error(`Adminのデフォルト横断視界が不正です: ${JSON.stringify(adminVisibleDefault)}`);
     }
 
-    // includeMuted=true 時はミュート中の pPersonal も含む（ただし未参加 pOther は引き続き除外）
+    // includeMuted=true 時はミュート中の pPersonal も含む（ただし未参加 pOther とアーカイブ済 pArchived は引き続き除外）
     const adminVisibleWithMuted = getUserVisibleProjectIds(db, muteAdmin, { includeMuted: true });
     if (
       adminVisibleWithMuted.length !== 2 ||
       !adminVisibleWithMuted.includes(pPersonal) ||
       !adminVisibleWithMuted.includes(pTeam) ||
-      adminVisibleWithMuted.includes(pOther)
+      adminVisibleWithMuted.includes(pOther) ||
+      adminVisibleWithMuted.includes(pArchived)
     ) {
       throw new Error(`Adminのミュート含む横断視界が不正です: ${JSON.stringify(adminVisibleWithMuted)}`);
     }
 
-    // 他ユーザー（一般メンバー）の視界には影響しないことを確認
+    // includeArchived=true 指定時のみアーカイブ済みプロジェクトも含まれることを確認
+    const adminVisibleWithArchived = getUserVisibleProjectIds(db, muteAdmin, { includeArchived: true });
+    if (
+      adminVisibleWithArchived.length !== 2 ||
+      !adminVisibleWithArchived.includes(pTeam) ||
+      !adminVisibleWithArchived.includes(pArchived)
+    ) {
+      throw new Error(`includeArchived=true 時の横断視界が不正です: ${JSON.stringify(adminVisibleWithArchived)}`);
+    }
+
+    // 他ユーザー（一般メンバー）の視界にも他者のミュート影響がなく、かつアーカイブ済 pArchived が除外されていることを確認
     const memberVisible = getUserVisibleProjectIds(db, muteMember);
-    if (memberVisible.length !== 2 || !memberVisible.includes(pTeam) || !memberVisible.includes(pOther)) {
-      throw new Error(`一般メンバーの横断視界が他ユーザーのミュート影響を受けています: ${JSON.stringify(memberVisible)}`);
+    if (
+      memberVisible.length !== 2 ||
+      !memberVisible.includes(pTeam) ||
+      !memberVisible.includes(pOther) ||
+      memberVisible.includes(pArchived)
+    ) {
+      throw new Error(`一般メンバーの横断視界が不正です: ${JSON.stringify(memberVisible)}`);
     }
 
     // setProjectMembers でメンバー同期しても継続メンバーの is_muted 状態が保持されることを確認
@@ -230,10 +251,10 @@ export async function runPersonalWorkspaceTests(db) {
     }
 
     // 後始末
-    db.prepare("DELETE FROM projects WHERE id IN (?, ?, ?)").run(pPersonal, pTeam, pOther);
+    db.prepare("DELETE FROM projects WHERE id IN (?, ?, ?, ?)").run(pPersonal, pTeam, pOther, pArchived);
     db.prepare("DELETE FROM users WHERE id IN (?, ?)").run(muteAdmin, muteMember);
 
-    console.log("✓ プロジェクトの個人別視界ミュート・独立性・横断一覧除外・メンバー同期保持テスト成功");
+    console.log("✓ プロジェクトの個人別視界ミュート・アーカイブ除外・独立性・メンバー同期保持テスト成功");
   }
 
   // =========================================================================

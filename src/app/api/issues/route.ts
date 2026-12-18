@@ -97,8 +97,8 @@ export async function GET(request: Request) {
         params.push(...accessibleIds);
       }
     } else {
-      // 通常の「すべての課題」横断表示では、自分が参加しており視界ミュートしていないプロジェクトのみを対象とする
-      // （includeMuted=1 指定時はミュート中の参加プロジェクトも一時的に含める）
+      // 通常の「すべての課題」横断表示では、自分が参加しているアクティブ（未アーカイブ）かつ視界ミュートしていないプロジェクトのみを対象とする
+      // （includeMuted=1 指定時はミュート中のアクティブ参加プロジェクトも一時的に含める）
       const visibleIds = getUserVisibleProjectIds(db, sessionUser.id, { includeMuted });
       if (visibleIds.length === 0) {
         if (hasPagination) {

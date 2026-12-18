@@ -35,22 +35,30 @@ export function getUserAccessibleProjectIds(
 }
 
 // 横断一覧（「すべての課題」「最近の更新」等）に表示すべきプロジェクトID一覧を取得
-// Adminであっても自分が参加しているプロジェクトのみを対象とし、デフォルトでは視界ミュート中のプロジェクトを除外する
+// Adminであっても自分が参加しているアクティブ（未アーカイブ）プロジェクトのみを対象とし、
+// デフォルトでは視界ミュート中およびアーカイブ済みのプロジェクトを除外する
 export function getUserVisibleProjectIds(
   db: DatabaseSync,
   userId: number,
-  options?: { includeMuted?: boolean }
+  options?: { includeMuted?: boolean; includeArchived?: boolean }
 ): number[] {
   const includeMuted = Boolean(options?.includeMuted);
-  const rows = includeMuted
-    ? (db
-        .prepare("SELECT project_id FROM project_members WHERE user_id = ?")
-        .all(userId) as { project_id: number }[])
-    : (db
-        .prepare(
-          "SELECT project_id FROM project_members WHERE user_id = ? AND COALESCE(is_muted, 0) = 0"
-        )
-        .all(userId) as { project_id: number }[]);
+  const includeArchived = Boolean(options?.includeArchived);
+  const conditions = ["pm.user_id = ?"];
+  if (!includeMuted) {
+    conditions.push("COALESCE(pm.is_muted, 0) = 0");
+  }
+  if (!includeArchived) {
+    conditions.push("COALESCE(p.is_archived, 0) = 0");
+  }
+  const rows = db
+    .prepare(
+      `SELECT pm.project_id
+       FROM project_members pm
+       JOIN projects p ON p.id = pm.project_id
+       WHERE ${conditions.join(" AND ")}`
+    )
+    .all(userId) as { project_id: number }[];
   return rows.map((r) => r.project_id);
 }
 
