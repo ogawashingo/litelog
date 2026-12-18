@@ -1,6 +1,10 @@
 // Webシステム標準化対応テスト（セッション即時失効・排他採番・ページネーション・担当者集計・下書き自動保存）
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { calculateAssigneeCounts } from "../src/lib/assigneeUtils.ts";
+import { formatJstDateTime, readGitInfoFromDotGit, resolveVersionInfo } from "../src/lib/versionResolver.ts";
 import {
   getCommentDraftKey,
   getIssueCreateDraftKey,
@@ -245,5 +249,70 @@ export async function runWebStandardsUtilsTests(db) {
       throw new Error("x-request-id ヘッダーの引き継ぎが動作していません");
     }
     console.log("✓ pino 構造化ロガー（レベル制御・機密マスク・Error展開・requestId整合性）検証成功");
+
+    // 7. システムバージョン自動解決（.git 直接読み取り・packed-refs・detached HEAD・JST固定・環境変数上書き）検証
+    if (formatJstDateTime(0) !== "1970/01/01 09:00") {
+      throw new Error(`JST日時フォーマット変換が不正です: ${formatJstDateTime(0)}`);
+    }
+
+    // 実リポジトリの .git を git コマンド無しで直接読み取れること
+    const repoResolved = resolveVersionInfo(process.cwd(), { env: {}, skipGitCommand: true });
+    if (
+      repoResolved.source !== "dot-git" ||
+      !/^[0-9a-f]{7}$/i.test(repoResolved.commitHash) ||
+      !/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(repoResolved.commitDate) ||
+      repoResolved.version !== `ver: ${repoResolved.commitHash} (${repoResolved.commitDate})`
+    ) {
+      throw new Error(`実リポジトリの .git 直接読み取りに失敗しました: ${JSON.stringify(repoResolved)}`);
+    }
+
+    // 環境変数による明示指定が最優先で反映されること
+    const envResolved = resolveVersionInfo(process.cwd(), {
+      env: { LITELOG_GIT_COMMIT: "abcdef1234567890", LITELOG_GIT_COMMIT_DATE: "2026/12/18 17:30" },
+      skipGitCommand: true,
+    });
+    if (envResolved.source !== "env" || envResolved.version !== "ver: abcdef1 (2026/12/18 17:30)") {
+      throw new Error(`環境変数バージョン解決に失敗しました: ${JSON.stringify(envResolved)}`);
+    }
+
+    // 一時ディレクトリで loose ref + reflog / packed-refs / detached HEAD を検証
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "litelog-ver-test-"));
+    try {
+      const dotGit = path.join(tmpRoot, ".git");
+      fs.mkdirSync(path.join(dotGit, "refs", "heads"), { recursive: true });
+      fs.mkdirSync(path.join(dotGit, "logs"), { recursive: true });
+      const hashA = "1111111222222233333334444444555555566666";
+      const hashB = "abcdef0123456789abcdef0123456789abcdef01";
+      fs.writeFileSync(path.join(dotGit, "HEAD"), "ref: refs/heads/main\n", "utf8");
+      fs.writeFileSync(path.join(dotGit, "refs", "heads", "main"), `${hashB}\n`, "utf8");
+      fs.writeFileSync(
+        path.join(dotGit, "logs", "HEAD"),
+        `${hashA} ${hashB} Test User <test@example.com> 1797581405 +0900\tcommit: test\n`,
+        "utf8"
+      );
+
+      const looseRes = readGitInfoFromDotGit(tmpRoot);
+      if (!looseRes || looseRes.commitHash !== "abcdef0" || looseRes.commitDate !== formatJstDateTime(1797581405)) {
+        throw new Error(`loose ref + reflog 解決失敗: ${JSON.stringify(looseRes)}`);
+      }
+
+      // loose ref を消して packed-refs からの解決を検証
+      fs.unlinkSync(path.join(dotGit, "refs", "heads", "main"));
+      fs.writeFileSync(path.join(dotGit, "packed-refs"), `# pack-refs\n${hashB} refs/heads/main\n`, "utf8");
+      const packedRes = readGitInfoFromDotGit(tmpRoot);
+      if (!packedRes || packedRes.commitHash !== "abcdef0") {
+        throw new Error(`packed-refs 解決失敗: ${JSON.stringify(packedRes)}`);
+      }
+
+      // detached HEAD からの解決を検証
+      fs.writeFileSync(path.join(dotGit, "HEAD"), `${hashB}\n`, "utf8");
+      const detachedRes = readGitInfoFromDotGit(tmpRoot);
+      if (!detachedRes || detachedRes.commitHash !== "abcdef0") {
+        throw new Error(`detached HEAD 解決失敗: ${JSON.stringify(detachedRes)}`);
+      }
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+    console.log(`✓ システムバージョン自動解決（.git直接読み取り: ${repoResolved.version}）検証成功`);
   }
 }

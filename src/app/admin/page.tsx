@@ -25,7 +25,7 @@ import {
   isAdminUser,
   canManageIssues,
 } from "@/types";
-import versionData from "@/lib/version.json";
+import { APP_VERSION } from "@/lib/appVersion";
 import { getStoredProjectId, setStoredProjectId } from "@/lib/projectStorage";
 
 export default function AdminPage() {
@@ -162,7 +162,7 @@ export default function AdminPage() {
                 設定・管理
               </h1>
               <span className="text-xs text-[var(--min-text-subtle)] font-mono select-all">
-                {versionData.version}
+                {APP_VERSION}
               </span>
             </div>
             {currentUser && (
@@ -181,7 +181,7 @@ export default function AdminPage() {
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h1 className="text-xl font-bold text-slate-900">管理ページ・システム設定</h1>
                   <span className="text-xs text-slate-400 font-mono select-all">
-                    {versionData.version}
+                    {APP_VERSION}
                   </span>
                 </div>
               </div>
@@ -277,7 +277,7 @@ export default function AdminPage() {
         {/* ページ下部 バージョン表記 */}
         <div className="text-center pt-2 pb-4">
           <span className="text-xs text-slate-400 font-mono select-all">
-            litelog • {versionData.version}
+            litelog • {APP_VERSION}
           </span>
         </div>
       </main>

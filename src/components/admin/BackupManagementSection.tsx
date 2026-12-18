@@ -4,7 +4,7 @@
 import React from "react";
 import { Database } from "lucide-react";
 import { User } from "@/types";
-import versionData from "@/lib/version.json";
+import { APP_VERSION } from "@/lib/appVersion";
 
 interface BackupManagementSectionProps {
   currentUser: User | null;
@@ -42,7 +42,7 @@ export default function BackupManagementSection({
           </div>
           <div className="flex items-center justify-between">
             <span className="font-medium text-slate-700">システムバージョン</span>
-            <span className="font-mono font-bold text-indigo-600">{versionData.version}</span>
+            <span className="font-mono font-bold text-indigo-600">{APP_VERSION}</span>
           </div>
         </div>
       </div>

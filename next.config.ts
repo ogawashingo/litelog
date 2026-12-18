@@ -1,9 +1,16 @@
-// Next.js 設定（セキュリティレスポンスヘッダー定義・Docker standaloneビルド対応）
+// Next.js 設定（セキュリティレスポンスヘッダー定義・Docker standaloneビルド対応・バージョン自動解決）
 import type { NextConfig } from "next";
+import { resolveVersionInfo } from "./src/lib/versionResolver";
+
+const resolvedVersion = resolveVersionInfo(process.cwd());
 
 const nextConfig: NextConfig = {
   // Docker 用にスタンドアロン出力を有効化
   output: "standalone",
+  // 起動・ビルド時の最新Gitコミット情報をクライアント側へ自動注入（追跡ファイルを汚さずに常に最新化）
+  env: {
+    NEXT_PUBLIC_APP_VERSION: resolvedVersion.version,
+  },
   // pino は内部で動的読み込みを行うためサーバーバンドルから除外
   serverExternalPackages: ["pino"],
   async headers() {

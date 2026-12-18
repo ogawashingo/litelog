@@ -1,48 +1,43 @@
-// Git コミット情報（ハッシュおよびコミット日時）を抽出し version.json を自動生成するスクリプト
+// Git コミット情報（ハッシュおよびJSTコミット日時）を抽出し version.json を更新するスクリプト
+// git コマンドが使えない環境でも .git メタデータから直接解決する
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { resolveVersionInfo } from "../src/lib/versionResolver.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const versionFilePath = path.join(rootDir, "src", "lib", "version.json");
 
-try {
-  // Git から直近コミットの短縮ハッシュと日時（YYYY/MM/DD HH:mm）を取得
-  const commitHash = execSync("git rev-parse --short HEAD", { cwd: rootDir, stdio: ["pipe", "pipe", "ignore"] })
-    .toString()
-    .trim();
-  const commitDate = execSync('git log -1 --format="%cd" --date=format:"%Y/%m/%d %H:%M"', {
-    cwd: rootDir,
-    stdio: ["pipe", "pipe", "ignore"],
-  })
-    .toString()
-    .trim();
+const resolved = resolveVersionInfo(rootDir);
 
-  if (commitHash && commitDate) {
-    const versionString = `ver: ${commitHash} (${commitDate})`;
-    const data = {
-      commitHash,
-      commitDate,
-      version: versionString,
-      updatedAt: new Date().toISOString(),
-    };
-    fs.writeFileSync(versionFilePath, JSON.stringify(data, null, 2) + "\n", "utf8");
-    console.log(`[Version] 生成完了: ${versionString}`);
-  }
-} catch {
-  // Git が利用できない環境（Dockerコンテナ等）では既存ファイルを保持
-  if (fs.existsSync(versionFilePath)) {
-    console.log("[Version] 既存の version.json を維持します");
-  } else {
-    // 初回フォールバック
-    const fallback = {
-      commitHash: "unknown",
-      commitDate: "unknown",
-      version: "ver: unknown",
-      updatedAt: new Date().toISOString(),
-    };
-    fs.writeFileSync(versionFilePath, JSON.stringify(fallback, null, 2) + "\n", "utf8");
+if (resolved.source === "version-json") {
+  console.log(`[Version] 既存の version.json を維持します (${resolved.version})`);
+  process.exit(0);
+}
+
+// 既に同一の commitHash・commitDate が書き込まれている場合は不要なファイル更新を抑止
+if (fs.existsSync(versionFilePath)) {
+  try {
+    const existing = JSON.parse(fs.readFileSync(versionFilePath, "utf8"));
+    if (
+      existing.commitHash === resolved.commitHash &&
+      existing.commitDate === resolved.commitDate &&
+      existing.version === resolved.version
+    ) {
+      console.log(`[Version] 最新状態です (${resolved.version}, source=${resolved.source})`);
+      process.exit(0);
+    }
+  } catch {
+    // 破損ファイルは上書き再生成する
   }
 }
+
+const data = {
+  commitHash: resolved.commitHash,
+  commitDate: resolved.commitDate,
+  version: resolved.version,
+  updatedAt: new Date().toISOString(),
+};
+fs.writeFileSync(versionFilePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+console.log(`[Version] 更新完了: ${resolved.version} (source=${resolved.source})`);

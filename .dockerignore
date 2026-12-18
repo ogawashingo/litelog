@@ -12,7 +12,17 @@ dist
 .swc
 
 # Git・環境設定
-.git
+# バージョン自動表示のため builder ステージに最小メタデータ（HEAD / refs / packed-refs / logs）のみ渡し、
+# config（認証情報を含み得る）・objects・hooks 等は完全に除外する（本番 runner には .git 自体を一切含めない）
+.git/*
+!.git/HEAD
+!.git/refs
+!.git/refs/**
+!.git/packed-refs
+!.git/logs
+!.git/logs/HEAD
+!.git/logs/refs
+!.git/logs/refs/**
 .gitignore
 .env*.local
 
