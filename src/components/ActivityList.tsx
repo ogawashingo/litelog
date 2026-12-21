@@ -530,8 +530,8 @@ export default function ActivityList({
                 <h4
                   className={
                     isMinimalUi
-                      ? "timeline__date sticky top-0 z-10 bg-[var(--min-bg)] border-b border-[var(--min-border-subtle)] px-0 py-2 text-xs font-medium text-[var(--min-text-muted)] flex items-center justify-between"
-                      : "timeline__date sticky top-0 z-10 bg-slate-100 border-y border-slate-200/90 px-4 py-1.5 text-sm font-bold text-slate-800 flex items-center justify-between shadow-2xs"
+                      ? "timeline__date sticky top-0 z-10 bg-[var(--min-bg)] border-b border-[var(--min-border-subtle)] px-0 py-2.5 text-xs font-medium text-[var(--min-text-muted)] flex items-center justify-between"
+                      : "timeline__date sticky top-0 z-10 bg-slate-100 border-y border-slate-200/90 px-4 py-2 text-sm font-bold text-slate-800 flex items-center justify-between shadow-2xs"
                   }
                 >
                   <span className={isMinimalUi ? "text-[var(--min-text-secondary)]" : "font-bold text-slate-900"}>
@@ -605,7 +605,7 @@ export default function ActivityList({
                         className={
                           isMinimalUi
                             ? `timeline__stream-item px-0 text-[13px] transition-all ${
-                                isQuietLog ? "py-2" : "py-3"
+                                isQuietLog ? "py-3" : "py-4"
                               } ${
                                 isDeleted
                                   ? "is_deleted opacity-45"
@@ -614,7 +614,7 @@ export default function ActivityList({
                                   : ""
                               }`
                             : `timeline__stream-item px-4 text-sm transition-all ${
-                                isQuietLog ? "py-2" : "py-3"
+                                isQuietLog ? "py-3" : "py-4"
                               } ${
                                 isDeleted
                                   ? "is_deleted bg-slate-50/50 text-slate-400"

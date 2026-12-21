@@ -100,8 +100,8 @@ export default function IssueCommentsSection({
     <div
       className={
         isModal
-          ? "pt-4 border-t border-slate-200 space-y-3"
-          : "space-y-2.5 pt-3 border-t border-slate-100"
+          ? "pt-5 border-t border-slate-200 space-y-4"
+          : "space-y-3.5 pt-4 border-t border-slate-100"
       }
     >
       {isModal ? (
@@ -125,7 +125,7 @@ export default function IssueCommentsSection({
       )}
 
       {/* コメント一覧 */}
-      <div className="space-y-2">
+      <div className="space-y-4">
         {!isModal && comments.length === 0 ? (
           <p className="text-xs text-slate-400 italic">まだコメントはありません。</p>
         ) : (

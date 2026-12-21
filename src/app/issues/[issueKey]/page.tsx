@@ -308,7 +308,7 @@ export default function IssueDetailPage() {
             </div>
 
             {/* 詳細コンテンツ */}
-            <div className={isMinimalUi ? "px-0 py-5 space-y-5" : "p-4 sm:px-5 sm:py-4 space-y-4"}>
+            <div className={isMinimalUi ? "px-0 py-6 space-y-6" : "p-4 sm:px-5 sm:py-5 space-y-6"}>
               <IssueDetailBodySections
                 variant="page"
                 issue={issue}

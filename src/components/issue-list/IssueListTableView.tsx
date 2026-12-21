@@ -77,15 +77,15 @@ export default function IssueListTableView({
                 : "bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold text-xs uppercase tracking-wider"
             }
           >
-            <th className="py-2.5 px-2.5 w-24 whitespace-nowrap">種別</th>
-            <th className="py-2.5 px-3">件名</th>
-            <th className="py-2.5 px-2 w-28 text-left whitespace-nowrap">
+            <th className="py-3 px-2.5 w-24 whitespace-nowrap">種別</th>
+            <th className="py-3 px-3">件名</th>
+            <th className="py-3 px-2 w-28 text-left whitespace-nowrap">
               <span className="sr-only">コメント・関連課題・添付</span>
             </th>
-            <th className="py-2.5 px-2.5 w-36 whitespace-nowrap">担当者</th>
-            <th className="py-2.5 px-2.5 w-32 whitespace-nowrap">状態</th>
-            <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">優先度</th>
-            <th className="py-2.5 px-2.5 w-[264px] whitespace-nowrap">期限日</th>
+            <th className="py-3 px-2.5 w-36 whitespace-nowrap">担当者</th>
+            <th className="py-3 px-2.5 w-32 whitespace-nowrap">状態</th>
+            <th className="py-3 px-2 w-20 text-center whitespace-nowrap">優先度</th>
+            <th className="py-3 px-2.5 w-[264px] whitespace-nowrap">期限日</th>
           </tr>
         </thead>
         <tbody className={isMinimalUi ? "divide-y divide-[var(--min-border-subtle)]" : "divide-y divide-slate-100"}>
@@ -152,7 +152,7 @@ export default function IssueListTableView({
                   className={`transition-colors group ${rowBgClass}`}
                 >
                   {/* 種別（1行のシンプルなバッジ表示・クリックで直接変更可能） */}
-                  <td className="py-2 px-2.5 whitespace-nowrap">
+                  <td className="py-3 px-2.5 whitespace-nowrap">
                     <div className="group/type relative inline-flex items-center w-[76px]">
                       <select
                         value={issue.issue_type}
@@ -214,7 +214,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* 件名 */}
-                  <td className="py-2 px-3 min-w-[260px]">
+                  <td className="py-3 px-3 min-w-[260px]">
                     <div className="flex items-center gap-2 min-w-0">
                       <a
                         href={`/issues/${issue.issue_key}`}
@@ -234,7 +234,7 @@ export default function IssueListTableView({
                         }`}
                       >
                         <span
-                          className={`line-clamp-2 break-words leading-snug ${
+                          className={`line-clamp-2 break-words leading-normal ${
                             isClosed ? "line-through" : ""
                           }`}
                         >
@@ -301,7 +301,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* コメント・関連課題・添付（固定幅スロットで縦ラインを揃え、片方のみでもズレない配置） */}
-                  <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-left">
+                  <td className="hidden md:table-cell py-3 px-2 whitespace-nowrap text-left">
                     {(Boolean(issue.comment_count && issue.comment_count > 0) ||
                       Boolean(issue.related_count && issue.related_count > 0) ||
                       Boolean(issue.attachment_count && issue.attachment_count > 0)) && (
@@ -357,7 +357,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* 担当者（新UIでは丸アイコンを外し、名前だけのすっきり表示） */}
-                  <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap">
+                  <td className="hidden md:table-cell py-3 px-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
                       {!isMinimalUi && (
                         <div
@@ -396,7 +396,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* 状態 ＆ 停滞・未着手等のアラートバッジ（幅・高さ・ピル形状を統一して縦揃え表示） */}
-                  <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap text-left">
+                  <td className="hidden md:table-cell py-3 px-2.5 whitespace-nowrap text-left">
                     <div className="flex flex-col items-stretch gap-1 w-[104px]">
                       <div className="relative flex items-center w-full">
                         {isMinimalUi && (
@@ -477,7 +477,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* 優先度（未完了の「↑ 高」だけ色をつけ、「中・低」は無色フラットに抑える） */}
-                  <td className="hidden md:table-cell py-2 px-2 whitespace-nowrap text-center">
+                  <td className="hidden md:table-cell py-3 px-2 whitespace-nowrap text-center">
                     <select
                       value={issue.priority}
                       onChange={(e) => {
@@ -516,7 +516,7 @@ export default function IssueListTableView({
                   </td>
 
                   {/* 期限日 */}
-                  <td className="hidden md:table-cell py-2 px-2.5 whitespace-nowrap text-sm">
+                  <td className="hidden md:table-cell py-3 px-2.5 whitespace-nowrap text-sm">
                     <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                       <DatePicker
                         value={issue.due_date}

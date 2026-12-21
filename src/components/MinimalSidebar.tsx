@@ -307,11 +307,11 @@ export default function MinimalSidebar({
         </form>
 
         {/* メインビュー切替 */}
-        <nav className="space-y-0.5 text-[13px]">
+        <nav className="space-y-1 text-[13px]">
           <Link
             href={dashboardHref}
             onClick={() => setIsMobileDrawerOpen(false)}
-            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors ${
               activeNav === "dashboard"
                 ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
                 : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]/70"
@@ -323,7 +323,7 @@ export default function MinimalSidebar({
           <Link
             href={boardHref}
             onClick={() => setIsMobileDrawerOpen(false)}
-            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors ${
               activeNav === "board"
                 ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
                 : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]/70"
@@ -335,7 +335,7 @@ export default function MinimalSidebar({
           <Link
             href={ganttHref}
             onClick={() => setIsMobileDrawerOpen(false)}
-            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-md transition-colors ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md transition-colors ${
               activeNav === "gantt"
                 ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
                 : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]/70"
@@ -367,11 +367,11 @@ export default function MinimalSidebar({
             )}
           </div>
 
-          <div className="overflow-y-auto space-y-0.5 pr-0.5 flex-1">
+          <div className="overflow-y-auto space-y-1 pr-0.5 flex-1">
             <button
               type="button"
               onClick={() => handleSelectProjectItem(null)}
-              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition-colors cursor-pointer ${
+              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[13px] transition-colors cursor-pointer ${
                 selectedProjectId === null
                   ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
                   : "text-[var(--min-text-secondary)] hover:bg-[var(--min-surface-hover)]/70"
@@ -429,7 +429,7 @@ export default function MinimalSidebar({
                   <button
                     type="button"
                     onClick={() => handleSelectProjectItem(proj.id)}
-                    className={`flex-1 min-w-0 flex items-center gap-2 pl-2.5 py-1.5 text-[13px] cursor-pointer ${
+                    className={`flex-1 min-w-0 flex items-center gap-2 pl-2.5 py-2 text-[13px] cursor-pointer ${
                       isMuted ? "opacity-55" : ""
                     }`}
                     title={
@@ -482,13 +482,13 @@ export default function MinimalSidebar({
                 <summary className="px-2.5 py-1 text-[11px] text-[var(--min-text-subtle)] cursor-pointer hover:text-[var(--min-text-secondary)]">
                   アーカイブ ({archivedProjects.length})
                 </summary>
-                <div className="mt-0.5 space-y-0.5">
+                <div className="mt-1 space-y-1">
                   {archivedProjects.map((proj) => (
                     <button
                       key={proj.id}
                       type="button"
                       onClick={() => handleSelectProjectItem(proj.id)}
-                      className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[12px] transition-colors cursor-pointer ${
+                      className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-md text-[12px] transition-colors cursor-pointer ${
                         selectedProjectId === proj.id
                           ? "bg-[var(--min-surface-hover)] text-[var(--min-text)] font-medium"
                           : "text-[var(--min-text-subtle)] hover:bg-[var(--min-surface-hover)]/70"
